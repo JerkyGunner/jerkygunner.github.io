@@ -53,15 +53,15 @@ aside .note{color:var(--mute);font-size:12px;margin-top:10px}
 .cover strong{display:block;font:400 34px/1 "Bebas Neue",sans-serif;color:var(--theme,#fff);margin-bottom:8px}
 .pk{position:relative;aspect-ratio:63/88;border-radius:5px;background:#1a1b20;border:1px solid #26272e;overflow:hidden;cursor:pointer;padding:0;display:block;width:100%}
 .pk.empty{background:transparent;border-style:dashed;cursor:default}
-.pk img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .15s,opacity .15s}
+.pk img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block;transition:filter .15s,opacity .15s}
 .pk .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:6px;font-size:11px;color:var(--mute);line-height:1.25}
 .pk .ph b{font-size:15px;color:var(--ink)}
-.pk .no{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.75);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px;font-variant-numeric:tabular-nums}
-.pk .tick{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--acc2);color:#000;font-weight:700;font-size:14px;display:none;align-items:center;justify-content:center}
+.pk .no{z-index:2;position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.75);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px;font-variant-numeric:tabular-nums}
+.pk .tick{z-index:2;position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--acc2);color:#000;font-weight:700;font-size:14px;display:none;align-items:center;justify-content:center}
 .pk.own .tick{display:flex}
 body.dim .pk:not(.own):not(.empty) img{filter:grayscale(1) brightness(.45)}
 body.hideimg .pk img{display:none}
-.pk .sec{position:absolute;left:0;right:0;top:0;background:var(--theme);color:#000;font-size:10px;font-weight:700;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk .sec{z-index:2;position:absolute;left:0;right:0;top:0;background:var(--theme);color:#000;font-size:10px;font-weight:700;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk:focus-visible{outline:3px solid var(--acc2);outline-offset:1px}
 .pager{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 .pager input[type=range]{width:min(420px,60vw)}
@@ -230,7 +230,7 @@ function sideHTML(idx){
     const k=key(c.set,c.cn), d=cards[k];
     const isStart = b.secStart[c.si]===idx && i===0;
     return `<button class="pk${owned.has(k)?' own':''}" data-k="${esc(k)}" title="${esc(d?d.n:k)}">
-      ${d&&d.img?`<img loading="lazy" src="${esc(d.img)}" alt="${esc(d.n)}">`:''}
+      <img loading="lazy" src="${esc(imgUrl(c.set,c.cn,d))}" alt="${esc(d?d.n:'')}" onerror="this.remove()">
       <span class="ph"><b>#${esc(c.cn)}</b>${d?esc(d.n):''}</span>
       ${d&&d.img?'':''}<span class="no">${esc(c.set.toUpperCase())} ${esc(c.cn)}</span>
       ${isStart?`<span class="sec">${esc(b.sections[c.si].label)}</span>`:''}
@@ -280,12 +280,14 @@ $('spread').addEventListener('click',e=>{
   if(e.shiftKey){openCard(p.dataset.k);return;}
   toggle(p.dataset.k);
 });
+// Card image: saved Scryfall URL if we have it, otherwise Scryfall's direct image link (works before card data loads)
+function imgUrl(set,cn,d,big){ if(d&&(big?d.big||d.img:d.img)) return big?d.big||d.img:d.img; return `https://api.scryfall.com/cards/${set}/${encodeURIComponent(cn)}?format=image&version=${big?'large':'normal'}`; }
 function toggle(k){ owned.has(k)?owned.delete(k):owned.add(k); saveOwned(); render(); }
 
 let zKey=null;
 function openCard(k){
   zKey=k; const [s,cn]=k.split(':'); const d=cards[k]||{};
-  $('zImg').src=d.big||d.img||''; $('zImg').alt=d.n||k;
+  $('zImg').src=imgUrl(s,cn,cards[k],true); $('zImg').alt=d.n||k;
   $('zName').textContent=d.n||k;
   $('zMeta').textContent=`${SETS[s]||s} #${cn}${d.r?' · '+d.r:''}`;
   let where='';
@@ -323,6 +325,7 @@ async function loadCards(){
         }
         $('status').textContent=`Loading card names from Scryfall… ${n}`;
         url=j.has_more?j.next_page:null;
+        if(!url){ cards={...cards,...fresh}; render(); }
         await new Promise(z=>setTimeout(z,110));
       }
     }
