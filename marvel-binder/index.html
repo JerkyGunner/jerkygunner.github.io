@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Binder layout and collection tracker for the Marvel Magic: The Gathering sets.">
+<title>Marvel MTG binder guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121318;--panel:#1b1d24;--ink:#f2f2f4;--mute:#9a9ca8;--line:#2c2f3a;--acc:#e23636;--acc2:#f5c518;--page:#0a0a0c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+header{background:var(--acc);color:#fff;padding:14px 20px 0}
+header .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;max-width:1500px;margin:auto}
+h1{font:400 40px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.5px;margin:0}
+header .sub{opacity:.9;font-size:14px}
+header .home{color:#fff;font-size:14px;opacity:.9;margin-left:auto}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;max-width:1500px;margin:12px auto 0}
+nav.tabs button{background:rgba(0,0,0,.25);border:0;color:#fff;padding:10px 16px;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;min-height:44px}
+nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:700}
+nav.tabs small{display:block;font-size:12px;opacity:.75;font-weight:400}
+main{max-width:1500px;margin:auto;padding:16px 20px 40px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:14px}
+.bar .grow{flex:1}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:40px}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.progress{display:flex;align-items:center;gap:10px;font-size:14px}
+.meter{width:160px;height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--acc2)}
+label.chk{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}aside{order:2}}
+aside{background:var(--panel);border-radius:12px;padding:14px;align-self:start}
+aside h3{margin:0 0 8px;font:400 22px/1 "Bebas Neue",sans-serif;letter-spacing:.5px}
+aside ol{list-style:none;margin:0;padding:0}
+aside li{padding:8px 8px;border-radius:8px;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:14px}
+aside li:hover{background:var(--line)}
+aside li .s{color:var(--mute);font-size:12px}
+aside li .c{text-align:right;font-variant-numeric:tabular-nums}
+aside li.on{outline:2px solid var(--acc2)}
+aside .note{color:var(--mute);font-size:12px;margin-top:10px}
+.spread-wrap{position:relative;width:100%;max-width:1150px}
+.spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:#050506;padding:14px;border-radius:14px;border:4px solid var(--theme,#333)}
+@media(max-width:700px){.spread{grid-template-columns:minmax(0,1fr)}}
+.side{background:var(--page);border-radius:6px;padding:10px;position:relative}
+.side .hd{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-bottom:6px;gap:8px}
+.side .hd b{color:var(--ink);font-weight:600}
+.grid{display:grid;gap:6px}
+.cover{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);min-height:300px;border:2px dashed var(--line);border-radius:6px;padding:20px}
+.cover strong{display:block;font:400 34px/1 "Bebas Neue",sans-serif;color:var(--theme,#fff);margin-bottom:8px}
+.pk{position:relative;aspect-ratio:63/88;border-radius:5px;background:#1a1b20;border:1px solid #26272e;overflow:hidden;cursor:pointer;padding:0;display:block;width:100%}
+.pk.empty{background:transparent;border-style:dashed;cursor:default}
+.pk img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .15s,opacity .15s}
+.pk .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:6px;font-size:11px;color:var(--mute);line-height:1.25}
+.pk .ph b{font-size:15px;color:var(--ink)}
+.pk .no{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.75);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px;font-variant-numeric:tabular-nums}
+.pk .tick{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--acc2);color:#000;font-weight:700;font-size:14px;display:none;align-items:center;justify-content:center}
+.pk.own .tick{display:flex}
+body.dim .pk:not(.own):not(.empty) img{filter:grayscale(1) brightness(.45)}
+body.hideimg .pk img{display:none}
+.pk .sec{position:absolute;left:0;right:0;top:0;background:var(--theme);color:#000;font-size:10px;font-weight:700;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk:focus-visible{outline:3px solid var(--acc2);outline-offset:1px}
+.pager{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.pager input[type=range]{width:min(420px,60vw)}
+.pager .lbl{min-width:150px;text-align:center;font-variant-numeric:tabular-nums}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:640px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog textarea{width:100%;height:180px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px}
+.zoom{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px}
+.zoom img{width:100%;border-radius:12px}
+@media(max-width:600px){.zoom{grid-template-columns:minmax(0,1fr)}}
+.status{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="dim">
+<header>
+  <div class="top">
+    <h1>Marvel MTG binder guide</h1>
+    <span class="sub">Spider-Man and Marvel Super Heroes · standard cards, one copy of each artwork, 1,118 slots across 4 Gamegenic albums</span>
+    <a class="home" href="/">&larr; All tools</a>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+</header>
+<main>
+  <div class="bar">
+    <div class="progress"><span id="prog">0 / 0</span><div class="meter"><i id="meter" style="width:0"></i></div></div>
+    <label class="chk"><input type="checkbox" id="optDim" checked> Grey out cards I don't own</label>
+    <label class="chk"><input type="checkbox" id="optImg" checked> Show card images</label>
+    <span class="grow"></span>
+    <span class="status" id="status">Loading card names from Scryfall…</span>
+    <button class="btn" id="btnSave">Backup / restore</button>
+  </div>
+  <div class="layout">
+    <aside>
+      <h3 id="bname">Binder</h3>
+      <ol id="sections"></ol>
+      <p class="note">Click a section to jump to it. Click a card to mark it owned; Shift+click or long-press opens its details. Arrow keys turn pages.</p>
+    </aside>
+    <div class="spread-wrap">
+      <div class="spread" id="spread"></div>
+      <div class="pager">
+        <button class="btn" id="prev" aria-label="Previous spread">◀ Prev</button>
+        <input type="range" id="slider" min="0" value="0" aria-label="Spread">
+        <span class="lbl" id="plbl"></span>
+        <button class="btn" id="next" aria-label="Next spread">Next ▶</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<dialog id="dlgSave">
+  <h3 style="margin-top:0">Backup or restore your owned cards</h3>
+  <p class="status">Your ticks are saved in this browser automatically. Copy this text somewhere safe to back them up, or paste a backup in and press Restore.</p>
+  <textarea id="saveText"></textarea>
+  <p style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+    <button class="btn" id="btnCopy">Copy</button>
+    <button class="btn" id="btnRestore">Restore</button>
+    <button class="btn pri" id="btnClose">Close</button>
+  </p>
+</dialog>
+
+<dialog id="dlgCard">
+  <div class="zoom"><img id="zImg" alt=""><div>
+    <h3 id="zName" style="margin-top:0"></h3>
+    <p id="zMeta" class="status"></p>
+    <p id="zWhere"></p>
+    <p><a id="zLink" href="#" target="_blank" rel="noopener" style="color:var(--acc2)">Open on Scryfall</a></p>
+    <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="zOwn">Mark owned</button><button class="btn" id="zClose">Close</button></p>
+  </div></div>
+</dialog>
+
+<script>
+{
+// ===== Edit this block to change binders or sections =====
+// cols x rows = pockets on one side of a page. pages = double-sided pages (2 sides each).
+const r = (a,b) => Array.from({length:b-a+1},(_,i)=>String(a+i));
+const list = s => s.split(',').flatMap(p=>{const [a,b]=p.split('-').map(Number);return b?r(a,b):[String(a)]});
+const BINDERS = [
+  {id:'spidey', name:'Spider-Man / Spider-Gwen', size:'18-pocket', cols:3, rows:3, pages:20, theme:'#ff5fa2',
+   sections:[
+    {label:'Spider-Man main set', set:'spm', cns:r(1,188)},
+    {label:'Spider-Man lands', set:'spm', cns:r(189,198)},
+    {label:'Spider-Man Eternal', set:'spe', cns:r(1,20)},
+    {label:'Scene: Spider-Man Eternal', set:'spe', cns:r(21,26)},
+    {label:'Spider-Man tokens', set:'tspm', cns:r(1,7)},
+   ]},
+  {id:'msh', name:'Super Heroes (second variant)', size:'18-pocket', cols:3, rows:3, pages:20, theme:'#e23636',
+   sections:[
+    {label:'Super Heroes main set', set:'msh', cns:r(1,276)},
+    {label:'Super Heroes lands', set:'msh', cns:r(277,296)},
+    {label:'Super Heroes tokens', set:'tmsh', cns:r(1,27)},
+   ]},
+  {id:'ff', name:'Super Heroes / The Fantastic Four', size:'18-pocket', cols:3, rows:3, pages:20, theme:'#3d8bfd',
+   sections:[
+    {label:'Commander face cards', set:'msc', cns:r(1,7)},
+    {label:'Commander new cards', set:'msc', cns:r(8,120)},
+    {label:'Commander new art reprints', set:'msc', cns:r(121,275)},
+    {label:'Commander reflavored reprints', set:'msc', cns:r(276,290)},
+    {label:'Scene: Heroes United', set:'msc', cns:r(501,506)},
+    {label:'Scene: Villains Unleashed', set:'msc', cns:r(507,512)},
+   ]},
+  {id:'goblin', name:'Spider-Man / Green Goblin', size:'24-pocket', cols:4, rows:3, pages:20, theme:'#7ed957',
+   sections:[
+    {label:'Welcome Deck Legends', set:'msc', cns:r(829,833)},
+    {label:'Beginner Box', set:'msc', cns:list('517-518,520,522-523,525,528-540,543-545,547,549,551,554-555,557-582')},
+    {label:'Tutorial cards', set:'msc', cns:r(834,873)},
+    {label:'Jumpstart', set:'msc', cns:list('583-828,874')},
+   ]},
+];
+// Repeats of artwork already placed earlier in the binders: left out (83 slots).
+const SKIP = new Set([
+  ...list('148,160,167,186,577,768-786,789-792,797-801,804-805,807-811,813,815-826,828,838,840,842,848-849,853,856,858-874').map(n=>'msc:'+n),
+  ...list('23-27').map(n=>'tmsh:'+n),
+]);
+for (const b of BINDERS) for (const s of b.sections) s.cns = s.cns.filter(cn=>!SKIP.has(s.set+':'+cn));
+const SETS = {spm:'Marvel\'s Spider-Man', spe:'Spider-Man Eternal', tspm:'Spider-Man Tokens', msh:'Marvel Super Heroes', tmsh:'Super Heroes Tokens', msc:'Super Heroes Commander'};
+// ==========================================================
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let owned = new Set(store.get('mbg-owned',[]));
+let cards = store.get('mbg-cards',{}); // "set:cn" -> {n,r,img,big,u}
+const saveOwned = () => store.set('mbg-owned',[...owned]);
+
+// Build sides: each section starts on a fresh side
+for (const b of BINDERS) {
+  b.per = b.cols*b.rows; b.sides=[]; b.secStart=[];
+  b.sections.forEach((s,si)=>{
+    b.secStart.push(b.sides.length);
+    for (let i=0;i<s.cns.length;i+=b.per){
+      const slots = s.cns.slice(i,i+b.per).map(cn=>({set:s.set,cn,si}));
+      while (slots.length<b.per) slots.push(null);
+      b.sides.push(slots);
+    }
+  });
+  const total = b.pages*2;
+  if (b.sides.length>total) b.over = b.sides.length-total;
+  while (b.sides.length<total) b.sides.push(Array(b.per).fill(null));
+  b.count = b.sections.reduce((a,s)=>a+s.cns.length,0);
+}
+
+let cur = Math.max(0,BINDERS.findIndex(b=>b.id===store.get('mbg-binder','spidey')));
+let spread = 0;
+// Spread 0 = inside front cover + side 1. Spread k = side 2k (left) + side 2k+1 (right).
+const spreads = b => b.sides.length/2 + 1;
+const sidePair = k => k===0 ? [null,0] : [2*k-1, 2*k<binder().sides.length?2*k:null];
+const binder = () => BINDERS[cur];
+const key = (s,cn) => s+':'+cn;
+
+function tabs(){
+  $('tabs').innerHTML = BINDERS.map((b,i)=>`<button role="tab" aria-selected="${i===cur}" data-i="${i}">${esc(b.name)}<small>${esc(b.size)} · ${b.count} cards</small></button>`).join('');
+}
+function sideHTML(idx){
+  const b=binder();
+  if (idx===null) return `<div class="side"><div class="cover"><div><strong>${esc(b.name)}</strong>${esc(b.size)} · ${b.pages} pages · ${b.per} cards a side<br>${b.count} cards planned, ${b.pages*2*b.per-b.count} pockets spare${b.over?`<br><b style="color:var(--acc)">Over capacity by ${b.over} sides</b>`:''}</div></div></div>`;
+  const slots=b.sides[idx];
+  const page=Math.floor(idx/2)+1, face=idx%2===0?'front':'back';
+  const first=slots.find(Boolean);
+  const label=first?b.sections[first.si].label:'Empty';
+  const cells=slots.map((c,i)=>{
+    if(!c) return `<div class="pk empty"></div>`;
+    const k=key(c.set,c.cn), d=cards[k];
+    const isStart = b.secStart[c.si]===idx && i===0;
+    return `<button class="pk${owned.has(k)?' own':''}" data-k="${esc(k)}" title="${esc(d?d.n:k)}">
+      ${d&&d.img?`<img loading="lazy" src="${esc(d.img)}" alt="${esc(d.n)}">`:''}
+      <span class="ph"><b>#${esc(c.cn)}</b>${d?esc(d.n):''}</span>
+      ${d&&d.img?'':''}<span class="no">${esc(c.set.toUpperCase())} ${esc(c.cn)}</span>
+      ${isStart?`<span class="sec">${esc(b.sections[c.si].label)}</span>`:''}
+      <span class="tick">✓</span></button>`;
+  }).join('');
+  return `<div class="side"><div class="hd"><span>Side ${idx+1} · page ${page} ${face}</span><b>${esc(label)}</b></div><div class="grid" style="grid-template-columns:repeat(${b.cols},minmax(0,1fr))">${cells}</div></div>`;
+}
+function render(){
+  const b=binder();
+  document.documentElement.style.setProperty('--theme',b.theme);
+  tabs();
+  $('bname').textContent=b.name;
+  const n=spreads(b); spread=Math.min(Math.max(spread,0),n-1);
+  const [L,R]=sidePair(spread);
+  $('spread').innerHTML = sideHTML(L) + (R===null?`<div class="side"><div class="cover"><div><strong>Back cover</strong></div></div></div>`:sideHTML(R));
+  $('slider').max=n-1; $('slider').value=spread;
+  $('plbl').textContent = spread===0 ? 'Opening: side 1' : `Sides ${L+1}–${R===null?L+1:R+1} of ${b.sides.length}`;
+  const vis=[L,R].filter(x=>x!==null);
+  $('sections').innerHTML = b.sections.map((s,i)=>{
+    const have=s.cns.filter(cn=>owned.has(key(s.set,cn))).length;
+    const st=b.secStart[i]+1, en=st+Math.ceil(s.cns.length/b.per)-1;
+    const on=vis.some(v=>v+1>=st&&v+1<=en);
+    return `<li data-i="${i}" class="${on?'on':''}"><span>${esc(s.label)}<br><span class="s">${esc(s.set.toUpperCase())} · sides ${st}${en>st?'–'+en:''}</span></span><span class="c">${have}/${s.cns.length}</span></li>`;
+  }).join('');
+  const all=b.sections.flatMap(s=>s.cns.map(cn=>key(s.set,cn)));
+  const have=all.filter(k=>owned.has(k)).length;
+  $('prog').textContent=`${have} / ${all.length} owned in this binder`;
+  $('meter').style.width=(all.length?have/all.length*100:0)+'%';
+  store.set('mbg-binder',b.id);
+}
+function go(i){ spread=i; render(); }
+function jumpSide(sideIdx){ go(sideIdx===0?0:Math.floor((sideIdx+1)/2)); }
+
+$('tabs').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;cur=+t.dataset.i;spread=0;render();});
+$('sections').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;jumpSide(binder().secStart[+li.dataset.i]);});
+$('prev').onclick=()=>go(spread-1);
+$('next').onclick=()=>go(spread+1);
+$('slider').oninput=e=>go(+e.target.value);
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea')||document.querySelector('dialog[open]'))return;if(e.key==='ArrowLeft')go(spread-1);if(e.key==='ArrowRight')go(spread+1);});
+
+let pressT=null, longFired=false;
+$('spread').addEventListener('pointerdown',e=>{const p=e.target.closest('.pk[data-k]');if(!p)return;longFired=false;pressT=setTimeout(()=>{longFired=true;openCard(p.dataset.k)},550);});
+['pointerup','pointerleave','pointercancel'].forEach(t=>$('spread').addEventListener(t,()=>clearTimeout(pressT)));
+$('spread').addEventListener('click',e=>{
+  const p=e.target.closest('.pk[data-k]'); if(!p) return;
+  if(longFired){longFired=false;return;}
+  if(e.shiftKey){openCard(p.dataset.k);return;}
+  toggle(p.dataset.k);
+});
+function toggle(k){ owned.has(k)?owned.delete(k):owned.add(k); saveOwned(); render(); }
+
+let zKey=null;
+function openCard(k){
+  zKey=k; const [s,cn]=k.split(':'); const d=cards[k]||{};
+  $('zImg').src=d.big||d.img||''; $('zImg').alt=d.n||k;
+  $('zName').textContent=d.n||k;
+  $('zMeta').textContent=`${SETS[s]||s} #${cn}${d.r?' · '+d.r:''}`;
+  let where='';
+  BINDERS.forEach(b=>b.sides.forEach((sd,i)=>sd.forEach((c,j)=>{if(c&&key(c.set,c.cn)===k) where=`${b.name}, side ${i+1} (page ${Math.floor(i/2)+1} ${i%2?'back':'front'}), pocket ${j+1}`;})));
+  $('zWhere').textContent=where;
+  $('zLink').href=d.u||`https://scryfall.com/card/${s}/${cn}`;
+  $('zOwn').textContent=owned.has(k)?'Mark not owned':'Mark owned';
+  $('dlgCard').showModal();
+}
+$('zOwn').onclick=()=>{toggle(zKey);$('dlgCard').close();};
+$('zClose').onclick=()=>$('dlgCard').close();
+
+$('optDim').onchange=e=>document.body.classList.toggle('dim',e.target.checked);
+$('optImg').onchange=e=>document.body.classList.toggle('hideimg',!e.target.checked);
+$('btnSave').onclick=()=>{$('saveText').value=JSON.stringify([...owned].sort());$('dlgSave').showModal();};
+$('btnClose').onclick=()=>$('dlgSave').close();
+$('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('saveText').value);$('btnCopy').textContent='Copied';}catch(e){$('saveText').select();}};
+$('btnRestore').onclick=()=>{try{const a=JSON.parse($('saveText').value);if(!Array.isArray(a))throw 0;owned=new Set(a.map(String));saveOwned();render();$('dlgSave').close();}catch(e){$('btnRestore').textContent='Not a valid backup';}};
+
+// Load names and images from Scryfall (cached for 7 days)
+async function loadCards(){
+  const stamp=store.get('mbg-cards-at',0);
+  if (Object.keys(cards).length>1000 && Date.now()-stamp<7*864e5){ $('status').textContent='Card data from Scryfall'; return; }
+  const fresh={}; let n=0;
+  try{
+    for (const s of Object.keys(SETS)){
+      let url=`https://api.scryfall.com/cards/search?q=e%3A${s}&unique=prints&order=set&include_extras=true&include_variations=true`;
+      while(url){
+        const res=await fetch(url,{headers:{Accept:'application/json'}}); if(!res.ok) throw new Error(res.status);
+        const j=await res.json();
+        for (const c of j.data){
+          const iu=c.image_uris||(c.card_faces&&c.card_faces[0].image_uris)||{};
+          fresh[key(c.set,c.collector_number)]={n:c.name,r:c.rarity,img:iu.normal||iu.small,big:iu.large||iu.normal,u:c.scryfall_uri};
+          n++;
+        }
+        $('status').textContent=`Loading card names from Scryfall… ${n}`;
+        url=j.has_more?j.next_page:null;
+        await new Promise(z=>setTimeout(z,110));
+      }
+    }
+    cards=fresh; store.set('mbg-cards',cards); store.set('mbg-cards-at',Date.now());
+    $('status').textContent='Card data from Scryfall';
+  }catch(e){
+    $('status').textContent=Object.keys(cards).length?'Offline: using saved card data':'Could not reach Scryfall: showing numbers only';
+  }
+  render();
+}
+render();
+loadCards();
+}
+</script>
+</body>
+</html>
