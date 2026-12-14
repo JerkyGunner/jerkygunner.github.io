@@ -50,6 +50,7 @@ aside .note{color:var(--mute);font-size:12px;margin-top:10px}
 .side .hd b{color:var(--ink);font-weight:600}
 .grid{display:grid;gap:6px}
 .cover{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);min-height:300px;border:2px dashed var(--line);border-radius:6px;padding:20px}
+.cover{flex-direction:column;gap:12px}.cimg{width:100%;max-width:420px;aspect-ratio:57/82;object-fit:cover;border-radius:4px 10px 10px 4px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 .cover strong{display:block;font:400 34px/1 "Bebas Neue",sans-serif;color:var(--theme,#fff);margin-bottom:8px}
 .pk{position:relative;aspect-ratio:63/88;border-radius:5px;background:#1a1b20;border:1px solid #26272e;overflow:hidden;cursor:pointer;padding:0;display:block;width:100%}
 .pk.empty{background:transparent;border-style:dashed;cursor:default}
@@ -177,6 +178,7 @@ const SKIP = new Set([
   ...list('23-27').map(n=>'tmsh:'+n),
 ]);
 for (const b of BINDERS) for (const s of b.sections) s.cns = s.cns.filter(cn=>!SKIP.has(s.set+':'+cn));
+const COVERS = 'covers/'; // binder cover photos: COVERS + binder id + .webp
 const SETS = {spm:'Marvel\'s Spider-Man', spe:'Spider-Man Eternal', tspm:'Spider-Man Tokens', msh:'Marvel Super Heroes', tmsh:'Super Heroes Tokens', msc:'Super Heroes Commander'};
 // ==========================================================
 
@@ -220,7 +222,7 @@ function tabs(){
 }
 function sideHTML(idx){
   const b=binder();
-  if (idx===null) return `<div class="side"><div class="cover"><div><strong>${esc(b.name)}</strong>${esc(b.size)} · ${b.pages} pages · ${b.per} cards a side<br>${b.count} cards planned, ${b.pages*2*b.per-b.count} pockets spare${b.over?`<br><b style="color:var(--acc)">Over capacity by ${b.over} sides</b>`:''}</div></div></div>`;
+  if (idx===null) return `<div class="side"><div class="cover"><img class="cimg" src="${esc(COVERS+b.id)}.webp" alt="${esc(b.name)} album cover" onerror="this.remove()"><div><strong>${esc(b.name)}</strong>${esc(b.size)} · ${b.pages} pages · ${b.per} cards a side<br>${b.count} cards planned, ${b.pages*2*b.per-b.count} pockets spare${b.over?`<br><b style="color:var(--acc)">Over capacity by ${b.over} sides</b>`:''}</div></div></div>`;
   const slots=b.sides[idx];
   const page=Math.floor(idx/2)+1, face=idx%2===0?'front':'back';
   const first=slots.find(Boolean);
