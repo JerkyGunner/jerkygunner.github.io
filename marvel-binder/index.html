@@ -81,7 +81,7 @@ dialog textarea{width:100%;height:180px;background:var(--bg);border:1px solid va
 <header>
   <div class="top">
     <h1>Marvel MTG binder guide</h1>
-    <span class="sub">Spider-Man and Marvel Super Heroes · standard cards, one copy of each artwork, 1,118 slots across 4 Gamegenic albums</span>
+    <span class="sub">Spider-Man and Marvel Super Heroes · standard cards, one copy of each artwork, 1,135 slots across 4 Gamegenic albums</span>
     <a class="home" href="/">&larr; All tools</a>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -141,7 +141,7 @@ dialog textarea{width:100%;height:180px;background:var(--bg);border:1px solid va
 const r = (a,b) => Array.from({length:b-a+1},(_,i)=>String(a+i));
 const list = s => s.split(',').flatMap(p=>{const [a,b]=p.split('-').map(Number);return b?r(a,b):[String(a)]});
 const BINDERS = [
-  {id:'spidey', name:'Spider-Man / Spider-Gwen', size:'18-pocket', cols:3, rows:3, pages:20, theme:'#ff5fa2',
+  {id:'spidey', holds:'Spider-Man sets', name:'Spider-Man / Spider-Gwen', size:'18-pocket', cols:3, rows:3, pages:20, theme:'#ff5fa2',
    sections:[
     {label:'Spider-Man main set', set:'spm', cns:r(1,188)},
     {label:'Spider-Man lands', set:'spm', cns:r(189,198)},
@@ -149,13 +149,13 @@ const BINDERS = [
     {label:'Scene: Spider-Man Eternal', set:'spe', cns:r(21,26)},
     {label:'Spider-Man tokens', set:'tspm', cns:r(1,7)},
    ]},
-  {id:'msh', name:'Super Heroes (second variant)', size:'18-pocket', cols:3, rows:3, pages:20, theme:'#e23636',
+  {id:'msh', holds:'Super Heroes + tokens', name:'Super Heroes (second variant)', size:'18-pocket', cols:3, rows:3, pages:20, theme:'#e23636',
    sections:[
     {label:'Super Heroes main set', set:'msh', cns:r(1,276)},
     {label:'Super Heroes lands', set:'msh', cns:r(277,296)},
     {label:'Super Heroes tokens', set:'tmsh', cns:r(1,27)},
    ]},
-  {id:'ff', name:'Super Heroes / The Fantastic Four', size:'18-pocket', cols:3, rows:3, pages:20, theme:'#3d8bfd',
+  {id:'ff', holds:'Commander + scenes + tokens', name:'Super Heroes / The Fantastic Four', size:'18-pocket', cols:3, rows:3, pages:20, theme:'#3d8bfd',
    sections:[
     {label:'Commander face cards', set:'msc', cns:r(1,7)},
     {label:'Commander new cards', set:'msc', cns:r(8,120)},
@@ -163,8 +163,9 @@ const BINDERS = [
     {label:'Commander reflavored reprints', set:'msc', cns:r(276,290)},
     {label:'Scene: Heroes United', set:'msc', cns:r(501,506)},
     {label:'Scene: Villains Unleashed', set:'msc', cns:r(507,512)},
+    {label:'Commander tokens', set:'tmsc', cns:r(1,32)},
    ]},
-  {id:'goblin', name:'Spider-Man / Green Goblin', size:'24-pocket', cols:4, rows:3, pages:20, theme:'#7ed957',
+  {id:'goblin', holds:'Starter products', name:'Spider-Man / Green Goblin', size:'24-pocket', cols:4, rows:3, pages:20, theme:'#7ed957',
    sections:[
     {label:'Welcome Deck Legends', set:'msc', cns:r(829,833)},
     {label:'Beginner Box', set:'msc', cns:list('517-518,520,522-523,525,528-540,543-545,547,549,551,554-555,557-582')},
@@ -172,14 +173,15 @@ const BINDERS = [
     {label:'Jumpstart', set:'msc', cns:list('583-828,874')},
    ]},
 ];
-// Repeats of artwork already placed earlier in the binders: left out (83 slots).
+// Repeats of artwork already placed earlier in the binders: left out (98 slots).
 const SKIP = new Set([
   ...list('148,160,167,186,577,768-786,789-792,797-801,804-805,807-811,813,815-826,828,838,840,842,848-849,853,856,858-874').map(n=>'msc:'+n),
   ...list('23-27').map(n=>'tmsh:'+n),
+  ...list('17-31').map(n=>'tmsc:'+n),
 ]);
 for (const b of BINDERS) for (const s of b.sections) s.cns = s.cns.filter(cn=>!SKIP.has(s.set+':'+cn));
 const COVERS = 'covers/'; // binder cover photos: COVERS + binder id + .webp
-const SETS = {spm:'Marvel\'s Spider-Man', spe:'Spider-Man Eternal', tspm:'Spider-Man Tokens', msh:'Marvel Super Heroes', tmsh:'Super Heroes Tokens', msc:'Super Heroes Commander'};
+const SETS = {spm:'Marvel\'s Spider-Man', spe:'Spider-Man Eternal', tspm:'Spider-Man Tokens', msh:'Marvel Super Heroes', tmsh:'Super Heroes Tokens', msc:'Super Heroes Commander', tmsc:'Super Heroes Commander Tokens'};
 // ==========================================================
 
 const $ = id => document.getElementById(id);
@@ -218,11 +220,11 @@ const binder = () => BINDERS[cur];
 const key = (s,cn) => s+':'+cn;
 
 function tabs(){
-  $('tabs').innerHTML = BINDERS.map((b,i)=>`<button role="tab" aria-selected="${i===cur}" data-i="${i}">${esc(b.name)}<small>${esc(b.size)} · ${b.count} cards</small></button>`).join('');
+  $('tabs').innerHTML = BINDERS.map((b,i)=>`<button role="tab" aria-selected="${i===cur}" data-i="${i}">${esc(b.holds)}<small>${esc(b.name)} album · ${esc(b.size)} · ${b.count} cards</small></button>`).join('');
 }
 function sideHTML(idx){
   const b=binder();
-  if (idx===null) return `<div class="side"><div class="cover"><img class="cimg" src="${esc(COVERS+b.id)}.webp" alt="${esc(b.name)} album cover" onerror="this.remove()"><div><strong>${esc(b.name)}</strong>${esc(b.size)} · ${b.pages} pages · ${b.per} cards a side<br>${b.count} cards planned, ${b.pages*2*b.per-b.count} pockets spare${b.over?`<br><b style="color:var(--acc)">Over capacity by ${b.over} sides</b>`:''}</div></div></div>`;
+  if (idx===null) return `<div class="side"><div class="cover"><img class="cimg" src="${esc(COVERS+b.id)}.webp" alt="${esc(b.name)} album cover" onerror="this.remove()"><div><strong>${esc(b.holds)}</strong>${esc(b.name)} album<br>${esc(b.size)} · ${b.pages} pages · ${b.per} cards a side<br>${b.count} cards planned, ${b.pages*2*b.per-b.count} pockets spare${b.over?`<br><b style="color:var(--acc)">Over capacity by ${b.over} sides</b>`:''}</div></div></div>`;
   const slots=b.sides[idx];
   const page=Math.floor(idx/2)+1, face=idx%2===0?'front':'back';
   const first=slots.find(Boolean);
@@ -244,7 +246,7 @@ function render(){
   const b=binder();
   document.documentElement.style.setProperty('--theme',b.theme);
   tabs();
-  $('bname').textContent=b.name;
+  $('bname').textContent=b.holds;
   const n=spreads(b); spread=Math.min(Math.max(spread,0),n-1);
   const [L,R]=sidePair(spread);
   $('spread').innerHTML = sideHTML(L) + (R===null?`<div class="side"><div class="cover"><div><strong>Back cover</strong></div></div></div>`:sideHTML(R));
@@ -293,7 +295,7 @@ function openCard(k){
   $('zName').textContent=d.n||k;
   $('zMeta').textContent=`${SETS[s]||s} #${cn}${d.r?' · '+d.r:''}`;
   let where='';
-  BINDERS.forEach(b=>b.sides.forEach((sd,i)=>sd.forEach((c,j)=>{if(c&&key(c.set,c.cn)===k) where=`${b.name}, side ${i+1} (page ${Math.floor(i/2)+1} ${i%2?'back':'front'}), pocket ${j+1}`;})));
+  BINDERS.forEach(b=>b.sides.forEach((sd,i)=>sd.forEach((c,j)=>{if(c&&key(c.set,c.cn)===k) where=`${b.holds} (${b.name} album), side ${i+1} (page ${Math.floor(i/2)+1} ${i%2?'back':'front'}), pocket ${j+1}`;})));
   $('zWhere').textContent=where;
   $('zLink').href=d.u||`https://scryfall.com/card/${s}/${cn}`;
   $('zOwn').textContent=owned.has(k)?'Mark not owned':'Mark owned';
@@ -312,7 +314,7 @@ $('btnRestore').onclick=()=>{try{const a=JSON.parse($('saveText').value);if(!Arr
 // Load names and images from Scryfall (cached for 7 days)
 async function loadCards(){
   const stamp=store.get('mbg-cards-at',0);
-  if (Object.keys(cards).length>1000 && Date.now()-stamp<7*864e5){ $('status').textContent='Card data from Scryfall'; return; }
+  if (Object.keys(cards).length>1000 && cards['tmsc:1'] && Date.now()-stamp<7*864e5){ $('status').textContent='Card data from Scryfall'; return; }
   const fresh={}; let n=0;
   try{
     for (const s of Object.keys(SETS)){
