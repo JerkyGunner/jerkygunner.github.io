@@ -93,6 +93,7 @@ dialog textarea{width:100%;height:180px;background:var(--bg);border:1px solid va
     <label class="chk"><input type="checkbox" id="optImg" checked> Show card images</label>
     <span class="grow"></span>
     <span class="status" id="status">Loading card names from Scryfall…</span>
+    <button class="btn" id="btnSync">Sync: off</button>
     <button class="btn" id="btnSave">Backup / restore</button>
   </div>
   <div class="layout">
@@ -115,12 +116,29 @@ dialog textarea{width:100%;height:180px;background:var(--bg);border:1px solid va
 
 <dialog id="dlgSave">
   <h3 style="margin-top:0">Backup or restore your owned cards</h3>
-  <p class="status">Your ticks are saved in this browser automatically. Copy this text somewhere safe to back them up, or paste a backup in and press Restore.</p>
+  <p class="status">Your ticks are saved in this browser automatically, and to your gist if sync is on. Copy this text somewhere safe to back them up, or paste a backup in and press Restore.</p>
   <textarea id="saveText"></textarea>
   <p style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
     <button class="btn" id="btnCopy">Copy</button>
     <button class="btn" id="btnRestore">Restore</button>
     <button class="btn pri" id="btnClose">Close</button>
+  </p>
+</dialog>
+
+<dialog id="dlgSync">
+  <h3 style="margin-top:0">Sync ticks across your devices</h3>
+  <p class="status" id="syncInfo"></p>
+  <ol style="padding-left:20px">
+    <li>Make a GitHub token that can only reach your gists: <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Marvel%20binder%20sync" target="_blank" rel="noopener" style="color:var(--acc2)">create token</a> (tick only <b>gist</b>, then Generate).</li>
+    <li>Paste it below and press Connect. Do the same on each device, with the same token.</li>
+  </ol>
+  <p class="status">Your ticks go into one secret gist in your GitHub account. Ticks already in this browser are added to it, never replaced. The token stays in this browser only.</p>
+  <input id="syncToken" type="password" placeholder="ghp_…" autocomplete="off" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg)">
+  <p style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+    <button class="btn" id="btnSyncOff">Turn sync off here</button>
+    <button class="btn" id="btnSyncNow">Sync now</button>
+    <button class="btn pri" id="btnSyncGo">Connect</button>
+    <button class="btn" id="btnSyncClose">Close</button>
   </p>
 </dialog>
 
@@ -192,7 +210,57 @@ const store = {
 };
 let owned = new Set(store.get('mbg-owned',[]));
 let cards = store.get('mbg-cards',{}); // "set:cn" -> {n,r,img,big,u}
-const saveOwned = () => store.set('mbg-owned',[...owned]);
+// Tick history: "set:cn" -> [owned 1/0, time changed]. The newest change to a card wins when devices merge.
+// Ticks from before sync existed get time 1, so they are kept unless you later untick them yourself.
+let ticks = store.get('mbg-ticks',null);
+if (!ticks) { ticks={}; for (const k of owned) ticks[k]=[1,1]; store.set('mbg-ticks',ticks); store.set('mbg-owned-before-sync',[...owned]); }
+for (const k of owned) if (!ticks[k]||!ticks[k][0]) ticks[k]=[1,Math.max(1,(ticks[k]||[0,0])[1])];
+const ownedFromTicks = () => new Set(Object.keys(ticks).filter(k=>ticks[k][0]));
+owned = ownedFromTicks();
+const saveOwned = () => { store.set('mbg-ticks',ticks); store.set('mbg-owned',[...owned]); };
+function setTick(k,on){ ticks[k]=[on?1:0,Date.now()]; on?owned.add(k):owned.delete(k); saveOwned(); sync.later(); }
+function mergeTicks(a,b){ const out={...a}; for (const k in b){ const x=out[k], y=b[k]; if(!Array.isArray(y)) continue; if(!x||y[1]>x[1]||(y[1]===x[1]&&y[0])) out[k]=[y[0]?1:0,+y[1]||1]; } return out; }
+
+// Sync through a secret GitHub gist (works on a static site, one person, any device)
+const sync = (()=>{
+  const FILE='marvel-binder-ticks.json', API='https://api.github.com';
+  let token=store.get('mbg-sync-token',''), gist=store.get('mbg-sync-gist',''), busy=false, again=false, t=null;
+  const say = m => { $('btnSync').textContent='Sync: '+m; $('syncInfo').textContent=token?'Sync is on in this browser. Last result: '+m+'.':'Sync is off in this browser. Your ticks are only saved here.'; };
+  const gh = (path,opt={}) => fetch(API+path,{cache:'no-store',...opt,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,...(opt.body?{'Content-Type':'application/json'}:{})}})
+    .then(async r=>{ if(!r.ok) throw new Error(r.status===401?'token not accepted':'GitHub error '+r.status); return r.json(); });
+  async function findGist(){
+    for (let page=1; page<=10; page++){
+      const list=await gh('/gists?per_page=100&page='+page);
+      const g=list.find(x=>x.files&&x.files[FILE]); if(g) return g.id;
+      if(list.length<100) break;
+    }
+    const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Marvel MTG binder ticks (synced by the binder guide)',public:false,files:{[FILE]:{content:JSON.stringify({v:1,ticks:{}})}}})});
+    return g.id;
+  }
+  async function run(){
+    if(!token) return say('off');
+    if(busy){ again=true; return; }
+    busy=true; say('syncing…');
+    try{
+      if(!gist){ gist=await findGist(); store.set('mbg-sync-gist',gist); }
+      const g=await gh('/gists/'+gist); const f=g.files&&g.files[FILE];
+      let remote={};
+      if(f){ let txt=f.content; if(f.truncated) txt=await fetch(f.raw_url,{cache:'no-store'}).then(r=>r.text()); try{ remote=(JSON.parse(txt)||{}).ticks||{}; }catch(e){ throw new Error('the gist file is not readable'); } }
+      const merged=mergeTicks(mergeTicks({},remote),ticks);
+      if(JSON.stringify(Object.entries(merged).sort())!==JSON.stringify(Object.entries(remote).sort()))
+        await gh('/gists/'+gist,{method:'PATCH',body:JSON.stringify({files:{[FILE]:{content:JSON.stringify({v:1,ticks:merged})}}})});
+      ticks=mergeTicks(ticks,merged); owned=ownedFromTicks(); saveOwned(); render();
+      say('on ✓');
+    }catch(e){ say('error, '+(e&&e.message||'offline')); if(String(e&&e.message).includes('404')){ gist=''; store.set('mbg-sync-gist',''); } }
+    busy=false; if(again){ again=false; run(); }
+  }
+  return {
+    run, later(){ clearTimeout(t); t=setTimeout(run,1500); },
+    connect(tok){ token=tok.trim(); gist=''; store.set('mbg-sync-token',token); store.set('mbg-sync-gist',''); return run(); },
+    off(){ token=''; gist=''; store.set('mbg-sync-token',''); store.set('mbg-sync-gist',''); say('off'); },
+    say, on:()=>!!token
+  };
+})();
 
 // Build sides: each section starts on a fresh side
 for (const b of BINDERS) {
@@ -286,7 +354,7 @@ $('spread').addEventListener('click',e=>{
 });
 // Card image: saved Scryfall URL if we have it, otherwise Scryfall's direct image link (works before card data loads)
 function imgUrl(set,cn,d,big){ if(d&&(big?d.big||d.img:d.img)) return big?d.big||d.img:d.img; return `https://api.scryfall.com/cards/${set}/${encodeURIComponent(cn)}?format=image&version=${big?'large':'normal'}`; }
-function toggle(k){ owned.has(k)?owned.delete(k):owned.add(k); saveOwned(); render(); }
+function toggle(k){ setTick(k,!owned.has(k)); render(); }
 
 let zKey=null;
 function openCard(k){
@@ -309,7 +377,14 @@ $('optImg').onchange=e=>document.body.classList.toggle('hideimg',!e.target.check
 $('btnSave').onclick=()=>{$('saveText').value=JSON.stringify([...owned].sort());$('dlgSave').showModal();};
 $('btnClose').onclick=()=>$('dlgSave').close();
 $('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('saveText').value);$('btnCopy').textContent='Copied';}catch(e){$('saveText').select();}};
-$('btnRestore').onclick=()=>{try{const a=JSON.parse($('saveText').value);if(!Array.isArray(a))throw 0;owned=new Set(a.map(String));saveOwned();render();$('dlgSave').close();}catch(e){$('btnRestore').textContent='Not a valid backup';}};
+$('btnRestore').onclick=()=>{try{const a=JSON.parse($('saveText').value);if(!Array.isArray(a))throw 0;const want=new Set(a.map(String));for(const k of [...owned]) if(!want.has(k)) setTick(k,false);for(const k of want) if(!owned.has(k)) setTick(k,true);render();$('dlgSave').close();}catch(e){$('btnRestore').textContent='Not a valid backup';}};
+$('btnSync').onclick=()=>{sync.say($('btnSync').textContent.replace('Sync: ',''));$('syncToken').value='';$('dlgSync').showModal();};
+$('btnSyncClose').onclick=()=>$('dlgSync').close();
+$('btnSyncGo').onclick=async()=>{const v=$('syncToken').value.trim();if(!v){$('syncToken').focus();return;}await sync.connect(v);$('syncToken').value='';};
+$('btnSyncNow').onclick=()=>sync.run();
+$('btnSyncOff').onclick=()=>sync.off();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync.run();});
+setInterval(()=>{if(document.visibilityState==='visible'&&sync.on())sync.run();},60000);
 
 // Load names and images from Scryfall (cached for 7 days)
 async function loadCards(){
@@ -341,6 +416,7 @@ async function loadCards(){
   render();
 }
 render();
+sync.run();
 loadCards();
 }
 </script>
