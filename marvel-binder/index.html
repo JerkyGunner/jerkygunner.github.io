@@ -64,6 +64,11 @@ body.dim .pk:not(.own):not(.empty) img{filter:grayscale(1) brightness(.45)}
 body.hideimg .pk img{display:none}
 .pk .sec{z-index:2;position:absolute;left:0;right:0;top:0;background:var(--theme);color:#000;font-size:10px;font-weight:700;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk:focus-visible{outline:3px solid var(--acc2);outline-offset:1px}
+.search{position:relative;flex:1 1 320px;max-width:460px}.search input{width:100%;font-size:16px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}.search input:focus{outline:2px solid var(--acc2);border-color:transparent}
+.res{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);background:var(--panel);border:1px solid var(--line);border-radius:10px;max-height:60vh;overflow:auto;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.res button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 10px;cursor:pointer}
+.res button:hover,.res button:focus{background:var(--line);outline:none}.res .th{width:44px;aspect-ratio:63/88;border-radius:3px;overflow:hidden;background:#1a1b20}.res .th img{width:100%;height:100%;object-fit:cover;display:block}.res .nm{font-weight:600}.res .wh{color:var(--mute);font-size:13px}.res .ow{font-size:12px;color:var(--acc2)}.res .none{padding:12px;color:var(--mute)}
+.pk.flash{animation:fl 1.6s ease 2}@keyframes fl{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 4px var(--acc2),0 0 24px var(--acc2)}}
 .pager{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 .pager input[type=range]{width:min(420px,60vw)}
 .pager .lbl{min-width:150px;text-align:center;font-variant-numeric:tabular-nums}
@@ -73,6 +78,20 @@ dialog textarea{width:100%;height:180px;background:var(--bg);border:1px solid va
 .zoom{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px}
 .zoom img{width:100%;border-radius:12px}
 @media(max-width:600px){.zoom{grid-template-columns:minmax(0,1fr)}}
+dialog.wide{max-width:1040px;max-height:calc(100vh - 32px);padding:16px 18px}
+.mfil{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.mfil select,.mfil input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:38px}
+.mfil input{flex:1 1 180px}
+.mlist{max-height:min(62vh,700px);overflow:auto;border:1px solid var(--line);border-radius:10px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line)}
+.mrow:hover{background:var(--line)}
+.mrow .go{background:none;border:0;padding:0;text-align:left;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center}.mrow .go:focus-visible{outline:2px solid var(--acc2)}
+.mrow .th{position:relative;width:44px;aspect-ratio:63/88;border-radius:3px;overflow:hidden;background:#1a1b20}.mrow .th img{width:100%;height:100%;object-fit:cover;display:block}
+.mrow .nm{font-weight:600}.mrow .wh{color:var(--mute);font-size:13px}
+.mrow .rar{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;margin-left:6px;vertical-align:1px;background:var(--line);color:var(--ink);text-transform:capitalize}
+.rar.mythic{background:#d9531e;color:#fff}.rar.rare{background:#c9a227;color:#000}.rar.uncommon{background:#8fa3b8;color:#000}
+.mrow .btn{min-height:34px;padding:4px 10px;font-size:13px}
+.mfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:10px}
 .status{color:var(--mute);font-size:13px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -91,8 +110,10 @@ dialog textarea{width:100%;height:180px;background:var(--bg);border:1px solid va
     <div class="progress"><span id="prog">0 / 0</span><div class="meter"><i id="meter" style="width:0"></i></div></div>
     <label class="chk"><input type="checkbox" id="optDim" checked> Grey out cards I don't own</label>
     <label class="chk"><input type="checkbox" id="optImg" checked> Show card images</label>
+    <div class="search"><input id="q" type="search" placeholder="Find a card: name, or set and number (msh 95)" autocomplete="off" aria-label="Find a card"><div id="res" class="res" hidden></div></div>
     <span class="grow"></span>
     <span class="status" id="status">Loading card names from Scryfall…</span>
+    <button class="btn pri" id="btnMiss">Missing cards</button>
     <button class="btn" id="btnSync">Sync: off</button>
     <button class="btn" id="btnSave">Backup / restore</button>
   </div>
@@ -100,7 +121,7 @@ dialog textarea{width:100%;height:180px;background:var(--bg);border:1px solid va
     <aside>
       <h3 id="bname">Binder</h3>
       <ol id="sections"></ol>
-      <p class="note">Click a section to jump to it. Click a card to mark it owned; Shift+click or long-press opens its details. Arrow keys turn pages.</p>
+      <p class="note">Click a section to jump to it. Click a card to mark it owned; Shift+click or long-press opens its details. Arrow keys turn pages. Press / to search, or open Missing cards for a filterable list of what you still need.</p>
     </aside>
     <div class="spread-wrap">
       <div class="spread" id="spread"></div>
@@ -140,6 +161,22 @@ dialog textarea{width:100%;height:180px;background:var(--bg);border:1px solid va
     <button class="btn pri" id="btnSyncGo">Connect</button>
     <button class="btn" id="btnSyncClose">Close</button>
   </p>
+</dialog>
+
+<dialog id="dlgMiss" class="wide" aria-labelledby="mTitle">
+  <h3 id="mTitle" style="margin-top:0">Cards you still need</h3>
+  <div class="mfil">
+    <select id="mBinder" aria-label="Binder"></select>
+    <select id="mSet" aria-label="Set"></select>
+    <select id="mRar" aria-label="Rarity"><option value="">All rarities</option><option value="mythic">Mythic</option><option value="rare">Rare</option><option value="uncommon">Uncommon</option><option value="common">Common</option><option value="other">Other (tokens, special)</option></select>
+    <select id="mSort" aria-label="Sort by"><option value="binder">Sort: binder order</option><option value="name">Sort: name A–Z</option><option value="set">Sort: set and number</option><option value="rarity">Sort: rarity, mythic first</option></select>
+    <input id="mQ" type="search" placeholder="Filter by name" aria-label="Filter by name" autocomplete="off">
+  </div>
+  <div class="mlist" id="mList"></div>
+  <div class="mfoot">
+    <span class="status" id="mCount"></span>
+    <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="mCopy">Copy as shopping list</button><button class="btn pri" id="mClose">Close</button></span>
+  </div>
 </dialog>
 
 <dialog id="dlgCard">
@@ -354,6 +391,87 @@ $('spread').addEventListener('click',e=>{
 });
 // Card image: saved Scryfall URL if we have it, otherwise Scryfall's direct image link (works before card data loads)
 function imgUrl(set,cn,d,big){ if(d&&(big?d.big||d.img:d.img)) return big?d.big||d.img:d.img; return `https://api.scryfall.com/cards/${set}/${encodeURIComponent(cn)}?format=image&version=${big?'large':'normal'}`; }
+// Search by card name, or by set and number (e.g. "msh 95"). Names come from the Scryfall data above.
+function searchIndex(){
+  const out=[];
+  BINDERS.forEach((b,bi)=>b.sides.forEach((sd,si)=>sd.forEach((c,j)=>{ if(!c) return;
+    const k=key(c.set,c.cn), n=(cards[k]&&cards[k].n)||'';
+    out.push({k,bi,si,j,set:c.set,cn:c.cn,n,ln:n.toLowerCase()});
+  })));
+  return out;
+}
+function where(r){const b=BINDERS[r.bi];return `${b.holds} (${b.name} album) · side ${r.si+1} (page ${Math.floor(r.si/2)+1} ${r.si%2?'back':'front'}) · row ${Math.floor(r.j/b.cols)+1}, pocket ${r.j%b.cols+1}`;}
+function search(q){
+  q=q.trim().toLowerCase(); if(!q) return [];
+  const all=searchIndex(), m=q.match(/^([a-z]+)\s*#?\s*(\d+[a-z]?)$/);
+  let out=[];
+  if(m) out=all.filter(r=>r.set===m[1]&&r.cn===m[2]);
+  if(/^\d+$/.test(q)) out=all.filter(r=>r.cn===q);
+  const words=q.split(/\s+/);
+  const byName=all.filter(r=>words.every(w=>r.ln.includes(w)));
+  byName.sort((a,b)=>(a.ln.startsWith(q)?0:1)-(b.ln.startsWith(q)?0:1)||a.ln.localeCompare(b.ln));
+  for(const r of byName) if(!out.includes(r)) out.push(r);
+  return out.slice(0,15);
+}
+function showResults(){
+  if(!$('q').value.trim()){$('res').hidden=true;return;}
+  const list=search($('q').value);
+  $('res').innerHTML = list.length ? list.map((r,i)=>`<button data-i="${i}"><span class="th"><img loading="lazy" src="${esc(imgUrl(r.set,r.cn,cards[r.k]))}" alt="" onerror="this.remove()"></span><span><span class="nm">${esc(r.n||r.k)}</span><br><span class="wh">${esc(r.set.toUpperCase())} ${esc(r.cn)} · ${esc(where(r))}</span></span><span class="ow">${owned.has(r.k)?'✓ owned':''}</span></button>`).join('') : `<div class="none">${Object.keys(cards).length?'No card in your binders matches that.':'Card names are still loading. Try set and number, like msh 95.'}</div>`;
+  $('res').hidden=false; $('res')._list=list;
+}
+function reveal(r){
+  cur=r.bi; jumpSide(r.si);
+  $('res').hidden=true; $('q').blur();
+  const el=[...document.querySelectorAll('.pk[data-k]')].find(e=>e.dataset.k===r.k);
+  if(el){el.classList.add('flash');el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>el.classList.remove('flash'),3400);}
+}
+$('q').addEventListener('input',showResults);
+$('q').addEventListener('focus',showResults);
+$('q').addEventListener('keydown',e=>{ if(e.key==='Enter'){const l=$('res')._list;if(l&&l.length)reveal(l[0]);} if(e.key==='Escape'){$('res').hidden=true;} if(e.key==='ArrowDown'){const b=$('res').querySelector('button');if(b){e.preventDefault();b.focus();}} });
+$('res').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)reveal($('res')._list[+b.dataset.i]);});
+$('res').addEventListener('keydown',e=>{const b=e.target.closest('button');if(!b)return;if(e.key==='ArrowDown'){e.preventDefault();(b.nextElementSibling||b).focus();}if(e.key==='ArrowUp'){e.preventDefault();(b.previousElementSibling||$('q')).focus();}if(e.key==='Escape'){$('res').hidden=true;$('q').focus();}});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('res').hidden=true;});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.target.closest('input,textarea')){e.preventDefault();$('q').focus();}});
+
+// Missing cards: every card not ticked, with filters and sorting, to plan what to buy
+const RAR_ORDER={mythic:0,rare:1,uncommon:2,common:3};
+const rarOf = k => { const r=(cards[k]&&cards[k].r)||''; return r in RAR_ORDER?r:'other'; };
+function missFill(){
+  const keep=(id,html)=>{const v=$(id).value;$(id).innerHTML=html;if([...$(id).options].some(o=>o.value===v))$(id).value=v;};
+  keep('mBinder','<option value="">All binders</option>'+BINDERS.map((b,i)=>`<option value="${i}">${esc(b.holds)}</option>`).join(''));
+  const sets=[...new Set(BINDERS.flatMap(b=>b.sections.map(s=>s.set)))];
+  keep('mSet','<option value="">All sets</option>'+sets.map(s=>`<option value="${esc(s)}">${esc(SETS[s]||s)}</option>`).join(''));
+}
+function missList(){
+  const bi=$('mBinder').value, st=$('mSet').value, ra=$('mRar').value, q=$('mQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean), so=$('mSort').value;
+  let l=searchIndex().filter(r=>!owned.has(r.k)&&(bi===''||r.bi===+bi)&&(!st||r.set===st)&&(!ra||rarOf(r.k)===ra)&&q.every(w=>r.ln.includes(w)));
+  const num=cn=>parseInt(cn,10)||0;
+  if(so==='name') l.sort((a,b)=>(a.ln||'~').localeCompare(b.ln||'~')||a.set.localeCompare(b.set)||num(a.cn)-num(b.cn));
+  if(so==='set') l.sort((a,b)=>a.set.localeCompare(b.set)||num(a.cn)-num(b.cn));
+  if(so==='rarity') l.sort((a,b)=>(RAR_ORDER[rarOf(a.k)]??4)-(RAR_ORDER[rarOf(b.k)]??4)||(a.ln||'~').localeCompare(b.ln||'~'));
+  return l;
+}
+function missRender(){
+  const l=missList(), shown=l.slice(0,400);
+  $('mList').innerHTML = l.length ? shown.map((r,i)=>`<div class="mrow"><button class="go" data-i="${i}" title="Show it in the binder"><span class="th">${`<img loading="lazy" src="${esc(imgUrl(r.set,r.cn,cards[r.k]))}" alt="" onerror="this.remove()">`}</span><span><span class="nm">${esc(r.n||r.k)}</span><span class="rar ${rarOf(r.k)}">${esc((cards[r.k]&&cards[r.k].r)||'—')}</span><br><span class="wh">${esc(r.set.toUpperCase())} ${esc(r.cn)} · ${esc(where(r))}</span></span></button><button class="btn" data-own="${i}">Got it</button></div>`).join('') : '<p class="status" style="padding:12px;margin:0">Nothing missing with these filters.</p>';
+  $('mList')._list=shown; $('mList')._all=l;
+  $('mCount').textContent=`${l.length} card${l.length===1?'':'s'} missing${l.length>shown.length?` · showing the first ${shown.length}, narrow the filters to see the rest`:''}`;
+}
+function openMissing(){ missFill(); missRender(); $('dlgMiss').showModal(); }
+['mBinder','mSet','mRar','mSort'].forEach(id=>$(id).addEventListener('change',missRender));
+$('mQ').addEventListener('input',missRender);
+$('mList').addEventListener('click',e=>{
+  const o=e.target.closest('[data-own]'); if(o){ const r=$('mList')._list[+o.dataset.own]; setTick(r.k,true); render(); missRender(); return; }
+  const g=e.target.closest('.go'); if(g){ const r=$('mList')._list[+g.dataset.i]; $('dlgMiss').close(); reveal(r); }
+});
+$('mCopy').onclick=async()=>{
+  const txt=$('mList')._all.map(r=>`${r.n||'?'} (${r.set.toUpperCase()} ${r.cn})${cards[r.k]&&cards[r.k].r?' · '+cards[r.k].r:''}`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('mCopy').textContent='Copied';}catch(e){$('mCopy').textContent='Could not copy';}
+  setTimeout(()=>$('mCopy').textContent='Copy as shopping list',2000);
+};
+$('mClose').onclick=()=>$('dlgMiss').close();
+$('btnMiss').onclick=openMissing;
+
 function toggle(k){ setTick(k,!owned.has(k)); render(); }
 
 let zKey=null;
