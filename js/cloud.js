@@ -37,12 +37,12 @@ export async function account(el, onChange) {
     }
   });
   U.onAuthStateChanged(auth, async user => {
-    button.textContent = user ? 'Sign out' : 'Sign in';  button.hidden = false;
+    button.textContent = user ? 'Sign out' : 'Owner sign-in';  button.hidden = false;
     let state = user ? 'in' : 'out';
     // Only the owner may read this. Being offline is not a refusal.
     if (user) try { await F.getDoc(F.doc(db, 'meta/owner')); } catch (e) { if (e.code === 'permission-denied') state = 'other'; }
     if (auth.currentUser !== user) return;
-    note.textContent = state === 'other' ? `${user.email} can't save here.` : '';
+    note.textContent = state === 'other' ? `${user.email} can't save here: only the site's owner can. The tools still work without signing in.` : '';
     onChange?.({...F, db, uid: user?.uid}, state);
   });
 }

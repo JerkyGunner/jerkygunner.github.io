@@ -3,8 +3,8 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Tools</title>
-	<meta name="description" content="Web tools for tabletop games.">
+	<title>Tabletop tools</title>
+	<meta name="description" content="Free Marvel Crisis Protocol tools: squad and deployment planner, crisis roller, terrain layouts, character guide and affiliation tiers.">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -15,17 +15,29 @@
 		<header>
 			<div id="account" class="account" hidden></div>
 			<div class="rule"></div>
-			<h1>Tools</h1>
-			<p>Web tools for my tabletop games. Each one is a single page that runs in your browser, with nothing to install.</p>
+			<h1>Tabletop tools</h1>
+			<p>Free tools for Marvel Crisis Protocol players, plus my own card and board game collections. They run in your browser, with nothing to install and no account needed.</p>
 		</header>
-		<main class="grid">
-			<a class="card" href="/mcp-game-day/">
-				<span class="kicker">Marvel Crisis Protocol</span>
-				<h2>MCP Game Day</h2>
-				<p>Everything for a game night, from setup and squads to deployment, kill order and matchups.</p>
-				<ul><li>Game Day</li><li>Roster Roulette</li><li>Crisis Roller</li></ul>
-				<span class="go">Open &rarr;</span>
-			</a>
+		<main>
+			<h2 class="group">Marvel Crisis Protocol</h2>
+			<div class="lead">
+				<a class="card main" href="/mcp-game-day/">
+					<h2>MCP Game Day</h2>
+					<p>Enter your ten characters and the mission. It suggests a squad, five team tactics, where to deploy and a job for each character.</p>
+					<span class="go">Plan a game &rarr;</span>
+				</a>
+				<a class="example" href="/mcp-game-day/#example">New here? See an example game first &rarr;</a>
+			</div>
+			<h3 class="sub">No roster needed</h3>
+			<div class="tools">
+				<a class="tool" href="/mcp-game-day/#crisis-roller"><b>Crisis Roller</b><span>Roll a random mission for a casual game</span></a>
+				<a class="tool" href="/mcp-game-day/#terrain"><b>Terrain</b><span>Get a random table layout to set up</span></a>
+				<a class="tool" href="/mcp-game-day/#characters"><b>Characters</b><span>What each character is good and bad at</span></a>
+				<a class="tool" href="/mcp-game-day/#tiers"><b>Affiliation tiers</b><span>How affiliations have done at recent events</span></a>
+				<a class="tool" href="/mcp-game-day/#roster-roulette"><b>Roster Roulette</b><span>Build a random roster, with your own settings</span></a>
+			</div>
+			<h2 class="group">My collections</h2>
+			<div class="grid">
 			<a class="card" href="/marvel-binder/">
 				<span class="kicker">Magic: The Gathering</span>
 				<h2>Marvel Binder Guide</h2>
@@ -40,8 +52,9 @@
 				<ul><li>Player count</li><li>Playing time</li><li>Complexity</li></ul>
 				<span class="go">Open &rarr;</span>
 			</a>
+			</div>
 		</main>
-		<footer>Sign in to save your board games, card ticks, game results, rosters and crisis pictures to one account. Everything else stays in your browser.</footer>
+		<footer>What you enter stays in your browser. The sign-in is only for the owner of this site.</footer>
 	</div>
 	<script type="module">import {account} from '/js/cloud.js'; account(document.getElementById('account'));</script>
 </body>
