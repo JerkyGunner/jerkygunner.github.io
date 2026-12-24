@@ -17,6 +17,8 @@ header .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;max-wi
 h1{font:400 40px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.5px;margin:0}
 header .sub{opacity:.9;font-size:14px}
 header .home{color:#fff;font-size:14px;opacity:.9;margin-left:auto}
+#account{display:flex;align-items:center;gap:10px;font-size:14px}#account[hidden]{display:none}
+#account button{background:none;border:1px solid #fff;border-radius:8px;color:#fff;min-height:44px;padding:0 14px;cursor:pointer}
 nav.tabs{display:flex;gap:4px;overflow-x:auto;max-width:1500px;margin:12px auto 0}
 nav.tabs button{background:rgba(0,0,0,.25);border:0;color:#fff;padding:10px 16px;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;min-height:44px}
 nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:700}
@@ -102,6 +104,7 @@ dialog.wide{max-width:1040px;max-height:calc(100vh - 32px);padding:16px 18px}
     <h1>Marvel MTG binder guide</h1>
     <span class="sub">Spider-Man and Marvel Super Heroes · standard cards, one copy of each artwork, 1,135 slots across 4 Gamegenic albums</span>
     <a class="home" href="/">&larr; All tools</a>
+    <div id="account" hidden></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
 </header>
@@ -137,7 +140,7 @@ dialog.wide{max-width:1040px;max-height:calc(100vh - 32px);padding:16px 18px}
 
 <dialog id="dlgSave">
   <h3 style="margin-top:0">Backup or restore your owned cards</h3>
-  <p class="status">Your ticks are saved in this browser automatically, and to your gist if sync is on. Copy this text somewhere safe to back them up, or paste a backup in and press Restore.</p>
+  <p class="status">Your ticks are saved in this browser automatically, to your account if you are signed in, and to your gist if sync is on. Copy this text somewhere safe to back them up, or paste a backup in and press Restore.</p>
   <textarea id="saveText"></textarea>
   <p style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
     <button class="btn" id="btnCopy">Copy</button>
@@ -254,7 +257,7 @@ if (!ticks) { ticks={}; for (const k of owned) ticks[k]=[1,1]; store.set('mbg-ti
 for (const k of owned) if (!ticks[k]||!ticks[k][0]) ticks[k]=[1,Math.max(1,(ticks[k]||[0,0])[1])];
 const ownedFromTicks = () => new Set(Object.keys(ticks).filter(k=>ticks[k][0]));
 owned = ownedFromTicks();
-const saveOwned = () => { store.set('mbg-ticks',ticks); store.set('mbg-owned',[...owned]); };
+const saveOwned = () => { store.set('mbg-ticks',ticks); store.set('mbg-owned',[...owned]); cloud.push(); };
 function setTick(k,on){ ticks[k]=[on?1:0,Date.now()]; on?owned.add(k):owned.delete(k); saveOwned(); sync.later(); }
 function mergeTicks(a,b){ const out={...a}; for (const k in b){ const x=out[k], y=b[k]; if(!Array.isArray(y)) continue; if(!x||y[1]>x[1]||(y[1]===x[1]&&y[0])) out[k]=[y[0]?1:0,+y[1]||1]; } return out; }
 
@@ -297,6 +300,36 @@ const sync = (()=>{
     off(){ token=''; gist=''; store.set('mbg-sync-token',''); store.set('mbg-sync-gist',''); say('off'); },
     say, on:()=>!!token
   };
+})();
+
+// Sync through the site's shared sign-in. The saved copy is one document of ticks, merged card by card like the gist:
+// the newest change to a card wins, and nothing in this browser is ever replaced wholesale.
+const cloud = (()=>{
+  let c=null, ref=null, seen=null, stop=null, t=null;
+  const push = () => { clearTimeout(t); t=setTimeout(send,400); }; // a restored backup changes many ticks at once
+  function send(){
+    if(!c||!seen) return; // wait until the saved ticks have been read
+    const diff={}; for(const k in ticks){ const a=ticks[k], b=seen[k]; if(!b||a[1]>b[1]||(a[1]===b[1]&&a[0]&&!b[0])) diff[k]=a; }
+    if(!Object.keys(diff).length) return;
+    seen={...seen,...diff};
+    c.setDoc(ref,{ticks:diff},{merge:true}).catch(()=>{ $('status').textContent="Couldn't save your ticks to your account. They are still saved in this browser."; });
+  }
+  async function start(api){
+    // Before the first merge, keep this browser's ticks exactly as they were, here and in the account.
+    if(!store.get('mbg-ticks-before-login',null)){
+      const before=JSON.parse(JSON.stringify(ticks)); store.set('mbg-ticks-before-login',before);
+      if(Object.keys(before).length) api.setDoc(api.doc(api.db,'binder','before-'+Date.now()),{ticks:before}).catch(()=>{});
+    }
+    c=api; ref=api.doc(api.db,'binder','ticks');
+    stop=api.onSnapshot(ref,{includeMetadataChanges:true},s=>{
+      if(s.metadata.fromCache&&!s.exists()) return; // not read from the account yet
+      seen=(s.data()||{}).ticks||{};
+      const merged=mergeTicks(ticks,seen), changed=JSON.stringify(Object.entries(merged).sort())!==JSON.stringify(Object.entries(ticks).sort());
+      if(changed){ ticks=merged; owned=ownedFromTicks(); saveOwned(); render(); sync.later(); } else push();
+    },()=>{ $('status').textContent="Couldn't read the ticks saved in your account. This browser's ticks are unchanged."; });
+  }
+  import('/js/cloud.js').then(m=>m.account($('account'),(api,state)=>{ if(stop) stop(); stop=c=seen=null; if(state==='in') start(api); })).catch(()=>{});
+  return {push};
 })();
 
 // Build sides: each section starts on a fresh side
