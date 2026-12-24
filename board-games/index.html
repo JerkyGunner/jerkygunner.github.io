@@ -13,7 +13,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-u
 .in{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
 header{background:var(--head);color:#fff;padding-block:26px}
 h1{font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:800;margin:0 0 8px}
-.home{float:right;color:#fff;padding:10px 0 10px 16px}
+.top{float:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-left:16px;max-width:50%}
+.home{color:#fff;padding:10px 0}
+#account{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px;text-align:right}
+#account button{background:none;border:2px solid #fff;color:#fff;padding:0 14px;font-size:16px}
 header p{margin:0;max-width:60ch}
 button,input{font:inherit;color:inherit;min-height:44px;border-radius:6px}
 button{cursor:pointer}
@@ -41,43 +44,196 @@ dt{color:var(--soft)}dd{margin:0;text-align:end;font-weight:700}
 select{font:inherit;color:inherit;min-height:44px;border-radius:6px;border:2px solid var(--line);background:var(--bg);padding:0 10px}
 #src{margin:28px 0 0;color:var(--soft);font-size:14px}#src a{color:inherit}
 @media(max-width:520px){ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.txt{padding:10px}h3{font-size:15px}dl{font-size:13px;gap:3px 6px}}
+.views{display:flex;gap:4px;padding-top:16px}
+.views button,.plain{border:2px solid var(--line);background:none;padding:0 14px;font-weight:700}
+.views [aria-pressed=true],.main{background:var(--head);border:2px solid var(--head);color:#fff;padding:0 16px;font-weight:700}
+li .plain{width:100%;font-size:14px;padding:0 6px}
+li.off .pic,li.off dl{opacity:.35}li.off h3{text-decoration:line-through;color:var(--soft)}
+#add{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-top:24px}#add h2,#add p{flex-basis:100%;margin:0}#add label{flex:1 1 220px}
+label{display:block;font-size:14px;font-weight:500}
+label input,label select,label textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:inherit;border:2px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 10px}
+#log{display:block;max-width:760px}
+#log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px;margin-bottom:10px;align-items:start;overflow:visible}
+#log p{margin:4px 0 0;overflow-wrap:anywhere}#log .plain{width:auto;grid-row:1/3;grid-column:2;padding:0 14px}
+dialog{width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:10px;padding:20px;background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgb(0 0 0/.6)}dialog h2{margin:0 0 14px}
+dialog form{display:grid;gap:14px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}legend{font-weight:700;padding:0 0 4px}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 76px auto 44px;gap:8px;align-items:center}
+.pl input[type=text]{width:100%;border:2px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.pl label{display:flex;align-items:center;gap:6px;min-height:44px}.pl label input{width:20px;min-height:20px;margin:0}
+.pl button{border:0;background:none;font-size:22px;padding:0}
+@media(max-width:520px){.pl{grid-template-columns:minmax(0,1fr) auto 44px;padding-bottom:6px}.pl>input:first-child{grid-column:1/3}.pl>button{grid-column:3;grid-row:1}}
+.acts{display:flex;flex-wrap:wrap;gap:10px}.acts .del{margin-left:auto}
+#err{margin:0;font-weight:700}#toast{position:fixed;inset:auto 0 16px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 16px;display:flex;gap:12px;align-items:center;z-index:5}#toast button{background:none;border:0;text-decoration:underline;font-weight:700}
 </style></head><body>
-<header><div class="in"><a class="home" href="/">All tools</a><h1>Board game shelf</h1><p id="sub">&nbsp;</p></div></header>
+<header><div class="in"><div class="top"><a class="home" href="/">All tools</a><div id="account" hidden></div></div><h1>Board game shelf</h1><p id="sub">&nbsp;</p></div></header>
 <main class="in">
+<div class="views" id="views" role="group" aria-label="Show" hidden><button type="button" data-v="games" aria-pressed="true">Games</button><button type="button" data-v="log" aria-pressed="false">Games played</button></div>
 <div class="who" role="group" aria-labelledby="wl"><span id="wl">How many players?</span><div id="counts"><button type="button" data-n="" aria-pressed="true">Any</button><button type="button" data-n="1" aria-pressed="false">1</button><button type="button" data-n="2" aria-pressed="false">2</button><button type="button" data-n="3" aria-pressed="false">3</button><button type="button" data-n="4" aria-pressed="false">4</button><button type="button" data-n="5" aria-pressed="false">5</button><button type="button" data-n="6" aria-pressed="false">6</button><button type="button" data-n="7" aria-pressed="false">7</button><button type="button" data-n="8" aria-pressed="false">8+</button></div></div>
 <div class="bar"><input id="find" type="search" placeholder="Find a game" aria-label="Find a game">
-<select id="sort" aria-label="Sort by"><option value="name">A to Z</option><option value="short">Shortest first</option><option value="light">Simplest first</option><option value="heavy">Most complex first</option></select></div>
+<select id="sort" aria-label="Sort by"><option value="name">A to Z</option><option value="short">Shortest first</option><option value="light">Simplest first</option><option value="heavy">Most complex first</option></select><button id="edit" class="plain" type="button" hidden>Edit list</button><button id="new" class="main" type="button" hidden>Log a game</button></div>
 <p id="msg" role="status">Loading your games…</p>
 <div id="shelves"></div>
+<form id="add" hidden><h2>Add a game</h2><label>Name<input id="name" required maxlength="100" autocomplete="off"></label><label>BoardGameGeek link (optional)<input id="link" inputmode="url" autocomplete="off" placeholder="boardgamegeek.com/boardgame/13/catan"></label><button class="main">Add</button></form>
+<ul id="log" hidden></ul>
 <p id="src">Player counts are the ones the community recommends. They, the times, complexity and covers come from <a href="https://boardgamegeek.com">BoardGameGeek</a>. Complexity runs from 1 (light) to 5 (heavy).</p>
 </main>
-<script>
-{
+<dialog id="dlg" aria-labelledby="dt"><form id="play"><h2 id="dt">Log a game</h2>
+<label>Game<select id="pgame" required></select></label>
+<label>Date<input id="pdate" type="date" required></label>
+<fieldset><legend>Players</legend><div id="rows" style="display:grid;gap:8px"></div><button class="plain" id="more" type="button">Add player</button></fieldset>
+<label>Notes<textarea id="pnotes" rows="3" maxlength="2000"></textarea></label>
+<p id="err" role="alert" hidden></p>
+<div class="acts"><button class="main">Save</button><button class="plain" type="button" id="cancel">Cancel</button><button class="plain del" type="button" id="del" hidden>Delete</button></div>
+</form><datalist id="people"></datalist></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module">
+import {configured, connect, account} from '/js/cloud.js';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const cols=['#b3261e','#1f5fa8','#1d6b4a','#7a3b8f','#a34a00','#0b6670','#8c2752','#4a4f9c'];
-let games=[],n=0;
+// games: every game, including removed ones and expansions (which have `base`, the id of their game).
+// plays: the private log of games played, loaded only for the owner.
+let games=[],plays=[],details=[],n=0,view='games',editing=false,cloud=null,loaded=false;
 const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+let toastT;const toast=(t,undo)=>{clearTimeout(toastT);$('toast').textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{$('toast').hidden=true;undo()};$('toast').append(b)}$('toast').hidden=false;toastT=setTimeout(()=>$('toast').hidden=true,undo?10000:6000)};
+const failed=what=>()=>toast(`Couldn't ${what}. Try again.`);
+const az=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true});
+const day=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+const count=(k,w)=>`${k} ${w}${k===1?'':'s'}`;
 // "1–4", "4+", "6, 8" -> does it cover n players? 8 stands for 8 or more.
-const fits=(t,n)=>t.split(',').some(p=>{const m=p.trim().match(/^(\d+)(?:–(\d+)|(\+))?$/);if(!m)return false;const lo=+m[1],hi=m[3]?Infinity:+(m[2]||m[1]);return n===8?hi>=8:lo<=n&&n<=hi});
+const fits=(t,n)=>String(t||'').split(',').some(p=>{const m=p.trim().match(/^(\d+)(?:–(\d+)|(\+))?$/);if(!m)return false;const lo=+m[1],hi=m[3]?Infinity:+(m[2]||m[1]);return n===8?hi>=8:lo<=n&&n<=hi});
 const row=(k,v)=>`<dt>${k}</dt><dd>${v?esc(v):'Unknown'}</dd>`;
-const card=g=>`<li><div class="pic" style="--c:${cols[g.i%cols.length]}"><img src="${esc(g.cover)}" alt="" loading="lazy"></div><div class="txt"><h3><a href="https://boardgamegeek.com/boardgame/${+g.bgg}">${esc(g.name)}</a></h3>${g.expansions?`<small>With ${esc(g.expansions.join(' and '))}</small>`:''}<dl>${row('Players',g.players)}${row('Best with',g.best)}${row('Time',g.time)}${row('Complexity',g.weight?g.weight.toFixed(2):'')}<div class="w"><i style="width:${g.weight*20}%"></i></div></dl></div></li>`;
+const exts=g=>games.filter(x=>x.base===g.id&&!x.removed).map(x=>x.ext||x.name).sort();
+const colour=id=>cols[[...id].reduce((t,c)=>t*31+c.charCodeAt(0)>>>0,7)%cols.length];
+function card(g){
+  const ex=exts(g),mine=plays.filter(p=>p.game===g.id),base=g.base&&games.find(x=>x.id===g.base);
+  const name=g.bgg?`<a href="https://boardgamegeek.com/boardgame/${+g.bgg}">${esc(g.name)}</a>`:esc(g.name);
+  return `<li class="${g.removed?'off':''}"><div class="pic" style="--c:${colour(g.id)}">${g.cover?`<img src="${esc(g.cover)}" alt="" loading="lazy">`:`<span>${esc(g.name)}</span>`}</div><div class="txt"><h3>${name}</h3>${base?`<small>Expansion for ${esc(base.name)}</small>`:ex.length?`<small>With ${esc(ex.join(' and '))}</small>`:''}<dl>${row('Players',g.players)}${row('Best with',g.best)}${row('Time',g.time)}${row('Complexity',g.weight?g.weight.toFixed(2):'')}<div class="w"><i style="width:${(g.weight||0)*20}%"></i></div></dl>${!cloud?'':editing?`<button type="button" class="plain" data-toggle="${esc(g.id)}">${g.removed?'Put back':'Remove'}</button>`:`<small>${mine.length?`Played ${mine.length===1?'once':count(mine.length,'time')}, last on ${day(mine[0].date)}`:'Not played yet'}</small><button type="button" class="plain" data-log="${esc(g.id)}">Log a game</button>`}</div></li>`;
+}
 const list=l=>`<ul>${l.map(card).join('')}</ul>`;
-function draw(){
+function drawGames(){
   const q=$('find').value.trim().toLowerCase(),by=$('sort').value,w=n===8?'8 or more':n;
-  const show=games.filter(g=>[g.name,...g.expansions||[]].join(' ').toLowerCase().includes(q)&&(!n||fits(g.players,n)||fits(g.best,n)));
-  const az=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true});
-  show.sort((a,b)=>(by==='short'?(a.timeMax||1e9)-(b.timeMax||1e9):by==='light'?(a.weight||9)-(b.weight||9):by==='heavy'?b.weight-a.weight:0)||az(a,b));
+  const kept=games.filter(g=>!g.removed),main=kept.filter(g=>!g.base),ex=kept.length-main.length;
+  const show=(editing?games.slice():main).filter(g=>[g.name,...exts(g)].join(' ').toLowerCase().includes(q)&&(!n||fits(g.players,n)||fits(g.best,n)));
+  show.sort((a,b)=>(by==='short'?(a.timeMax||1e9)-(b.timeMax||1e9):by==='light'?(a.weight||9)-(b.weight||9):by==='heavy'?(b.weight||0)-(a.weight||0):0)||az(a,b));
   const top=n?show.filter(g=>fits(g.best,n)):[],rest=show.filter(g=>!top.includes(g));
   $('shelves').innerHTML=(top.length?`<h2>Best with ${w}</h2>${list(top)}`:'')+(rest.length?(n?`<h2>Also good with ${w}</h2>`:'')+list(rest):'');
+  $('sub').textContent=editing?'Removed games are faded. Changes save as you go.':count(main.length,'game')+(ex?`, plus ${count(ex,'expansion')}`:'');
   say(show.length?'':q?'No games match that search'+(n?` with ${w} players.`:'.'):`No games are recommended for ${w} players.`);
+}
+const who=p=>(p.players||[]).map(x=>esc(x.name)+(x.score==null?'':' '+esc(x.score))+(x.won?' (won)':'')).join(', ');
+function drawLog(){
+  const q=$('find').value.trim().toLowerCase(),name=p=>games.find(g=>g.id===p.game)?.name||p.name;
+  const show=plays.filter(p=>[name(p),p.notes,...(p.players||[]).map(x=>x.name)].join(' ').toLowerCase().includes(q));
+  $('log').innerHTML=show.map(p=>`<li><h3>${esc(name(p))}</h3><button type="button" class="plain" data-play="${esc(p.id)}" aria-label="Edit ${esc(name(p))}, ${day(p.date)}">Edit</button><div><small>${day(p.date)}${p.waiting?' · waiting for a connection':''}</small>${p.players?.length?`<p>${who(p)}</p>`:''}${p.notes?`<p>${esc(p.notes)}</p>`:''}</div></li>`).join('');
+  $('sub').textContent=`${count(plays.length,'play')} of ${count(new Set(plays.map(p=>p.game)).size,'game')}`;
+  say(show.length?'':plays.length?'Nothing you have played matches that search.':'Nothing logged yet. Press Log a game after you play.');
+}
+function draw(){
+  const log=view==='log'&&!!cloud;
+  $('views').hidden=!cloud;$('new').hidden=!log;$('edit').hidden=!cloud||log;$('add').hidden=!editing||log;$('log').hidden=!log;$('shelves').hidden=$('src').hidden=$('sort').hidden=document.querySelector('.who').hidden=log;
+  $('edit').textContent=editing?'Done':'Edit list';$('find').placeholder=log?'Find a game or player':'Find a game';
+  if(!games.length)return;
+  log?drawLog():drawGames();
 }
 $('find').addEventListener('input',draw);$('sort').addEventListener('change',draw);
 $('counts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;n=+b.dataset.n;document.querySelectorAll('#counts button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
-fetch('games.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
-  games=d.map((g,i)=>({...g,i}));
-  const ex=games.reduce((t,g)=>t+(g.expansions||[]).length,0);
-  $('sub').textContent=`${games.length} games, plus ${ex} expansions`;draw();
-}).catch(()=>say("Couldn't load the games. Reload the page to try again."));
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+$('edit').addEventListener('click',()=>{editing=!editing;draw()});
+$('shelves').addEventListener('click',e=>{
+  const t=e.target.closest('[data-toggle]'),l=e.target.closest('[data-log]');
+  if(l)openPlay(null,l.dataset.log);
+  if(t){const g=games.find(g=>g.id===t.dataset.toggle);cloud.updateDoc(cloud.doc(cloud.db,'games',g.id),{removed:!g.removed}).catch(failed(`save the change to ${g.name}`));document.querySelector(`[data-toggle="${CSS.escape(g.id)}"]`)?.focus({preventScroll:true})}
+});
+$('add').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('name').value.trim(),link=$('link').value.trim(),bgg=+(link.match(/(?:boardgame|boardgameexpansion)\/(\d+)/)||link.match(/^(\d+)$/)||[])[1]||0;
+  if(!name)return;
+  if(link&&!bgg)return toast("That doesn't look like a BoardGameGeek game link.");
+  const dup=games.find(g=>g.name.toLowerCase()===name.toLowerCase()||bgg&&g.bgg===bgg);
+  if(dup)return toast(dup.removed?`You removed ${dup.name} earlier. Press Put back on its card.`:`${dup.name} is already on the list.`);
+  cloud.setDoc(cloud.doc(cloud.collection(cloud.db,'games')),{name,...(bgg&&{bgg}),added:Date.now()}).catch(failed(`add ${name}`));
+  $('add').reset();toast(`Added ${name}.`);
+});
+
+// ---- Logging a game ----
+let current=null;
+const addRow=(p={})=>{
+  const d=document.createElement('div');d.className='pl';
+  d.innerHTML=`<input type="text" list="people" maxlength="60" placeholder="Name" aria-label="Player name" autocomplete="off"><input type="text" inputmode="decimal" maxlength="8" placeholder="Score" aria-label="Score" autocomplete="off"><label><input type="checkbox">Won</label><button type="button" aria-label="Remove player">×</button>`;
+  const [a,s]=d.querySelectorAll('input[type=text]');a.value=p.name||'';s.value=p.score??'';d.querySelector('[type=checkbox]').checked=!!p.won;
+  d.querySelector('button').onclick=()=>d.remove();$('rows').append(d);return a;
+};
+function openPlay(p,game){
+  current=p;$('err').hidden=true;$('dt').textContent=p?'Edit game played':'Log a game';$('del').hidden=!p;
+  const opts=games.filter(g=>!g.base&&(!g.removed||g.id===p?.game)).sort(az);
+  $('pgame').innerHTML='<option value="">Choose a game</option>'+opts.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+  $('pgame').value=p?.game||game||'';
+  const t=new Date();$('pdate').value=p?.date||new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  $('pnotes').value=p?.notes||'';$('rows').replaceChildren();
+  const last=p?p.players||[]:(plays[0]?.players||[]).map(x=>({name:x.name})); // a new play starts with the last group
+  (last.length?last:[{}]).forEach(addRow);
+  $('people').innerHTML=[...new Set(plays.flatMap(p=>(p.players||[]).map(x=>x.name)))].sort().map(x=>`<option value="${esc(x)}">`).join('');
+  $('dlg').showModal();
+}
+$('new').addEventListener('click',()=>openPlay(null));
+$('log').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(b)openPlay(plays.find(p=>p.id===b.dataset.play))});
+$('more').addEventListener('click',()=>addRow().focus());
+$('cancel').addEventListener('click',()=>$('dlg').close());
+$('play').addEventListener('submit',e=>{
+  e.preventDefault();const err=t=>{$('err').textContent=t;$('err').hidden=false};
+  const players=[];
+  for(const d of $('rows').children){
+    const [a,s]=d.querySelectorAll('input[type=text]'),name=a.value.trim(),raw=s.value.trim().replace(',','.'),won=d.querySelector('[type=checkbox]').checked;
+    if(!name){if(raw||won){err('Add a name for each player with a score or a win.');a.focus();return}continue}
+    if(raw&&!Number.isFinite(+raw)){err(`${name}'s score needs to be a number.`);s.focus();return}
+    players.push({name,score:raw?+raw:null,won});
+  }
+  const game=$('pgame').value,data={game,name:games.find(g=>g.id===game).name,date:$('pdate').value,players,notes:$('pnotes').value.trim(),at:current?.at||Date.now()};
+  // Not awaited: without a connection the write is kept on this device and sent later.
+  cloud.setDoc(current?cloud.doc(cloud.db,'plays',current.id):cloud.doc(cloud.collection(cloud.db,'plays')),data).catch(failed('save that game'));
+  $('dlg').close();toast('Saved.');
+});
+$('del').addEventListener('click',()=>{
+  const {id,waiting,...data}=current,ref=cloud.doc(cloud.db,'plays',id);
+  cloud.deleteDoc(ref).catch(failed('delete that game'));$('dlg').close();
+  toast('Deleted.',()=>cloud.setDoc(ref,data).catch(failed('put it back')));
+});
+
+// ---- Loading: games.json shows straight away, then the saved list replaces it ----
+const find=d=>details.find(x=>d.bgg?x.bgg===d.bgg:x.name.toLowerCase()===d.name.toLowerCase());
+const read=async f=>{const r=await fetch(f);if(!r.ok)throw 0;return r.json()};
+const start=read('games.json').then(d=>{
+  details=d;if(loaded)return;
+  games=d.flatMap(g=>[{...g,id:'g'+g.bgg},...(g.expansions||[]).map((x,i)=>({id:`g${g.bgg}x${i}`,name:x,ext:x,base:'g'+g.bgg}))]);draw();
+}).catch(()=>{if(!loaded)say("Couldn't load the games. Reload the page to try again.")});
+
+// First sign-in only: copy the starting list in. The marker makes this happen once, whichever device is first.
+async function seed(c){
+  const mark=c.doc(c.db,'meta/boardgames');
+  if((await c.getDoc(mark)).exists())return;
+  const list=await read('seed.json');
+  await c.runTransaction(c.db,async t=>{if((await t.get(mark)).exists())return;for(const [id,g] of Object.entries(list))t.set(c.doc(c.db,'games',id),g);t.set(mark,{seeded:Date.now()})});
+}
+if(configured){
+  (async()=>{
+    await start;const c=await connect();
+    c.onSnapshot(c.collection(c.db,'games'),s=>{
+      if(s.empty)return; // nothing saved yet, or no connection: keep showing games.json
+      loaded=true;games=s.docs.map(d=>{const g=d.data();return{...find(g),...g,id:d.id}});draw();
+    },e=>console.warn(e));
+    let stop;
+    await account($('account'),(c,state)=>{
+      stop?.();stop=null;cloud=null;plays=[];
+      if($('dlg').open)$('dlg').close();
+      if(state!=='in'){editing=false;draw();return}
+      cloud=c;seed(c).catch(e=>{console.warn(e);if(!loaded)toast("Couldn't copy your game list in. Reload the page to try again.")});
+      stop=c.onSnapshot(c.collection(c.db,'plays'),{includeMetadataChanges:true},s=>{
+        plays=s.docs.map(d=>({...d.data(),id:d.id,waiting:d.metadata.hasPendingWrites})).sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);draw();
+      },()=>toast("Couldn't load your games played."));
+      draw();
+    });
+  })().catch(e=>console.warn(e));
 }
 </script>
 </body></html>

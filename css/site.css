@@ -17,3 +17,6 @@ header .rule{width:56px;height:4px;background:var(--accent);border-radius:2px;ma
 .card li{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted)}
 .card .go{margin-top:auto;font-weight:600;color:var(--accent)}
 footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
+.account{float:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:50%;font-size:14px;text-align:right}
+.account[hidden]{display:none}
+.account button{font:inherit;font-size:16px;font-weight:600;color:inherit;background:none;border:1px solid currentColor;border-radius:6px;min-height:44px;padding:0 16px;cursor:pointer}
