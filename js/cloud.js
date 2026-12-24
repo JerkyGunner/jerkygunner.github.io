@@ -4,7 +4,7 @@
 // cloud = {db, uid, ...Firestore functions}. state is 'in' (the owner), 'out', or 'other' (an account with no access).
 import config from './firebase-config.js';
 const local = location.hostname === 'localhost'; // tests use the Firebase emulators
-const settings = config || (local ? {projectId: 'demo-site', apiKey: 'demo', authDomain: 'localhost'} : null);
+const settings = local ? {projectId: 'demo-site', apiKey: 'demo', authDomain: 'localhost'} : config;
 export const configured = !!settings;
 
 let loading;
