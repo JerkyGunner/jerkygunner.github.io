@@ -1,0 +1,33 @@
+name: Board game details
+# Looks up games added on /board-games/ and saves their BoardGameGeek details.
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/scripts/board_games.py', '.github/workflows/board-games.yml']
+permissions:
+  contents: write
+  pages: write
+concurrency: board-games
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/scripts/board_games.py
+      - name: Save and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add board-games
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qm 'Board games: details from BoardGameGeek'
+          git pull -q --rebase
+          git push -q
+          # A push made by a workflow does not rebuild the site by itself.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

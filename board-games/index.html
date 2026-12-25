@@ -74,7 +74,7 @@ button:disabled{opacity:.5;cursor:default}#pick{width:min(340px,calc(100% - 24px
 <div class="who" role="group" aria-labelledby="wl"><span id="wl">How many players?</span><div id="counts"><button type="button" data-n="" aria-pressed="true">Any</button><button type="button" data-n="1" aria-pressed="false">1</button><button type="button" data-n="2" aria-pressed="false">2</button><button type="button" data-n="3" aria-pressed="false">3</button><button type="button" data-n="4" aria-pressed="false">4</button><button type="button" data-n="5" aria-pressed="false">5</button><button type="button" data-n="6" aria-pressed="false">6</button><button type="button" data-n="7" aria-pressed="false">7</button><button type="button" data-n="8" aria-pressed="false">8+</button></div></div>
 <div class="bar"><input id="find" type="search" placeholder="Find a game" aria-label="Find a game">
 <select id="sort" aria-label="Sort by"><option value="name">A to Z</option><option value="short">Shortest first</option><option value="light">Simplest first</option><option value="heavy">Most complex first</option></select><button id="random" class="main" type="button" disabled>Pick a random game</button><button id="edit" class="plain" type="button" hidden>Edit list</button><button id="new" class="main" type="button" hidden>Log a game</button></div>
-<form id="add" hidden><h2>Add a game</h2><label>Name<input id="name" required maxlength="100" autocomplete="off"></label><label>BoardGameGeek link (optional)<input id="link" inputmode="url" autocomplete="off" placeholder="boardgamegeek.com/boardgame/13/catan"></label><button class="main">Add</button></form>
+<form id="add" hidden><h2>Add a game</h2><label>Name<input id="name" list="known" required maxlength="100" autocomplete="off"><datalist id="known"></datalist></label><label>BoardGameGeek link (optional)<input id="link" inputmode="url" autocomplete="off" placeholder="boardgamegeek.com/boardgame/13/catan"></label><button class="main">Add</button><p><small>Pick a suggestion and its cover, player counts, time and complexity fill in by themselves, usually within the hour.</small></p></form>
 <p id="msg" role="status">Loading your games…</p>
 <div id="shelves"></div>
 <ul id="log" hidden></ul>
@@ -106,12 +106,14 @@ const count=(k,w)=>`${k} ${w}${k===1?'':'s'}`;
 // "1–4", "4+", "6, 8" -> does it cover n players? 8 stands for 8 or more.
 const fits=(t,n)=>String(t||'').split(',').some(p=>{const m=p.trim().match(/^(\d+)(?:–(\d+)|(\+))?$/);if(!m)return false;const lo=+m[1],hi=m[3]?Infinity:+(m[2]||m[1]);return n===8?hi>=8:lo<=n&&n<=hi});
 const row=(k,v)=>`<dt>${k}</dt><dd>${v?esc(v):'Unknown'}</dd>`;
+// Added on the page, and board_games.py hasn't found its details yet.
+const waiting=g=>g.added&&!g.base&&!g.removed&&!g.cover&&!g.players&&!g.weight;
 const exts=g=>games.filter(x=>x.base===g.id&&!x.removed).map(x=>x.ext||x.name).sort();
 const colour=id=>cols[[...id].reduce((t,c)=>t*31+c.charCodeAt(0)>>>0,7)%cols.length];
 function card(g){
   const ex=exts(g),mine=plays.filter(p=>p.game===g.id),base=g.base&&games.find(x=>x.id===g.base);
   const name=g.bgg?`<a href="https://boardgamegeek.com/boardgame/${+g.bgg}">${esc(g.name)}</a>`:esc(g.name);
-  return `<li class="${g.removed?'off':''}"><div class="pic" style="--c:${colour(g.id)}">${g.cover?`<img src="${esc(g.cover)}" alt="" loading="lazy">`:`<span>${esc(g.name)}</span>`}</div><div class="txt"><h3>${name}</h3>${base?`<small>Expansion for ${esc(base.name)}</small>`:ex.length?`<small>With ${esc(ex.join(' and '))}</small>`:''}<dl>${row('Players',g.players)}${row('Best with',g.best)}${row('Time',g.time)}${row('Complexity',g.weight?g.weight.toFixed(2):'')}<div class="w"><i style="width:${(g.weight||0)*20}%"></i></div></dl>${!cloud?'':editing?`<button type="button" class="plain" data-toggle="${esc(g.id)}">${g.removed?'Put back':'Remove'}</button>`:`<small>${mine.length?`Played ${mine.length===1?'once':count(mine.length,'time')}, last on ${day(mine[0].date)}`:'Not played yet'}</small><button type="button" class="plain" data-log="${esc(g.id)}">Log a game</button>`}</div></li>`;
+  return `<li class="${g.removed?'off':''}"><div class="pic" style="--c:${colour(g.id)}">${g.cover?`<img src="${esc(g.cover)}" alt="" loading="lazy">`:`<span>${esc(g.name)}</span>`}</div><div class="txt"><h3>${name}</h3>${base?`<small>Expansion for ${esc(base.name)}</small>`:ex.length?`<small>With ${esc(ex.join(' and '))}</small>`:''}<dl>${row('Players',g.players)}${row('Best with',g.best)}${row('Time',g.time)}${row('Complexity',g.weight?g.weight.toFixed(2):'')}<div class="w"><i style="width:${(g.weight||0)*20}%"></i></div></dl>${cloud&&waiting(g)?`<small>${Date.now()-g.added<108e5?'Looking up its details. This usually takes less than an hour.':'No details found yet. Under Edit list, add it again with its BoardGameGeek link.'}</small>`:''}${!cloud?'':editing?`<button type="button" class="plain" data-toggle="${esc(g.id)}">${g.removed?'Put back':'Remove'}</button>`:`<small>${mine.length?`Played ${mine.length===1?'once':count(mine.length,'time')}, last on ${day(mine[0].date)}`:'Not played yet'}</small><button type="button" class="plain" data-log="${esc(g.id)}">Log a game</button>`}</div></li>`;
 }
 const list=l=>`<ul>${l.map(card).join('')}</ul>`;
 // The games the search box and player count let through. The list and the random pick both use this.
@@ -146,20 +148,42 @@ function draw(){
 $('find').addEventListener('input',draw);$('sort').addEventListener('change',draw);
 $('counts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;n=+b.dataset.n;document.querySelectorAll('#counts button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
 $('views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
-$('edit').addEventListener('click',()=>{editing=!editing;draw()});
+$('edit').addEventListener('click',()=>{editing=!editing;if(editing)loadNames();draw()});
 $('shelves').addEventListener('click',e=>{
   const t=e.target.closest('[data-toggle]'),l=e.target.closest('[data-log]');
   if(l)openPlay(null,l.dataset.log);
   if(t){const g=games.find(g=>g.id===t.dataset.toggle);cloud.updateDoc(cloud.doc(cloud.db,'games',g.id),{removed:!g.removed}).catch(failed(`save the change to ${g.name}`));document.querySelector(`[data-toggle="${CSS.escape(g.id)}"]`)?.focus({preventScroll:true})}
 });
+// Game names from BoardGameGeek, [id, name, year, popularity], loaded the first time the list is edited.
+let names=[],asked=false;
+// Same rule as norm() in .github/scripts/board_games.py.
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/&/g,' and ').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/^the /,'');
+const label=x=>x[2]>0?`${x[1]} (${x[2]})`:x[1];
+function loadNames(){
+  if(asked)return;asked=true;
+  read('names.json').then(d=>{names=d.games.map(x=>[...x,norm(x[1])]).sort((a,b)=>b[3]-a[3]);suggest()}).catch(()=>{asked=false});
+}
+function suggest(){
+  const q=norm($('name').value),hit=q.length<2?[]:names.filter(x=>x[4].includes(q));
+  $('known').innerHTML=[...hit.filter(x=>x[4].startsWith(q)),...hit.filter(x=>!x[4].startsWith(q))].slice(0,8).map(x=>`<option value="${esc(label(x))}">`).join('');
+}
+$('name').addEventListener('input',suggest);
 $('add').addEventListener('submit',e=>{
-  e.preventDefault();const name=$('name').value.trim(),link=$('link').value.trim(),bgg=+(link.match(/(?:boardgame|boardgameexpansion)\/(\d+)/)||link.match(/^(\d+)$/)||[])[1]||0;
-  if(!name)return;
+  e.preventDefault();const typed=$('name').value.trim(),link=$('link').value.trim();
+  let bgg=+(link.match(/(?:boardgame|boardgameexpansion)\/(\d+)/)||link.match(/^(\d+)$/)||[])[1]||0;
+  if(!typed)return;
   if(link&&!bgg)return toast("That doesn't look like a BoardGameGeek game link.");
+  const chosen=names.find(x=>label(x)===typed),name=chosen?chosen[1]:typed;
+  if(!bgg)bgg=(chosen||names.find(x=>x[4]===norm(typed)))?.[0]||0;
   const dup=games.find(g=>g.name.toLowerCase()===name.toLowerCase()||bgg&&g.bgg===bgg);
+  if(dup&&waiting(dup)&&bgg&&dup.bgg!==bgg){ // on the list without details: this is the right game for it
+    cloud.updateDoc(cloud.doc(cloud.db,'games',dup.id),{bgg,added:Date.now()}).catch(failed(`update ${dup.name}`));
+    $('add').reset();suggest();return toast(`Looking up ${dup.name} again.`);
+  }
   if(dup)return toast(dup.removed?`You removed ${dup.name} earlier. Press Put back on its card.`:`${dup.name} is already on the list.`);
   cloud.setDoc(cloud.doc(cloud.collection(cloud.db,'games')),{name,...(bgg&&{bgg}),added:Date.now()}).catch(failed(`add ${name}`));
-  $('add').reset();toast(`Added ${name}.`);
+  $('add').reset();suggest();
+  toast(bgg||!names.length?`Added ${name}. Its details will fill in soon.`:`Added ${name}, but no game on BoardGameGeek has that name. Add it again with its link to get its details.`);
 });
 
 // ---- Random pick, from the games the filters leave on the page ----
@@ -222,7 +246,14 @@ $('del').addEventListener('click',()=>{
 
 // ---- Loading: games.json shows straight away, then the saved list replaces it ----
 const find=d=>details.find(x=>d.bgg?x.bgg===d.bgg:x.name.toLowerCase()===d.name.toLowerCase());
-const read=async f=>{const r=await fetch(f);if(!r.ok)throw 0;return r.json()};
+const read=async f=>{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw 0;return r.json()};
+let saved=[];
+const merge=()=>{games=saved.map(g=>({...find(g),...g}));draw()};
+// While a new game waits for its details, look for them every minute.
+setInterval(()=>{
+  if(document.hidden||!cloud||!games.some(g=>waiting(g)&&Date.now()-g.added<108e5))return;
+  read('games.json').then(d=>{if(d.length!==details.length){details=d;merge()}}).catch(()=>{});
+},6e4);
 const start=read('games.json').then(d=>{
   details=d;if(loaded)return;
   games=d.flatMap(g=>[{...g,id:'g'+g.bgg},...(g.expansions||[]).map((x,i)=>({id:`g${g.bgg}x${i}`,name:x,ext:x,base:'g'+g.bgg}))]);draw();
@@ -240,7 +271,7 @@ if(configured){
     await start;const c=await connect();
     c.onSnapshot(c.collection(c.db,'games'),s=>{
       if(s.empty)return; // nothing saved yet, or no connection: keep showing games.json
-      loaded=true;games=s.docs.map(d=>{const g=d.data();return{...find(g),...g,id:d.id}});draw();
+      loaded=true;saved=s.docs.map(d=>({...d.data(),id:d.id}));merge();
     },e=>console.warn(e));
     let stop;
     await account($('account'),(c,state)=>{
