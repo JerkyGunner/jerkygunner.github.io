@@ -2,7 +2,7 @@ name: Board game details
 # Looks up games added on /board-games/ and saves their BoardGameGeek details.
 on:
   schedule:
-    - cron: '3-59/10 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
   push:
     branches: [master]
