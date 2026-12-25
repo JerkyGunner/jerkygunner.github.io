@@ -24,6 +24,7 @@
 {"name": "King of Tokyo", "bgg": 70323, "cover": "covers/king-of-tokyo.jpg", "players": "3–6", "best": "4–5", "votes": 1130, "time": "30 min", "timeMax": 30, "weight": 1.48, "expansions": ["Halloween", "Power Up!"]},
 {"name": "Kingdomino", "bgg": 204583, "cover": "covers/kingdomino.jpg", "players": "2–4", "best": "2, 4", "votes": 815, "time": "15–25 min", "timeMax": 25, "weight": 1.24},
 {"name": "Legendary: A Marvel Deck Building Game", "bgg": 129437, "cover": "covers/legendary-a-marvel-deck-building-game.jpg", "players": "1–4", "best": "3", "votes": 494, "time": "30–60 min", "timeMax": 60, "weight": 2.44},
+{"name": "Lord of the Rings: The Card Game", "bgg": 77423, "players": "1–4", "best": "2", "votes": 780, "time": "30–60 min", "timeMax": 60, "weight": 3.22, "cover": "covers/lord-of-the-rings-the-card-game.jpg"},
 {"name": "Love Letter", "bgg": 277085, "cover": "covers/love-letter.jpg", "players": "3–6", "best": "4", "votes": 282, "time": "20 min", "timeMax": 20, "weight": 1.13},
 {"name": "Marvel: Remix", "bgg": 359152, "cover": "covers/marvel-remix.jpg", "players": "2–4", "best": "3", "votes": 50, "time": "20 min", "timeMax": 20, "weight": 1.77, "expansions": ["Remix the Cosmos"]},
 {"name": "Pandemic", "bgg": 30549, "cover": "covers/pandemic.jpg", "players": "1–4", "best": "4", "votes": 2216, "time": "45 min", "timeMax": 45, "weight": 2.39},

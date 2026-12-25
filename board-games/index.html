@@ -49,7 +49,7 @@ select{font:inherit;color:inherit;min-height:44px;border-radius:6px;border:2px s
 .views [aria-pressed=true],.main{background:var(--head);border:2px solid var(--head);color:#fff;padding:0 16px;font-weight:700}
 li .plain{width:100%;font-size:14px;padding:0 6px}
 li.off .pic,li.off dl{opacity:.35}li.off h3{text-decoration:line-through;color:var(--soft)}
-#add{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-top:24px}#add h2,#add p{flex-basis:100%;margin:0}#add label{flex:1 1 220px}
+#add{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-bottom:12px}#add h2,#add p{flex-basis:100%;margin:0}#add label{flex:1 1 220px}
 label{display:block;font-size:14px;font-weight:500}
 label input,label select,label textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:inherit;border:2px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 10px}
 #log{display:block;max-width:760px}
@@ -73,9 +73,9 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}legend{font-weight:700
 <div class="who" role="group" aria-labelledby="wl"><span id="wl">How many players?</span><div id="counts"><button type="button" data-n="" aria-pressed="true">Any</button><button type="button" data-n="1" aria-pressed="false">1</button><button type="button" data-n="2" aria-pressed="false">2</button><button type="button" data-n="3" aria-pressed="false">3</button><button type="button" data-n="4" aria-pressed="false">4</button><button type="button" data-n="5" aria-pressed="false">5</button><button type="button" data-n="6" aria-pressed="false">6</button><button type="button" data-n="7" aria-pressed="false">7</button><button type="button" data-n="8" aria-pressed="false">8+</button></div></div>
 <div class="bar"><input id="find" type="search" placeholder="Find a game" aria-label="Find a game">
 <select id="sort" aria-label="Sort by"><option value="name">A to Z</option><option value="short">Shortest first</option><option value="light">Simplest first</option><option value="heavy">Most complex first</option></select><button id="edit" class="plain" type="button" hidden>Edit list</button><button id="new" class="main" type="button" hidden>Log a game</button></div>
+<form id="add" hidden><h2>Add a game</h2><label>Name<input id="name" required maxlength="100" autocomplete="off"></label><label>BoardGameGeek link (optional)<input id="link" inputmode="url" autocomplete="off" placeholder="boardgamegeek.com/boardgame/13/catan"></label><button class="main">Add</button></form>
 <p id="msg" role="status">Loading your games…</p>
 <div id="shelves"></div>
-<form id="add" hidden><h2>Add a game</h2><label>Name<input id="name" required maxlength="100" autocomplete="off"></label><label>BoardGameGeek link (optional)<input id="link" inputmode="url" autocomplete="off" placeholder="boardgamegeek.com/boardgame/13/catan"></label><button class="main">Add</button></form>
 <ul id="log" hidden></ul>
 <p id="src">Player counts are the ones the community recommends. They, the times, complexity and covers come from <a href="https://boardgamegeek.com">BoardGameGeek</a>. Complexity runs from 1 (light) to 5 (heavy).</p>
 </main>
