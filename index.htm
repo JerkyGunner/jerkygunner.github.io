@@ -3,6 +3,10 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="apple-touch-icon" href="/icons/app-180.png">
+<meta name="apple-mobile-web-app-title" content="Tabletop Tools">
+<script src="/js/app.js" defer></script>
 	<title>Tabletop tools</title>
 	<meta name="description" content="Free Marvel Crisis Protocol tools: squad and deployment planner, crisis roller, terrain layouts, character guide and affiliation tiers.">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
@@ -54,7 +58,7 @@
 			</a>
 			</div>
 		</main>
-		<footer>What you enter stays in your browser. The sign-in is only for the owner of this site.</footer>
+		<footer>What you enter stays in your browser. The sign-in is only for the owner of this site.<p id="offline" role="status" hidden></p></footer>
 	</div>
 	<script type="module">import {account} from '/js/cloud.js'; account(document.getElementById('account'));</script>
 </body>
