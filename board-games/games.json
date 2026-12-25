@@ -17,6 +17,7 @@
 {"name": "Firefly: The Game", "bgg": 138161, "cover": "covers/firefly-the-game.jpg", "players": "1–4", "best": "3", "votes": 246, "time": "120–240 min", "timeMax": 240, "weight": 2.95, "expansions": ["Blue Sun"]},
 {"name": "Flamecraft", "bgg": 336986, "cover": "covers/flamecraft.jpg", "players": "1–5", "best": "3", "votes": 319, "time": "60 min", "timeMax": 60, "weight": 2.2},
 {"name": "Flip 7", "bgg": 420087, "cover": "covers/flip-7.jpg", "players": "3–9", "best": "5–6", "votes": 336, "time": "20 min", "timeMax": 20, "weight": 1.04},
+{"name": "Forest Shuffle", "bgg": 391163, "cover": "covers/391163.jpg", "players": "2–4", "best": "2", "votes": 522, "time": "40–60 min", "timeMax": 60, "weight": 2.22},
 {"name": "Harmonies", "bgg": 414317, "cover": "covers/harmonies.jpg", "players": "1–4", "best": "2–3", "votes": 676, "time": "30–45 min", "timeMax": 45, "weight": 2.01},
 {"name": "Hero Realms", "bgg": 198994, "cover": "covers/hero-realms.jpg", "players": "2–4", "best": "2", "votes": 248, "time": "20 min", "timeMax": 20, "weight": 1.85},
 {"name": "Jaipur", "bgg": 54043, "cover": "covers/jaipur.jpg", "players": "2", "best": "2", "votes": 537, "time": "30 min", "timeMax": 30, "weight": 1.46},
