@@ -61,12 +61,13 @@ button:disabled{opacity:.45;cursor:default}
 @media(hover:hover) and (min-width:601px){.act{display:grid!important;opacity:0}.r .act,.r.sel>.act{display:flex!important}:is(.r,.u):hover>.act,.sel>.act,.act:focus-within{opacity:1}}
 .ck input{width:20px;height:20px;accent-color:var(--sun)}.sel .nm:focus{outline:0}#caps{align-items:end}#tip{margin:0 0 14px;color:var(--soft)}.fold{border-top:1px solid var(--line);margin-top:24px}.fold+.fold{margin-top:0}.fold:last-of-type{border-bottom:1px solid var(--line)}summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:10px;font:400 21px "Protest Strike",Impact,sans-serif}summary::before{content:"";border:6px solid transparent;border-left-color:currentColor}[open]>summary::before{transform:rotate(90deg) translateX(3px)}
 #bans{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}#bans:empty{display:none}
+#blds{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:12px}#blds:empty,#blds:empty+p{display:none}#blds select{width:100%}#blds small{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:4px}#bldNote{margin:12px 0 0}td.need{white-space:normal!important}
 #caps{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}th[colspan]{font:400 20px "Protest Strike",Impact,sans-serif;padding-top:20px}
 td:nth-child(n+3){white-space:nowrap}.pc{display:flex;gap:8px;align-items:center}.pc i{height:10px;background:color-mix(in srgb,var(--head) 65%,var(--ink));border-radius:2px}
 .tag{font-size:13px;font-weight:700;background:var(--sun);color:#18200d;border-radius:4px;padding:1px 6px;margin-left:6px;white-space:nowrap}.fav{background:color-mix(in srgb,var(--head) 24%,var(--card));color:var(--ink)}
 li{margin-bottom:6px}.note{max-width:75ch}
-@media(max-width:600px){.r{grid-template-columns:54px 30px minmax(0,1fr)}.r .act{grid-column:1/-1;display:grid}#army{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ctl>label:not(.ck){flex:1 1 140px}.gap{display:none}.ctl>button{flex:1 1 auto}#more button{flex:1 1 40%}table{font-size:14px}td,th{padding-right:6px}.tag{display:table;margin:3px 0 0}.pc i{display:none}.art{font-size:13px;padding:6px 10px}.act button{font-size:13px}}
+@media(max-width:600px){#blds{grid-template-columns:1fr 1fr!important;align-items:start}.r{grid-template-columns:54px 30px minmax(0,1fr)}.r .act{grid-column:1/-1;display:grid}#army{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ctl>label:not(.ck){flex:1 1 140px}.gap{display:none}.ctl>button{flex:1 1 auto}#more button{flex:1 1 40%}table{font-size:14px}td,th{padding-right:6px}.tag{display:table;margin:3px 0 0}.pc i{display:none}.art{font-size:13px;padding:6px 10px}.act button{font-size:13px}}
 .home{color:#fff;padding:10px 0}.inarmy .home,.inarmy #account{display:none}#account{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}#account span:empty{display:none}
 </style></head><body>
 <header><div class="top"><span id="logo" aria-hidden="true"></span>
@@ -80,7 +81,8 @@ li{margin-bottom:6px}.note{max-width:75ch}
 <label id="tierRow">Highest settlement tier<select id="tier"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select></label>
 <label id="peaksRow" class="ck" hidden><input type="checkbox" id="peaks">Karak Eight Peaks captured</label>
 <button id="roll">Roll again</button><button id="save">Save army</button><button id="undo">Undo</button>
-<span class="gap"></span><button id="rulesBtn" class="pb" aria-controls="rules">Rules</button><button id="moreBtn" class="pb" aria-controls="more">More</button></div>
+<span class="gap"></span><button id="buildBtn" class="pb" aria-controls="build">Buildings</button><button id="rulesBtn" class="pb" aria-controls="rules">Rules</button><button id="moreBtn" class="pb" aria-controls="more">More</button></div>
+<div id="build" class="panel" hidden><label class="ck"><input type="checkbox" id="useBld">Only recruit from the buildings I choose</label><div id="blds"></div><p id="bldNote">Shared by every army in this campaign. A building above your highest settlement tier can't be picked.</p></div>
 <div id="rules" class="panel" hidden>
 <div class="checks"><label class="sz">Army size, with lord<select id="size"></select></label><label id="startRow"><input type="checkbox" id="useStart">Include starting units</label><label id="campRow"><input type="checkbox" id="hasCamp">Savage Orc camp available</label><label><input type="checkbox" id="useMax" checked>Max per unit</label><label id="raceRow"><input type="checkbox" id="useRace" checked><span id="raceName"></span></label><label><input type="checkbox" id="useCaps" checked>Unit type caps</label></div>
 <div id="capBox"><div id="caps"></div><p>Raise a cap by one for each red skill your lord has maxed out.</p><button id="capsReset"></button></div>
@@ -93,7 +95,7 @@ li{margin-bottom:6px}.note{max-width:75ch}
 <p id="msg" role="status"></p><div id="up"></div><p id="note" role="status"></p><p id="tip">Pick a unit to keep, reroll or ban it.</p>
 <div id="groups"></div><div id="army"></div><div id="bans"></div><ul id="tally"></ul>
 <details class="fold"><summary id="oddsh"></summary><p class="note">Chance on an open roll across the whole list, before caps rule anything out. The first five rolls use only the Core rows.</p>
-<table><thead><tr><th>Unit</th><th>Type</th><th id="ptsHead">Points</th><th>Max</th><th>Tier</th><th>Chance</th></tr></thead><tbody id="odds"></tbody></table></details>
+<table><thead><tr><th>Unit</th><th>Type</th><th id="ptsHead">Points</th><th>Max</th><th id="needHead">Tier</th><th>Chance</th></tr></thead><tbody id="odds"></tbody></table></details>
 <details class="fold"><summary>How the rolls work</summary>
 <ul class="note" id="notes"></ul></details></div>
 </main>
@@ -143,6 +145,18 @@ const inPlay=(x,s)=>(!x.mod||modOn(s,x.mod))&&(!x.only||x.only===s.start);
 // A unit's section, points (p) or tier (k) under the ticked mods.
 const stat=(u,k,s)=>{for(const m of s.mods){const o=F.over?.[m]?.[u.n];if(o&&k in o)return o[k]}const o=F.own?.[s.start]?.[u.n];return o&&k in o?o[k]:u[k]};
 const tierOf=(u,s)=>stat(u,'k',s);
+// Buildings, for factions that list them: [key, name, only:<lord> or '', levels], a level being [name, settlement tier, units it adds].
+// s.bld holds the level of each one built, and s.bld.on whether they count. An airship's levels have tier 0, as no settlement limits them.
+const chains=s=>(F.buildings||[]).filter(b=>!b[2]||b[2]===s.start);
+// early, per lord: buildings that one lord can build a tier or more sooner, as key: tier of its first level.
+const lvTier=(b,i,s)=>i===0&&F.early?.[s.start]?.[b[0]]||b[3][i][1];
+const level=(b,s,tier=s.tier,bld=s.bld)=>{let n=Math.min(bld[b[0]]||0,b[3].length);while(n&&lvTier(b,n-1,s)>tier)n--;return n};
+// Whether a unit can be recruited, by settlement tier or by the buildings. Units no building lists come with any settlement.
+const can=(u,s,tier=s.tier,bld=s.bld)=>{
+  const from=bld?.on?chains(s).filter(b=>b[3].some(l=>l[2].includes(u.n))):[],listed=bld?.on&&(from.length||F.buildings?.some(b=>b[3].some(l=>l[2].includes(u.n))));
+  return listed?from.some(b=>b[3].slice(0,level(b,s,tier,bld)).some(l=>l[2].includes(u.n))):tierOf(u,s)<=tier};
+// The buildings that unlock a unit, for the odds table.
+const needs=(u,s)=>chains(s).flatMap(b=>b[3].filter(l=>l[2].includes(u.n)).map(l=>l[0]));
 let F,COLS,LORDS,GENERIC,LCAPS,STYLE,UNITS,EXTRA,MAXUP,START,byName;
 const setFaction=k=>{F=FACTIONS[k];({cols:COLS,lords:LORDS,generic:GENERIC,caps:LCAPS,style:STYLE,units:UNITS,extra:EXTRA,maxup:MAXUP,start:START}=F);byName=Object.fromEntries(UNITS.map(u=>[u.n,u]))};
 // Sections and points follow the Tabletop Caps mod (github.com/chadvandy/groovy_ttc), so 1:2 is Special for 2 points.
@@ -184,14 +198,16 @@ const pull=(u,s,c)=>(u.t==='M'&&s.useCaps?ease(c.M-s.caps.M*s.size/20):1)*(u.t==
 const rand=()=>{const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]/2**32};
 // "Roll again" is done by drawing only from the units that are still allowed.
 function draw(a,i,s,w,avoid,only){
-  a=a.slice();const had=a[i],was=deficits(count(a,s),s);a[i]=null;const free=a.filter(x=>!x).length-1,core=i<5,R0=F.rule(s),race=!!R0&&UNITS.some(u=>w[u.n]&&tierOf(u,s)<=s.tier&&!s.ban.includes(u.n)&&stat(u,'s',s)===0&&u.t==='M'&&R0.core(u));
-  const base=UNITS.filter(u=>w[u.n]>0&&tierOf(u,s)<=s.tier&&!s.ban.includes(u.n)&&(!core||secOf(u,s)===0)&&(!only||only(u)));
-  const ok=(u,loose)=>{const b=a.slice();b[i]=u.n;const c=count(b,s),sec=secOf(u,s);
-    if(s.useMax&&c.g[u.g]>maxOf(u,s.lord))return false;
+  a=a.slice();const had=a[i],was=deficits(count(a,s),s);a[i]=null;const free=a.filter(x=>!x).length-1,core=i<5,R0=F.rule(s),race=!!R0&&UNITS.some(u=>w[u.n]&&can(u,s)&&!s.ban.includes(u.n)&&stat(u,'s',s)===0&&u.t==='M'&&R0.core(u));
+  const base=UNITS.filter(u=>w[u.n]>0&&can(u,s)&&!s.ban.includes(u.n)&&(!core||secOf(u,s)===0)&&(!only||only(u)));
+  const ok=(u,loose,past=0)=>{const b=a.slice();b[i]=u.n;const c=count(b,s),sec=secOf(u,s);
+    if(s.useMax&&past<2&&c.g[u.g]>maxOf(u,s.lord))return false;
     if(sec===3?c.H>heroMax(s.tier):spent(c,s)[sec]>(SECMAX[SECS[sec]]||99))return false;
-    if(s.useCaps&&u.t!=='M'&&u.t!=='H'&&c[u.t]>s.caps[u.t])return false;
+    if(s.useCaps&&!past&&u.t!=='M'&&u.t!=='H'&&c[u.t]>s.caps[u.t])return false;if(past)return true;
     const[m,r]=deficits(c,s);if(loose){const R=race?r:0,W=race?was[1]:0;return had?m<=Math.max(free,was[0])&&R<=Math.max(free,W):m+R<was[0]+W}return m<=free&&(!race||r<=free)};
-  let p=base.filter(u=>ok(u));if(!p.length)p=base.filter(u=>ok(u,true));if(avoid&&p.length>1)p=p.filter(u=>u.n!==avoid);
+  let p=base.filter(u=>ok(u));if(!p.length)p=base.filter(u=>ok(u,true));
+  // Too few units to choose from, after bans or with few buildings: go past a type cap, then a unit's maximum, rather than leave a gap.
+  if(!only&&(!had||!can(byName[had],s)))for(const past of[1,2])if(!p.length)p=base.filter(u=>u.t!=='H'&&ok(u,true,past));if(avoid&&p.length>1)p=p.filter(u=>u.n!==avoid);
   if(!p.length)return null;
   const c0=count(a,s),wt=u=>w[u.n]*pull(u,s,c0)*(u.t==='H'?1+PACK*.6:pack(c0.g[u.g]||0));
   let x=rand()*p.reduce((t,u)=>t+wt(u),0);for(const u of p)if((x-=wt(u))<0)return u.n;return p[p.length-1].n}
@@ -207,16 +223,16 @@ function rollFirst(s,on){
   const kept=s.army.filter((n,i)=>n&&s.keep[i]&&!s.given[i]),mark=st.map(n=>{const i=s.army.findIndex((x,j)=>x===n&&s.given[j]&&s.keep[j]);return i>=0&&s.keep[i]}),a=[...st,...kept].slice(0,s.size-1);
   return{army:rollArmy({...s,army:a,keep:a.map(()=>true)}),keep:a.map((_,i)=>i<st.length?mark[i]:true),given:st.map(()=>true)}}
 // New tier: every slot rolls on the new list. Only a newly unlocked result replaces the unit already there.
-const unlocked=s=>{const w=odds(s);return UNITS.filter(u=>w[u.n]>0&&(tierOf(u,s)>s.built||F.opened(u,s)||u.t==='H'&&heroMax(s.tier)>heroMax(s.built))&&tierOf(u,s)<=s.tier&&!s.ban.includes(u.n))};
+const unlocked=s=>{const w=odds(s);return UNITS.filter(u=>w[u.n]>0&&(!can(u,s,s.built,s.builtBld)||F.opened(u,s)||u.t==='H'&&heroMax(s.tier)>heroMax(s.built))&&can(u,s)&&!s.ban.includes(u.n))};
 // Slots whose unit these settings no longer allow, plus heroes over the tier's limit.
-const gone=s=>{const w=odds(s),free=s.army.map((_,i)=>i).filter(i=>s.army[i]&&!s.given[i]),bad=free.filter(i=>tierOf(byName[s.army[i]],s)>s.tier||!w[s.army[i]]),hs=free.filter(i=>byName[s.army[i]].t==='H'&&!bad.includes(i)).sort((a,b)=>!!s.keep[b]-!!s.keep[a]);return[...bad,...hs.slice(heroMax(s.tier))]};
+const gone=s=>{const w=odds(s),free=s.army.map((_,i)=>i).filter(i=>s.army[i]&&!s.given[i]),bad=free.filter(i=>!can(byName[s.army[i]],s)||!w[s.army[i]]),hs=free.filter(i=>byName[s.army[i]].t==='H'&&!bad.includes(i)).sort((a,b)=>!!s.keep[b]-!!s.keep[a]);return[...bad,...hs.slice(heroMax(s.tier))]};
 function updateArmy(s){
   const w=odds(s),a=s.army.slice(),news=unlocked(s).map(u=>u.n),isNew=u=>news.includes(u.n),swaps=[];
   const swap=(i,only)=>{const x=draw(a,i,s,w,a[i],only);if(!x||x===a[i])return false;swaps.push([a[i],x,i]);a[i]=x;return true};
   const slots=a.map((_,i)=>i).filter(i=>!s.keep[i]&&!s.given[i]);for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}
   const out=gone(s);for(const i of slots)if(out.includes(i))swap(i);
   if(news.length){
-    const share=i=>{const p=UNITS.filter(u=>w[u.n]>0&&tierOf(u,s)<=s.tier&&!s.ban.includes(u.n)&&(i>4||secOf(u,s)===0)),t=f=>p.filter(f).reduce((x,u)=>x+w[u.n],0);return t(isNew)/(t(()=>1)||1)};
+    const share=i=>{const p=UNITS.filter(u=>w[u.n]>0&&can(u,s)&&!s.ban.includes(u.n)&&(i>4||secOf(u,s)===0)),t=f=>p.filter(f).reduce((x,u)=>x+w[u.n],0);return t(isNew)/(t(()=>1)||1)};
     const most=swaps.length+Math.ceil(a.length/3);for(const i of slots)if(swaps.length<most&&rand()<share(i))swap(i,isNew);
     if(!swaps.length)for(const i of slots)if(swap(i,isNew))break;
   }
@@ -623,8 +639,8 @@ Hammerers|1:2|M|K|2|3|=.6
 Ironbreakers|1:2|M|K|2|4|=.6
 Giant Slayers|1:2|M|D|2|4|=.45
 Doomseekers|1:2|M|D|2|4|=.3|new
-Rangers|1:1|R|P|3|1|=.6
-Rangers (Great Weapons)|1:1|R|P|3|1|=.5
+Rangers|1:1|R|P|3|2|=.6
+Rangers (Great Weapons)|1:1|R|P|3|2|=.5
 Bugman's Rangers|1:2|R|P|2|3|=.4
 Thunderers (Grudge-Rakers)|1:1|R|E|2|3|=.5|new
 Bolt Throwers|1:1|A|E|3|2|=.7
@@ -654,6 +670,23 @@ Malakai:{'Gyrocopters':.8,'Gyrocopters (Brimstone Guns)':.8,'Gyrobombers':.7,'Ca
 // Slayers keep their own company, and Clan Angrund has few engines of war.
 fit:{Thorgrim:{D:.4},Ungrim:{E:.5,P:.6},Belegar:{D:.5,E:.5},Grombrindal:{D:.5},Thorek:{D:.4},Malakai:{K:.65,P:.5,'Longbeards':.5,'Longbeards (Great Weapons)':.5}},
 maxup:{Thorgrim:{'Hammerers':4},Ungrim:{'Slayers':5,'Giant Slayers':4,'Doomseekers':3,'Slayer Pirates':3},Belegar:{'Rangers':4,'Rangers (Great Weapons)':4,'Bolt Throwers':4},Grombrindal:{'Irondrakes':3},Thorek:{'Bolt Throwers':4,'Grudge Throwers':4,'Ironbreakers':3},Malakai:{'Gyrocopters':3,'Gyrocopters (Brimstone Guns)':3,'Gyrobombers':3,'Cannons':3}},
+// Only Clan Angrund builds a Ranger Outpost in a tier 1 settlement.
+own:{Belegar:{'Rangers':{k:1},'Rangers (Great Weapons)':{k:1}}},
+early:{Belegar:{rangers:1}},
+free:'Miners need no building.',
+buildings:[
+['barracks','Barracks','',[['Sparring Chamber',1,['Dwarf Warriors','Dwarf Warriors (Great Weapons)','Miners (Blasting Charges)']],['Clan Barracks',2,['Quarrellers','Quarrellers (Great Weapons)','Thane']],['Mustering Hall',3,['Longbeards','Longbeards (Great Weapons)']]]],
+['guns','Gunsmiths','',[['Arms Forge',2,['Thunderers','Irondrakes']],['Arms Foundry',3,['Thunderers (Grudge-Rakers)','Irondrakes (Trollhammer Torpedoes)']]]],
+['siege','Siege workshop','',[['Siege Workshop',2,['Bolt Throwers','Grudge Throwers']],["Gunsmith's Forge",3,['Cannons','Goblin Hewers']],['Foundry',4,['Organ Guns','Flame Cannons']]]],
+['engineers','Engineers','',[["Tinker's Den",2,['Gyrocopters','Master Engineer']],["Engineer's Workshop",3,['Gyrocopters (Brimstone Guns)']],["Engineers' Guild Hall",4,['Gyrobombers']],["Guild Masters' Council",5,['Thunderbarge']]]],
+['smiths','Smiths','',[['Armoury',2,['Runesmith']],['Gromril Forge',3,['Hammerers']],['Runeforge',4,['Ironbreakers']]]],
+['slayers','Slayers','',[['Slayer Shrine',3,['Slayers','Slayer Pirates','Dragon Slayer']],['Monument of Grimnir',4,['Giant Slayers','Doomseekers']]]],
+['rangers','Rangers','',[['Ranger Outpost',2,['Rangers','Rangers (Great Weapons)']],['Ranger Barracks',3,["Bugman's Rangers"]]]],
+['airHull','Airship hull','Malakai',[['Basic Airship Frame',0,['Miners (Blasting Charges)']],['Hardened Hull',0,['Slayers','Slayer Pirates','Dragon Slayer']],['Rune Inscribed Frame',0,['Giant Slayers','Doomseekers']]]],
+['airBarracks','Airship barracks','Malakai',[['Bunks',0,['Dwarf Warriors','Dwarf Warriors (Great Weapons)']],['Billets',0,['Quarrellers','Quarrellers (Great Weapons)']],['Barracks',0,['Longbeards','Longbeards (Great Weapons)']]]],
+['airGuns','Airship arms','Malakai',[['Arms Store',0,['Thunderers','Irondrakes']],['Arms Locker',0,['Thunderers (Grudge-Rakers)','Irondrakes (Trollhammer Torpedoes)']]]],
+['airSiege','Airship artillery','Malakai',[['Compact Forge',0,['Bolt Throwers','Grudge Throwers']],['Streamlined Smelters',0,['Cannons','Goblin Hewers']],['Automated Foundry',0,['Organ Guns','Flame Cannons']]]],
+['airEngineers','Airship engineering','Malakai',[['Engineering Workbench',0,['Gyrocopters','Gyrocopters (Brimstone Guns)','Master Engineer']],["Engineer's Compartment",0,['Gyrobombers']],['Assembly Line',0,['Thunderbarge']]]]],
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:undefined,
 allow:()=>true,plain:()=>true,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
 // Each Legendary Lord's army on turn one of Immortal Empires, Core first so that the first five slots stay Core.
@@ -2106,7 +2139,7 @@ notes:[["Odds and maximums","These are new, with each lord's favourites taken fr
 <script>{
 setFaction(Object.keys(FACTIONS)[0]);
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),KEY='gsRoller1';
-const NOTES=[["Core, Special and Rare", "The first five units come from Core. After that, an army takes up to 10 Special and 5 Rare."], ["Tabletop Caps", "When ticked under Mods, armies follow the mod exactly: Special and Rare units cost 1 to 3 points, and the limits count points. When not, the limits count units, and some of a lord's signature units move down a section, such as Throgg's Trolls to Core."], ["Caps", "Melee infantry units have double odds until they reach their minimum, then turn up less. The minimum itself applies only to a full army of 20. The first artillery piece is likelier than its odds suggest."], ["Repeats and guests", "A unit already in the army is likelier to come up again, up to about four copies. Units that don't suit the lord are rarer, but can still turn up."], ["Starting units", "They ignore the tier setting and stay until you reroll or ban them."], ["New tiers", "Up to about a third of the army changes, only to newly unlocked units. Units marked Keep stay."], ["Heroes", "None at tier 1, one at tier 2 and up to two from tier 3. Ban any you can't recruit yet."], ["Later armies", "Generic and unlockable lords use the starting Legendary Lord's odds and caps. Each Legendary Lord leads one army at a time."], ["Tags in the odds table", "Favoured units come up more often for this lord than for one with no favourites. The odds and maximums for units tagged New are newer suggestions."]];
+const NOTES=[["Core, Special and Rare", "The first five units come from Core. After that, an army takes up to 10 Special and 5 Rare."], ["Tabletop Caps", "When ticked under Mods, armies follow the mod exactly: Special and Rare units cost 1 to 3 points, and the limits count points. When not, the limits count units, and some of a lord's signature units move down a section, such as Throgg's Trolls to Core."], ["Caps", "Melee infantry units have double odds until they reach their minimum, then turn up less. The minimum itself applies only to a full army of 20. The first artillery piece is likelier than its odds suggest."], ["Repeats and guests", "A unit already in the army is likelier to come up again, up to about four copies. Units that don't suit the lord are rarer, but can still turn up."], ["Starting units", "They ignore the tier setting and stay until you reroll or ban them."], ["New tiers", "Up to about a third of the army changes, only to newly unlocked units. Units marked Keep stay."], ["Buildings", "Where a faction has the Buildings button, you can limit rolls to what your buildings recruit, heroes included."], ["Heroes", "None at tier 1, one at tier 2 and up to two from tier 3. Ban any you can't recruit yet."], ["Later armies", "Generic and unlockable lords use the starting Legendary Lord's odds and caps. Each Legendary Lord leads one army at a time."], ["Tags in the odds table", "Favoured units come up more often for this lord than for one with no favourites. The odds and maximums for units tagged New are newer suggestions."]];
 const DIE='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 90 27v46L50 96 10 73V27z" fill="#e8b923"/><path d="M50 4 90 27 74 66z" fill="#ffd95a"/><path d="M50 4 10 27l16 39z" fill="#f3c83a"/><path d="M50 4 74 66H26z" fill="#ffe894"/><path d="M26 66h48L50 96z" fill="#c9971a"/><path d="M90 27v46L74 66zM10 27v46l16-7z" fill="#b38212"/><path d="M74 66l16 7-40 23zM26 66l-16 7 40 23z" fill="#96690b"/><text x="50" y="58" text-anchor="middle" font-family="Protest Strike,Impact,sans-serif" font-size="25" fill="#3a0d0d">20</text></svg>';
 const G={M:'M6 34 24 12l-4-6 14 4 0 12-7-4L10 38z',R:'M10 4q24 16 0 32M10 4v32M4 20h30m-7-6 7 6-7 6',C:'M4 28q2-14 16-14l4-8 4 6 8 8-3 5-8-2-3 6v7M12 26v10M20 27v9M4 28v6',RC:'M4 32q2-12 14-12l4-6 7 9-3 4-6-1v10M9 30v6M22 3q14 6 12 18M22 3l12 18',A:'M4 34h32M8 34 20 16l12 18M6 22 30 8M30 8a4 4 0 1 0 5-3',Mo:'M6 12q14-10 28 0v14q-14 12-28 0zM10 22l4 7 3-6 3 7 3-7 3 6 4-7M13 14h4M23 14h4',H:'M6 32h28M7 28 4 10l9 8 7-12 7 12 9-8-3 18z'};
 const icon=t=>`<svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${G[t]}"/></svg>`;
@@ -2122,7 +2155,7 @@ let camps=[],armies=[],store=null,panel='',sel='',used=false,state='Loading your
 // Buttons run in alphabetical order, with "The" ignored. FIRST stays the oldest faction, which old saves leave out.
 const BYNAME=Object.keys(FACTIONS).sort((a,b)=>FACTIONS[a].name.replace(/^The /,'').localeCompare(FACTIONS[b].name.replace(/^The /,'')));
 const FIRST=Object.keys(FACTIONS)[0],facOf=o=>o.faction||FIRST;
-let homeFaction=FIRST,s={faction:FIRST,campId:uid(),armyId:uid(),campName:'',start:LORDS[0][0],lord:LORDS[0][0],leader:'ll:'+LORDS[0][0],size:20,tier:5,built:5,mods:[],useCaps:true,useMax:true,useRace:true,hasCamp:true,builtCamp:true,peaks:false,builtPeaks:true,useStart:true,given:[],caps:capsOf(LORDS[0][0]),ban:[],army:[],keep:[],view:'type',mode:'home'},past=[],fresh=[],note='';
+let homeFaction=FIRST,s={faction:FIRST,bld:null,builtBld:null,campId:uid(),armyId:uid(),campName:'',start:LORDS[0][0],lord:LORDS[0][0],leader:'ll:'+LORDS[0][0],size:20,tier:5,built:5,mods:[],useCaps:true,useMax:true,useRace:true,hasCamp:true,builtCamp:true,peaks:false,builtPeaks:true,useStart:true,given:[],caps:capsOf(LORDS[0][0]),ban:[],army:[],keep:[],view:'type',mode:'home'},past=[],fresh=[],note='';
 const full=(k,f=F)=>k==='Default'?'Your lord':f.lords.find(l=>l[0]===k)[1];
 $('size').innerHTML=Array.from({length:15},(_,i)=>`<option>${20-i}</option>`).join('');
 $('caps').innerHTML=Object.keys(CAPS).map(t=>`<label>${TYPES[t]}, ${t==='M'?'minimum':'maximum'}<input type="number" id="cap-${t}" min="0" max="19"></label>`).join('');
@@ -2132,19 +2165,22 @@ const leadName=()=>nameOf(s.leader);
 const genOn=(g,s)=>inPlay({mod:g[3],only:g[4]},s);
 const setLead=v=>{const c=GENERIC.map((_,i)=>i).filter(i=>!GENERIC[i][2]&&genOn(GENERIC[i],s));s.leader=v==='g:r'?'g:'+c[Math.floor(rand()*c.length)]:v;s.lord=s.leader.startsWith('ll:')?s.leader.slice(3):s.start};
 const camp=()=>camps.find(c=>c.id===s.campId),mine=()=>armies.filter(a=>a.camp===s.campId).sort((a,b)=>a.made-b.made),saved=()=>armies.find(a=>a.id===s.armyId);
-const FIELDS=['leader','size','tier','built','mods','useCaps','useMax','useRace','hasCamp','builtCamp','peaks','builtPeaks','useStart','given','caps','ban','army','keep'];
+const FIELDS=['leader','size','tier','built','mods','useCaps','useMax','useRace','hasCamp','builtCamp','peaks','builtPeaks','builtBld','useStart','given','caps','ban','army','keep'];
 // Armies saved before these settings existed lack the fields.
-const OLD={peaks:false,builtPeaks:true,useStart:false,given:[]};
+const OLD={builtBld:null,peaks:false,builtPeaks:true,useStart:false,given:[]};
 // Armies saved before there was a list of mods had one switch for Tabletop Caps, or none.
 const field=(o,f)=>f==='mods'?o.mods??(o.useTTC===false?[]:['ttc']):o[f]??OLD[f];
 const pack=o=>JSON.stringify(FIELDS.map(f=>f==='caps'?Object.keys(CAPS).map(k=>o.caps[k]):field(o,f)));
-const dirty=()=>{const a=saved();return!a||pack(a)!==pack(s)};
+// Buildings belong to the campaign, so all its armies share them. builtBld remembers what each army was rolled with.
+const sameBld=(a,b)=>JSON.stringify(Object.entries(a||{}).filter(x=>x[1]).sort())===JSON.stringify(Object.entries(b||{}).filter(x=>x[1]).sort());
+const mark=()=>{s.built=s.tier;s.builtBld=s.bld?{...s.bld}:null;F.mark(s)};
+const dirty=()=>{const a=saved();return!a||pack(a)!==pack(s)||!sameBld(camp()?.bld,s.bld)};
 // Several armies can share a generic lord, so repeats get a number.
 const label=a=>{const same=mine().filter(x=>x.leader===a.leader),i=same.findIndex(x=>x.id===a.id);return nameOf(a.leader)+(i>0?' '+(i+1):'')};
 const open=a=>{for(const f of FIELDS)s[f]=JSON.parse(JSON.stringify(field(a,f)??s[f]));s.armyId=a.id;setLead(s.leader)};
 // Only a campaign's first army, led by its starting Legendary Lord, gets the starting units.
 const isFirst=()=>{const m=mine();return(!m.length||m[0].id===s.armyId)&&s.leader==='ll:'+s.start&&!!START[s.start]};
-function roll(){note='';fresh=[];const f=rollFirst(s,s.useStart&&isFirst());s.army=f.army;s.keep=f.keep;s.given=f.given;s.built=s.tier;F.mark(s);s.keep=s.army.map((_,i)=>!!s.keep[i])}
+function roll(){note='';fresh=[];const f=rollFirst(s,s.useStart&&isFirst());s.army=f.army;s.keep=f.keep;s.given=f.given;mark();s.keep=s.army.map((_,i)=>!!s.keep[i])}
 function fresh1(lead,st=true){s.armyId=uid();s.keep=[];s.army=[];s.given=[];s.useStart=st;setLead(lead);s.caps=capsOf(s.lord);roll()}
 function fleet(){
   const c=camp(),m=mine(),first=!m.some(a=>a.id!==s.armyId),taken=m.filter(a=>a.id!==s.armyId).map(a=>a.leader);
@@ -2166,7 +2202,8 @@ function show(){
   fleet();const home=s.mode==='home';document.body.className=home?'':'inarmy';document.documentElement.style.setProperty('--head',home?'':F.color);$('logo').innerHTML=home?DIE:banner(s.faction);
   for(const i of['home','lead'])$(i).hidden=!home;for(const i of['page','head','goHome'])$(i).hidden=home;
   if(home){try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}return}
-  for(const i of['rules','more']){$(i).hidden=panel!==i;$(i+'Btn').setAttribute('aria-expanded',panel===i)}
+  $('buildBtn').hidden=!F.buildings;if(panel==='build'&&!F.buildings)panel='';for(const i of['build','rules','more']){$(i).hidden=panel!==i;$(i+'Btn').setAttribute('aria-expanded',panel===i)}
+  const byBld=!!s.bld?.on&&!!F.buildings;$('bldNote').textContent=`Shared by every army in this campaign. A building above your highest settlement tier can't be picked. ${F.free||''}`;$('useBld').checked=byBld;$('blds').innerHTML=!byBld?'':chains(s).map(b=>{const n=level(b,s);return`<label>${esc(b[1])}<select data-bld="${b[0]}"><option value="0">Not built</option>${b[3].map((l,i)=>{const k=lvTier(b,i,s);return`<option value="${i+1}" ${i+1===n?'selected':''} ${k>s.tier?'disabled':''}>${esc(l[0])}${k>s.tier?`, needs tier ${k}`:''}</option>`}).join('')}</select><small>${n?esc(b[3].slice(0,n).flatMap(l=>l[2]).join(', ')):'Would unlock '+esc(b[3][0][2].join(', '))}</small></label>`}).join('');
   $('capBox').hidden=!s.useCaps;$('mods').innerHTML=Object.entries(MODS).filter(([,m])=>!m.factions||m.factions.includes(s.faction)).map(([k,m])=>`<label><input type="checkbox" data-mod="${k}" ${modOn(s,k)?'checked':''}><span>${m.name}<small>${m.about}</small></span></label>`).join('');for(const[i,row]of[['hasCamp','campRow'],['peaks','peaksRow']]){$(i).checked=s[i];$(row).hidden=!F.switches[i]?.(s)}$('raceRow').hidden=!F.ruleName;$('raceName').textContent=F.ruleName||'';$('tip').hidden=used;$('face').innerHTML=pic(leadName(),'H');
   for(const i of['size','tier'])$(i).value=s[i];for(const i of['useCaps','useMax','useRace'])$(i).checked=s[i];$('useStart').checked=s.useStart;$('startRow').hidden=!isFirst();$('style').hidden=!STYLE[s.lord];$('style').textContent=(s.leader[0]==='g'?`Rolls with ${full(s.start)}'s odds. `:'')+(STYLE[s.lord]||'');const own=capsOf(s.lord);$('capsReset').hidden=Object.keys(CAPS).every(t=>own[t]===s.caps[t]);$('capsReset').textContent=s.lord==='Default'?'Reset caps':`Use ${full(s.lord)}'s caps`;for(const t in CAPS)if(document.activeElement!==$('cap-'+t))$('cap-'+t).value=s.caps[t];
   for(const t in CAPS)$('cap-'+t).parentElement.hidden=!has(t);$('who').textContent=leadName()+"'s army";$('undo').hidden=!past.length;
@@ -2174,7 +2211,8 @@ function show(){
   const byType=s.view==='type';$('view').textContent=byType?'Show in recruit order':'Group by type';$('groups').hidden=!byType;$('army').hidden=byType;$('note').textContent=note;
   $('tally').innerHTML=byType?`<li>Core <b>${c.sec[0]}</b></li>${PTS(c)}`:Object.keys(CAPS).filter(has).map(t=>{const m=t==='M',bad=s.useCaps&&(m?whole&&c.M<s.caps.M:c[t]>s.caps[t]);return`<li class="${bad?'over':''}">${TYPES[t]} <b>${c[t]}</b>${!s.useCaps?'':m?(whole?` (min ${s.caps.M})`:''):` of ${s.caps[t]}`}</li>`}).join('')+`<li>Heroes <b>${c.H}</b> of ${heroMax(s.tier)}</li>${PTS(c)}`;
   const gap=s.army.filter(x=>!x).length,out=[];
-  if(gap)out.push(gap+' slots could not be filled. Raise the tier or a cap, or lift a ban.');
+  if(gap)out.push(`${gap} slot${gap>1?'s':''} could not be filled. ${byBld?'Add a building, raise':'Raise'} the tier or a cap, or lift a ban.`);
+  if(!gap&&s.useCaps&&Object.keys(CAPS).some(t=>t!=='M'&&c[t]>s.caps[t]))out.push('This army goes past a unit type cap. That happens when too few units are available, or a cap was lowered after rolling.');
   if(!gap&&s.useRace&&deficits(c,s)[1])out.push(F.rule(s).msg);
   const nw=unlocked(s),lost=gone(s).length;
   $('up').innerHTML=nw.length||lost?`<p>${nw.length?`<b>${nw.length} unit${nw.length>1?'s are':' is'} newly unlocked</b> for this lord. Updating swaps some in and leaves the rest of the army, and anything you marked Keep, as it is.`:`<b>${lost} unit${lost>1?'s':''}</b> can no longer be recruited with these settings. Updating replaces only those.`}</p><button id="update">Update army</button>`:'';
@@ -2192,7 +2230,7 @@ function show(){
   $('bans').innerHTML=s.ban.length?'<span>Banned:</span>'+s.ban.map(n=>`<button data-un="${esc(n)}">${esc(n)}, allow again</button>`).join(''):'';
   $('notes').innerHTML=[...NOTES,...F.notes].map(([a,b])=>`<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join('');$('oddsh').textContent=s.lord==='Default'?'Odds with no favoured units':'Odds for '+full(s.lord);
   const live=UNITS.filter(u=>w[u.n]>0),T=live.reduce((a,u)=>a+w[u.n],0),top=Math.max(...live.map(u=>w[u.n])),D=Object.values(d).reduce((a,b)=>a+b,0),fav=u=>favoured(w[u.n]/T,d[u.n]/D);
-  $('ptsHead').hidden=!modOn(s,'ttc');$('odds').innerHTML=SECS.map((S,k)=>`<tr><th colspan="6">${S}</th></tr>`+live.filter(u=>secOf(u,s)===k).map(u=>`<tr><td>${esc(u.n)}${u.f==='new'?'<span class="tag">New</span>':''}${fav(u)?'<span class="tag fav">Favoured</span>':''}</td><td title="${TYPES[u.t]}">${u.t}</td>${modOn(s,'ttc')?`<td>${k===3?'':k?stat(u,'p',s):'Free'}</td>`:''}<td>${maxOf(u,s.lord)<99?maxOf(u,s.lord):'Any'}</td><td>${tierOf(u,s)||'Any'}</td><td><div class="pc">${(100*w[u.n]/T).toFixed(1)}%<i style="width:${70*w[u.n]/top}px"></i></div></td></tr>`).join('')).join('');
+  $('ptsHead').hidden=!modOn(s,'ttc');$('needHead').textContent=byBld?'Needs':'Tier';$('odds').innerHTML=SECS.map((S,k)=>`<tr><th colspan="6">${S}</th></tr>`+live.filter(u=>secOf(u,s)===k).map(u=>`<tr><td>${esc(u.n)}${u.f==='new'?'<span class="tag">New</span>':''}${fav(u)?'<span class="tag fav">Favoured</span>':''}</td><td title="${TYPES[u.t]}">${u.t}</td>${modOn(s,'ttc')?`<td>${k===3?'':k?stat(u,'p',s):'Free'}</td>`:''}<td>${maxOf(u,s.lord)<99?maxOf(u,s.lord):'Any'}</td><td class="need">${byBld&&needs(u,s).length?esc(needs(u,s).join(' or ')):tierOf(u,s)||'Any'}</td><td><div class="pc">${(100*w[u.n]/T).toFixed(1)}%<i style="width:${70*w[u.n]/top}px"></i></div></td></tr>`).join('')).join('');
   try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}}
 $('roll').onclick=()=>{push();sel='';roll();show()};
 $('undo').onclick=()=>{if(past.length){const v=s.view;s=JSON.parse(past.pop());s.view=v;s.mode='army';setFaction(facOf(s));sel='';sure='';note='';fresh=[];show()}};
@@ -2201,10 +2239,10 @@ const go=m=>{s.mode=m;panel='';sel='';sure='';show();scrollTo(0,0);if(m==='army'
 $('goHome').onclick=()=>go('home');
 $('home').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.start,v=b.dataset.camp;
   if(b.dataset.faction){homeFaction=b.dataset.faction;show();document.querySelector(`[data-faction="${homeFaction}"]`).focus();return}
-  if(k){if(s.army.length)push();setFaction(homeFaction);s.faction=homeFaction;s.campId=uid();s.campName='';s.ban=[];s.mods=[];s.peaks=false;s.start=k;fresh1('ll:'+k)}
-  else if(v&&v!==s.campId){const c=camps.find(x=>x.id===v);if(!c)return show();if(s.army.length)push();setFaction(facOf(c));s.faction=facOf(c);s.campId=v;s.start=c.start;s.mods=[];const a=mine()[0];note='';fresh=[];a?open(a):fresh1('ll:'+c.start)}
+  if(k){if(s.army.length)push();setFaction(homeFaction);s.faction=homeFaction;s.campId=uid();s.campName='';s.ban=[];s.mods=[];s.peaks=false;s.bld=null;s.start=k;fresh1('ll:'+k)}
+  else if(v&&v!==s.campId){const c=camps.find(x=>x.id===v);if(!c)return show();if(s.army.length)push();setFaction(facOf(c));s.faction=facOf(c);s.campId=v;s.start=c.start;s.mods=[];s.bld=c.bld?{...c.bld}:null;const a=mine()[0];note='';fresh=[];a?open(a):fresh1('ll:'+c.start)}
   go('army')};
-for(const i of['rules','more'])$(i+'Btn').onclick=()=>{panel=panel===i?'':i;sure='';show()};
+for(const i of['build','rules','more'])$(i+'Btn').onclick=()=>{panel=panel===i?'':i;sure='';show()};
 const pick=(e,k)=>{used=true;sel=sel===k?'':k;show();[...document.querySelectorAll('.sel .nm,[data-k] .nm')].find(b=>b.closest('[data-k]').dataset.k===String(k))?.focus({preventScroll:true})};
 $('campName').onchange=async e=>{const c=camp(),v=e.target.value.trim();if(!c){s.campName=v;return show()}if(v&&v!==c.name)await write(()=>store.set('camps',{...c,name:v}));show()};
 $('fleet').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
@@ -2216,13 +2254,15 @@ $('drop').onclick=async()=>{if(sure!=='camp'){sure='camp';show();return}
   if(camp())return show();s.campId=uid();s.armyId=uid();s.campName='';s.army=[];s.keep=[];s.given=[];go('home')};
 async function write(f){if(!store||busy)return;busy=true;state=where;fleet();try{await f()}catch(x){state='That could not be saved. Check your connection and try again.'}busy=false}
 $('save').onclick=async()=>{sure='';const c=camp(),old=saved(),a={id:s.armyId,camp:s.campId,made:old?old.made:Date.now()};for(const f of FIELDS)a[f]=JSON.parse(JSON.stringify(s[f]));
-  const nc={id:s.campId,name:($('campName').value.trim()||full(s.start)+' campaign').slice(0,60),faction:s.faction,start:s.start,made:Date.now()};
-  await write(async()=>{if(!c)await store.set('camps',nc);await store.set('armies',a)});show()};
+  const nc={id:s.campId,name:($('campName').value.trim()||full(s.start)+' campaign').slice(0,60),faction:s.faction,start:s.start,made:Date.now(),bld:s.bld};
+  await write(async()=>{if(!c)await store.set('camps',nc);else if(!sameBld(c.bld,s.bld))await store.set('camps',{...c,bld:s.bld});await store.set('armies',a)});show()};
 $('del').onclick=async()=>{if(sure!=='army'){sure='army';fleet();return}sure='';const id=s.armyId;await write(()=>store.del('armies',id));if(!saved())note='Army deleted. It stays on screen until you open another, so you can save it again.';show()};
 $('tier').onchange=e=>{push();s.tier=+e.target.value;note='';fresh=[];show()};
 $('size').onchange=e=>{push();s.size=+e.target.value;note='';fresh=[];s.army=resizeArmy(s);s.keep=s.army.map((_,i)=>!!s.keep[i]);s.given=s.given.slice(0,s.army.length);show()};
-$('up').onclick=e=>{if(e.target.id!=='update')return;push();const u=updateArmy(s);s.army=u.army;for(const x of u.swaps)s.keep[x[2]]=false;s.built=s.tier;F.mark(s);fresh=u.swaps.map(x=>x[1]);
-  note=u.swaps.length?`Updated for tier ${s.tier}, ${u.swaps.length} of ${s.army.length} units changed: ${u.swaps.map(x=>`${x[0]} became ${x[1]}`).join(', ')}.`:'No new unit fits this army within its caps, so nothing changed.';show()};
+$('up').onclick=e=>{if(e.target.id!=='update')return;push();const u=updateArmy(s);s.army=u.army;for(const x of u.swaps)s.keep[x[2]]=false;mark();fresh=u.swaps.map(x=>x[1]);
+  note=u.swaps.length?`Updated${s.bld?.on?'':` for tier ${s.tier}`}, ${u.swaps.length} of ${s.army.length} units changed: ${u.swaps.map(x=>`${x[0]} became ${x[1]}`).join(', ')}.`:'No new unit fits this army within its caps, so nothing changed.';show()};
+$('useBld').onchange=e=>{push();s.bld={...s.bld,on:e.target.checked};note='';fresh=[];show()};
+$('blds').onchange=e=>{const k=e.target.dataset.bld;push();s.bld={...s.bld,[k]:+e.target.value};note='';fresh=[];show();document.querySelector(`[data-bld="${k}"]`).focus()};
 for(const i of['hasCamp','peaks'])$(i).onchange=e=>{push();s[i]=e.target.checked;note='';fresh=[];show()};
 $('mods').onchange=e=>{push();const m=e.target.dataset.mod;s.mods=Object.keys(MODS).filter(k=>k===m?e.target.checked:modOn(s,k));if(s.leader[0]==='g'&&!genOn(GENERIC[+s.leader.slice(2)],s))setLead('g:r');roll();show();document.querySelector(`[data-mod="${m}"]`)?.focus()};
 for(const i of['useCaps','useMax','useRace','useStart'])$(i).onchange=e=>{push();s[i]=e.target.checked;roll();show()};
