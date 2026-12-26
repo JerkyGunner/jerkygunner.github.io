@@ -2,8 +2,8 @@ name: Board game details
 # Looks up games added on /board-games/ and saves their BoardGameGeek details.
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
-  workflow_dispatch:
+    - cron: '7,37 * * * *' # GitHub skips most of these: expect one every few hours
+  workflow_dispatch: # started by the page when a game is added
   push:
     branches: [master]
     paths: ['.github/scripts/board_games.py', '.github/workflows/board-games.yml']

@@ -54,6 +54,7 @@ select{font:inherit;color:inherit;min-height:44px;border-radius:6px;border:2px s
 li .plain{width:100%;font-size:14px;padding:0 6px}
 li.off .pic,li.off dl{opacity:.35}li.off h3{text-decoration:line-through;color:var(--soft)}
 #add{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-bottom:12px}#add h2,#add p{flex-basis:100%;margin:0}#add label{flex:1 1 220px}
+#keyform a{color:inherit}#keyform{padding-block:4px 16px;max-width:760px}#keyform p{margin:0 0 8px}#keyform h2{margin:8px 0}#keyform ol{margin:0 0 12px;padding-left:22px}#keyform ol li{display:list-item;overflow:visible;background:none;border-radius:0;margin-bottom:4px}.keyrow{display:flex;gap:10px;align-items:end}.keyrow label{flex:1}
 label{display:block;font-size:14px;font-weight:500}
 label input,label select,label textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:inherit;border:2px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 10px}
 #log{display:block;max-width:760px}
@@ -78,7 +79,12 @@ button:disabled{opacity:.5;cursor:default}#pick{width:min(340px,calc(100% - 24px
 <div class="who" role="group" aria-labelledby="wl"><span id="wl">How many players?</span><div id="counts"><button type="button" data-n="" aria-pressed="true">Any</button><button type="button" data-n="1" aria-pressed="false">1</button><button type="button" data-n="2" aria-pressed="false">2</button><button type="button" data-n="3" aria-pressed="false">3</button><button type="button" data-n="4" aria-pressed="false">4</button><button type="button" data-n="5" aria-pressed="false">5</button><button type="button" data-n="6" aria-pressed="false">6</button><button type="button" data-n="7" aria-pressed="false">7</button><button type="button" data-n="8" aria-pressed="false">8+</button></div></div>
 <div class="bar"><input id="find" type="search" placeholder="Find a game" aria-label="Find a game">
 <select id="sort" aria-label="Sort by"><option value="name">A to Z</option><option value="short">Shortest first</option><option value="light">Simplest first</option><option value="heavy">Most complex first</option></select><button id="random" class="main" type="button" disabled>Pick a random game</button><button id="edit" class="plain" type="button" hidden>Edit list</button><button id="new" class="main" type="button" hidden>Log a game</button></div>
-<form id="add" hidden><h2>Add a game</h2><label>Name<input id="name" list="known" required maxlength="100" autocomplete="off"><datalist id="known"></datalist></label><label>BoardGameGeek link (optional)<input id="link" inputmode="url" autocomplete="off" placeholder="boardgamegeek.com/boardgame/13/catan"></label><button class="main">Add</button><p><small>Pick a suggestion and its cover, player counts, time and complexity fill in by themselves, usually the same day.</small></p></form>
+<form id="add" hidden><h2>Add a game</h2><label>Name<input id="name" list="known" required maxlength="100" autocomplete="off"><datalist id="known"></datalist></label><label>BoardGameGeek link (optional)<input id="link" inputmode="url" autocomplete="off" placeholder="boardgamegeek.com/boardgame/13/catan"></label><button class="main">Add</button><p><small>Pick a suggestion and its cover, player counts, time and complexity fill in by themselves<span id="soon">, usually the same day</span>.</small></p></form>
+<form id="keyform" hidden><h2>Fill in details straight away</h2>
+<p id="keyon">On. New games get their details a few minutes after you add them. <button class="plain" type="button" id="keyoff">Turn off</button></p>
+<div id="keyset"><p id="keybad" hidden>GitHub no longer accepts the saved key. It may have expired, so make a new one.</p><p>The lookup runs on GitHub, and a key lets this page start it.</p>
+<ol><li><a href="https://github.com/settings/personal-access-tokens/new?name=Board+game+lookup&amp;description=Lets+the+board+games+page+start+its+lookup&amp;target_name=JerkyGunner&amp;expires_in=366&amp;actions=write" target="_blank" rel="noopener">Open GitHub's new key page</a>. The name, expiry and permission are filled in.</li><li>Under Repository access, choose Only select repositories, then jerkygunner.github.io.</li><li>Press Generate token, copy the key and paste it here.</li></ol>
+<div class="keyrow"><label>GitHub key<input id="key" type="password" required autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label><button class="main">Save key</button></div></div></form>
 <p id="msg" role="status">Loading your games…</p>
 <div id="shelves"></div>
 <ul id="log" hidden></ul>
@@ -117,7 +123,7 @@ const colour=id=>cols[[...id].reduce((t,c)=>t*31+c.charCodeAt(0)>>>0,7)%cols.len
 function card(g){
   const ex=exts(g),mine=plays.filter(p=>p.game===g.id),base=g.base&&games.find(x=>x.id===g.base);
   const name=g.bgg?`<a href="https://boardgamegeek.com/boardgame/${+g.bgg}">${esc(g.name)}</a>`:esc(g.name);
-  return `<li class="${g.removed?'off':''}"><div class="pic" style="--c:${colour(g.id)}">${g.cover?`<img src="${esc(g.cover)}" alt="" loading="lazy">`:`<span>${esc(g.name)}</span>`}</div><div class="txt"><h3>${name}</h3>${base?`<small>Expansion for ${esc(base.name)}</small>`:ex.length?`<small>With ${esc(ex.join(' and '))}</small>`:''}<dl>${row('Players',g.players)}${row('Best with',g.best)}${row('Time',g.time)}${row('Complexity',g.weight?g.weight.toFixed(2):'')}<div class="w"><i style="width:${(g.weight||0)*20}%"></i></div></dl>${cloud&&waiting(g)?`<small>${Date.now()-g.added<864e5?'Looking up its details. This usually happens the same day.':'No details found yet. Under Edit list, add it again with its BoardGameGeek link.'}</small>`:''}${!cloud?'':editing?`<button type="button" class="plain" data-toggle="${esc(g.id)}">${g.removed?'Put back':'Remove'}</button>`:`<small>${mine.length?`Played ${mine.length===1?'once':count(mine.length,'time')}, last on ${day(mine[0].date)}`:'Not played yet'}</small><button type="button" class="plain" data-log="${esc(g.id)}">Log a game</button>`}</div></li>`;
+  return `<li class="${g.removed?'off':''}"><div class="pic" style="--c:${colour(g.id)}">${g.cover?`<img src="${esc(g.cover)}" alt="" loading="lazy">`:`<span>${esc(g.name)}</span>`}</div><div class="txt"><h3>${name}</h3>${base?`<small>Expansion for ${esc(base.name)}</small>`:ex.length?`<small>With ${esc(ex.join(' and '))}</small>`:''}<dl>${row('Players',g.players)}${row('Best with',g.best)}${row('Time',g.time)}${row('Complexity',g.weight?g.weight.toFixed(2):'')}<div class="w"><i style="width:${(g.weight||0)*20}%"></i></div></dl>${cloud&&waiting(g)?`<small>${Date.now()-g.added<(key?36e5:864e5)?`Looking up its details. This usually ${key?'takes a few minutes':'happens the same day'}.`:'No details found yet. Under Edit list, add it again with its BoardGameGeek link.'}</small>`:''}${!cloud?'':editing?`<button type="button" class="plain" data-toggle="${esc(g.id)}">${g.removed?'Put back':'Remove'}</button>`:`<small>${mine.length?`Played ${mine.length===1?'once':count(mine.length,'time')}, last on ${day(mine[0].date)}`:'Not played yet'}</small><button type="button" class="plain" data-log="${esc(g.id)}">Log a game</button>`}</div></li>`;
 }
 const list=l=>`<ul>${l.map(card).join('')}</ul>`;
 // The games the search box and player count let through. The list and the random pick both use this.
@@ -144,7 +150,7 @@ function drawLog(){
 }
 function draw(){
   const log=view==='log'&&!!cloud;
-  $('views').hidden=!cloud;$('new').hidden=!log;$('edit').hidden=!cloud||log;$('random').hidden=editing||log;$('add').hidden=!editing||log;$('log').hidden=!log;$('shelves').hidden=$('src').hidden=$('sort').hidden=document.querySelector('.who').hidden=log;
+  $('views').hidden=!cloud;$('new').hidden=!log;$('edit').hidden=!cloud||log;$('random').hidden=editing||log;$('add').hidden=$('keyform').hidden=!editing||log;$('keyon').hidden=!key;$('keyset').hidden=!!key;$('keybad').hidden=!keyBad;$('soon').textContent=key?', usually in a few minutes':', usually the same day';$('log').hidden=!log;$('shelves').hidden=$('src').hidden=$('sort').hidden=document.querySelector('.who').hidden=log;
   $('edit').textContent=editing?'Done':'Edit list';$('find').placeholder=log?'Find a game or player':'Find a game';
   if(!games.length)return;
   log?drawLog():drawGames();
@@ -189,6 +195,34 @@ $('add').addEventListener('submit',e=>{
   $('add').reset();suggest();
   toast(bgg||!names.length?`Added ${name}. Its details will fill in soon.`:`Added ${name}, but no game on BoardGameGeek has that name. Add it again with its link to get its details.`);
 });
+
+// ---- Starting the lookup ----
+// The workflow also runs by itself every few hours. With a GitHub key, saved in meta/github where only the
+// owner can read it, the page starts it as soon as a new game is saved.
+let key='',keyBad=false;
+const started=new Set();
+const startLookup=k=>fetch('https://api.github.com/repos/JerkyGunner/jerkygunner.github.io/actions/workflows/board-games.yml/dispatches',{method:'POST',headers:{Authorization:`Bearer ${k}`,Accept:'application/vnd.github+json'},body:'{"ref":"master"}'});
+const refused=r=>[401,403,404].includes(r.status);
+async function lookUp(){
+  const due=saved.filter(g=>!g.unsaved&&waiting({...find(g),...g})&&Date.now()-g.added<864e5).map(g=>g.id+g.added).filter(x=>!started.has(x));
+  if(!key||!due.length)return;
+  due.forEach(x=>started.add(x)); // once per game and visit
+  try{const r=await startLookup(key);if(refused(r)){key='';keyBad=true;draw();toast('GitHub no longer accepts your key. Open Edit list to replace it.')}else if(!r.ok)throw r.status}
+  catch(e){console.warn(e);setTimeout(()=>{due.forEach(x=>started.delete(x));lookUp()},6e4)}
+}
+$('keyform').addEventListener('submit',async e=>{
+  e.preventDefault();const k=$('key').value.trim(),b=$('keyform').querySelector('.main');if(!/^[\w-]+$/.test(k))return toast("That doesn't look like a GitHub key.");
+  b.disabled=true;
+  try{
+    const r=await startLookup(k); // also proves that the key works
+    if(refused(r))return toast(r.status===401?"GitHub doesn't recognise that key. Copy it again.":"That key can't start the lookup. Check that it has jerkygunner.github.io selected, and Actions set to Read and write.");
+    if(!r.ok)throw r.status;
+    await cloud.setDoc(cloud.doc(cloud.db,'meta/github'),{key:k});
+    key=k;keyBad=false;draw();
+    $('keyform').reset();toast('Key saved. New games will fill in within a few minutes.');
+  }catch(e){console.warn(e);toast("Couldn't check the key. Try again.")}finally{b.disabled=false}
+});
+$('keyoff').addEventListener('click',()=>cloud.deleteDoc(cloud.doc(cloud.db,'meta/github')).catch(failed('turn it off')));
 
 // ---- Random pick, from the games the filters leave on the page ----
 let picked=null;
@@ -253,11 +287,11 @@ const find=d=>details.find(x=>d.bgg?x.bgg===d.bgg:x.name.toLowerCase()===d.name.
 const read=async f=>{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw 0;return r.json()};
 let saved=[];
 const merge=()=>{games=saved.map(g=>({...find(g),...g}));draw()};
-// While a new game waits for its details, look for them every minute.
+// While a new game waits for its details, look for them every 30 seconds.
 setInterval(()=>{
   if(document.hidden||!cloud||!games.some(g=>waiting(g)&&Date.now()-g.added<864e5))return;
   read('games.json').then(d=>{if(d.length!==details.length){details=d;merge()}}).catch(()=>{});
-},6e4);
+},3e4);
 const start=read('games.json').then(d=>{
   details=d;if(loaded)return;
   games=d.flatMap(g=>[{...g,id:'g'+g.bgg},...(g.expansions||[]).map((x,i)=>({id:`g${g.bgg}x${i}`,name:x,ext:x,base:'g'+g.bgg}))]);draw();
@@ -273,16 +307,17 @@ async function seed(c){
 if(configured){
   (async()=>{
     await start;const c=await connect();
-    c.onSnapshot(c.collection(c.db,'games'),s=>{
+    c.onSnapshot(c.collection(c.db,'games'),{includeMetadataChanges:true},s=>{
       if(s.empty)return; // nothing saved yet, or no connection: keep showing games.json
-      loaded=true;saved=s.docs.map(d=>({...d.data(),id:d.id}));merge();
+      loaded=true;saved=s.docs.map(d=>({...d.data(),id:d.id,unsaved:d.metadata.hasPendingWrites}));merge();lookUp();
     },e=>console.warn(e));
-    let stop;
+    let stop,stopKey;
     await account($('account'),(c,state)=>{
-      stop?.();stop=null;cloud=null;plays=[];
+      stop?.();stopKey?.();stop=stopKey=null;cloud=null;plays=[];key='';keyBad=false;
       for(const d of ['dlg','pick'])if($(d).open)$(d).close();
       if(state!=='in'){editing=false;draw();return}
       cloud=c;seed(c).catch(e=>{console.warn(e);if(!loaded)toast("Couldn't copy your game list in. Reload the page to try again.")});
+      stopKey=c.onSnapshot(c.doc(c.db,'meta/github'),d=>{key=d.data()?.key||'';keyBad=false;draw();lookUp()},e=>console.warn(e));
       stop=c.onSnapshot(c.collection(c.db,'plays'),{includeMetadataChanges:true},s=>{
         plays=s.docs.map(d=>({...d.data(),id:d.id,waiting:d.metadata.hasPendingWrites})).sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);draw();
       },()=>toast("Couldn't load your games played."));
