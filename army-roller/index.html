@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>TWW army roller</title>
+<meta name="description" content="Rolls random, lore-friendly armies for Total War: Warhammer III. Pick a Legendary Lord, roll an army, and update it as you unlock new tiers.">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/app-180.png">
+<meta name="apple-mobile-web-app-title" content="Tabletop Tools">
+<script src="/js/app.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Protest+Strike&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#151311);--ink:light-dark(#1d1916,#f2eee7);--soft:light-dark(#5e5750,#b5aca1);--line:light-dark(#d9d3c9,#403932);--card:light-dark(#fff,#211d1a);--head:light-dark(#641616,#451010);--sun:#ffd426;--bad:light-dark(#b3261e,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+header,main{padding:24px max(16px,calc((100vw - 1240px)/2))}
+header{background:var(--head);color:#fff}
+.top{display:flex;gap:14px;align-items:center}#logo{display:contents}.top svg,.top img{width:56px;flex:none}.top h1{flex:1}
+h1,h2{font-family:"Protest Strike",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}.inarmy h1{font-size:22px}.inarmy .top svg{width:34px}h2{font-size:28px;margin:40px 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:18px}.ctl>label:not(.ck){flex:0 1 210px}.gap{flex:1 0 0}
+#state,#lead{margin:12px 0 0}#state:empty{display:none}#lead{font-size:18px}
+.hero{display:flex;gap:16px;align-items:center;margin-top:16px}.hero h2{margin:0;font-size:clamp(28px,4vw,40px)}.hero h2:focus{outline:0}.hero p{margin:8px 0 0;max-width:70ch}#face,.lord>i{flex:none;width:56px;height:112px;border-radius:6px;padding:4px;background:#8c1d18;display:grid;place-items:center}#face svg,.lord>i svg{width:36px}
+header button{background:none;color:#fff;border-color:#ffffff80}header .pb::after{content:"";display:inline-block;margin-left:8px;border:5px solid transparent;border-top-color:currentColor;transform:translateY(3px)}header .pb[aria-expanded=true]{background:#ffffff26}.pb[aria-expanded=true]::after{transform:translateY(-2px) rotate(180deg)}
+.panel{margin-top:16px;padding-top:16px;border-top:1px solid #ffffff50}#more{display:flex;flex-wrap:wrap;gap:12px;align-items:end}#more label{flex:0 1 320px}#capBox{margin-top:14px}#capBox p{font-size:15px;margin:10px 0}
+.checks .sz{display:block;flex:0 0 150px}.ck{display:flex;gap:8px;align-items:center;min-height:44px}
+#lords,#going{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}.lord{display:flex;gap:14px;align-items:center;text-align:left;padding:10px 14px 10px 10px;font-weight:400;line-height:1.4}.lord:hover{border-color:var(--head);background:color-mix(in srgb,var(--head) 10%,var(--card))}.lord b{display:block;font:400 21px "Protest Strike",Impact,sans-serif;margin-bottom:4px}
+#home h2{margin:0 0 14px}#facName{display:flex;gap:10px;align-items:center;font:400 21px "Protest Strike",Impact,sans-serif;margin:0 0 12px}#facName img,#factions img{width:34px;height:34px;object-fit:contain;flex:none}#factions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}#factions button{display:flex;gap:8px;align-items:center}#factions [aria-pressed=true]{background:var(--head);color:#fff;border-color:var(--head)}#going:not(:empty)+h2{margin-top:32px}#going h2{grid-column:1/-1;margin:0}#plain{margin-top:14px}
+label{display:block;font-size:14px;font-weight:500}
+select,input[type=number],input[type=text]{display:block;width:100%;height:44px;margin-top:4px;padding:0 10px;font:16px Rubik,sans-serif;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{font:500 15px Rubik,sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#roll{font:400 21px "Protest Strike",Impact,sans-serif}
+.inarmy #roll.main{background:var(--sun);color:#18200d;border-color:var(--sun)}
+#fleet{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#fleet:empty{display:none}#fleet [aria-current=true]{background:#fff;color:#18200d;border-color:#fff;opacity:1}
+#save:not(:disabled){background:#fff;color:#18200d;border-color:#fff}#save:disabled{border-color:transparent;opacity:.8}
+.checks{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:10px}.checks label{display:flex;gap:8px;align-items:center;min-height:44px}.checks input{width:20px;height:20px;accent-color:var(--sun)}
+#tally{display:flex;flex-wrap:wrap;gap:6px 22px;padding:0;margin:18px 0 0;list-style:none;font-size:15px}#tally b{font-weight:700}#tally .over{color:var(--bad);font-weight:700}
+#msg{color:var(--bad);margin:0 0 12px}#msg:empty{display:none}
+#army{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.u{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.u.kept{outline:3px solid var(--sun);outline-offset:-1px}
+.art{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;color:#fff;font-size:14px;font-weight:500}.art svg{width:38px;height:38px}
+.O{background:#3f7a24}.S{background:#a5531c}.G{background:#6d7a12}.N{background:#4d3a7c}.X{background:#4a5550}.L{background:#8c1d18}
+.T{background:#2f5597}.K{background:#6b7280}.E{background:#7a4b1f}.F{background:#8a660c}.U{background:#1f6b78}.W{background:#6a3d94}
+.B{background:#3b5f7d}.D{background:#85561c}.Q{background:#4f6b2a}.I{background:#2d6a5a}.V{background:#5b4b7a}.P{background:#5c5f66}.J{background:#7a3f2c}.Y{background:#7a1f3d}
+.u h3{font-size:17px;line-height:1.2;margin:10px 12px 2px;font-weight:700}.u p{margin:0 12px 10px;font-size:14px;color:var(--soft)}
+.act{display:grid;grid-template-columns:repeat(3,1fr);margin-top:auto;border-top:1px solid var(--line)}.act button{border:0;border-radius:0;background:none;padding:0;font-size:14px}.act button+button{border-left:1px solid var(--line)}.act [aria-pressed=true]{background:var(--sun);color:#18200d}
+#groups{columns:2 420px;column-gap:28px}
+.g{break-inside:avoid;margin:0 0 24px}.g h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font:400 21px "Protest Strike",Impact,sans-serif;margin:0;padding-bottom:6px;border-bottom:3px solid var(--head)}.g h3 span{font:500 15px Rubik,sans-serif;color:var(--soft)}.g h3 .over{color:var(--bad);font-weight:700}
+.r{display:grid;grid-template-columns:54px 34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.r .ic{width:54px;height:110px;border-radius:6px;padding:3px;display:grid;place-items:center}.r .ic svg{width:32px;height:32px}.cd{width:48px;height:104px;border-radius:4px}.art .cd{width:60px;height:130px}.art{min-height:146px}.r .n{font-size:19px;font-weight:700;text-align:right}.r b{display:block;line-height:1.25}.r small{font-size:14px;color:var(--soft)}
+.r.kept{background:light-dark(#fff3b8,#3f3a12)}.r.fresh b{text-decoration:underline 3px var(--sun);text-underline-offset:4px}
+.r .act{display:flex;gap:6px;border:0;margin:0}.r .act button,.r .act button+button{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:0 10px}.r .act [aria-pressed=true]{background:var(--sun)}
+#up{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:light-dark(#fff3b8,#3f3a12);padding:12px 16px;border-radius:8px;margin:0 0 16px}#up p{margin:0;flex:1 1 280px}#up:empty{display:none}#update{background:var(--sun);color:#18200d;border:0}
+#note{margin:0 0 12px}#note:empty{display:none}[hidden]{display:none!important}
+.nm{display:block;width:100%;min-height:44px;padding:0;border:0;background:none;text-align:left;font-weight:400}.nm b,.nm h3{font-weight:700}.r .nm{font-size:16px}.u .nm{min-height:0}.r:not(.ld),.u:not(.ld){cursor:pointer}
+.act{display:none!important}.sel>.act{display:grid!important}.r.sel{background:color-mix(in srgb,var(--head) 10%,var(--card))}.r.sel.kept{background:light-dark(#fff3b8,#3f3a12)}
+@media(hover:hover) and (min-width:601px){.act{display:grid!important;opacity:0}.r .act,.r.sel>.act{display:flex!important}:is(.r,.u):hover>.act,.sel>.act,.act:focus-within{opacity:1}}
+.ck input{width:20px;height:20px;accent-color:var(--sun)}.sel .nm:focus{outline:0}#caps{align-items:end}#tip{margin:0 0 14px;color:var(--soft)}.fold{border-top:1px solid var(--line);margin-top:24px}.fold+.fold{margin-top:0}.fold:last-of-type{border-bottom:1px solid var(--line)}summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:10px;font:400 21px "Protest Strike",Impact,sans-serif}summary::before{content:"";border:6px solid transparent;border-left-color:currentColor}[open]>summary::before{transform:rotate(90deg) translateX(3px)}
+#bans{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}#bans:empty{display:none}
+#caps{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}th[colspan]{font:400 20px "Protest Strike",Impact,sans-serif;padding-top:20px}
+td:nth-child(n+3){white-space:nowrap}.pc{display:flex;gap:8px;align-items:center}.pc i{height:10px;background:color-mix(in srgb,var(--head) 65%,var(--ink));border-radius:2px}
+.tag{font-size:13px;font-weight:700;background:var(--sun);color:#18200d;border-radius:4px;padding:1px 6px;margin-left:6px;white-space:nowrap}.fav{background:color-mix(in srgb,var(--head) 24%,var(--card));color:var(--ink)}
+li{margin-bottom:6px}.note{max-width:75ch}
+@media(max-width:600px){.r{grid-template-columns:54px 30px minmax(0,1fr)}.r .act{grid-column:1/-1;display:grid}#army{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ctl>label:not(.ck){flex:1 1 140px}.gap{display:none}.ctl>button{flex:1 1 auto}#more button{flex:1 1 40%}table{font-size:14px}.pc i{display:none}.art{font-size:13px;padding:6px 10px}.act button{font-size:13px}}
+.home{color:#fff;padding:10px 0}.inarmy .home{display:none}
+</style></head><body>
+<header><div class="top"><span id="logo" aria-hidden="true"></span>
+<h1>TWW army roller</h1><a class="home" href="/">All tools</a><button id="goHome" hidden>All campaigns</button></div>
+<p id="state" role="status"></p>
+<p id="lead">Pick a Legendary Lord to start a campaign and roll their first army.</p>
+<div id="head" hidden>
+<nav id="fleet" aria-label="Armies in this campaign"></nav>
+<div class="hero"><div id="face"></div><div><h2 id="who" tabindex="-1"></h2><p id="style"></p></div></div>
+<div class="ctl"><label id="leadRow">Army led by<select id="leader"></select></label>
+<label id="tierRow">Highest settlement tier<select id="tier"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select></label>
+<label id="peaksRow" class="ck" hidden><input type="checkbox" id="peaks">Karak Eight Peaks captured</label>
+<button id="roll">Roll again</button><button id="save">Save army</button><button id="undo">Undo</button>
+<span class="gap"></span><button id="rulesBtn" class="pb" aria-controls="rules">Rules</button><button id="moreBtn" class="pb" aria-controls="more">More</button></div>
+<div id="rules" class="panel" hidden>
+<div class="checks"><label class="sz">Army size, with lord<select id="size"></select></label><label id="startRow"><input type="checkbox" id="useStart">Include starting units</label><label id="campRow"><input type="checkbox" id="hasCamp">Savage Orc camp available</label><label><input type="checkbox" id="useMax" checked>Max per unit</label><label id="raceRow"><input type="checkbox" id="useRace" checked><span id="raceName"></span></label><label><input type="checkbox" id="useCaps" checked>Unit type caps</label></div>
+<div id="capBox"><div id="caps"></div><p>Raise a cap by one for each red skill your lord has maxed out.</p><button id="capsReset"></button></div></div>
+<div id="more" class="panel" hidden><label>Campaign name<input type="text" id="campName" maxlength="60" autocomplete="off"></label><button id="view"></button><button id="copy">Copy list</button><button id="del">Delete army</button><button id="drop">Delete campaign</button></div>
+</div></header>
+<main>
+<div id="home" hidden><div id="going"></div><h2 id="newh">Start a new campaign</h2><div id="factions" hidden></div><h3 id="facName"></h3><div id="lords"></div><button id="plain" data-start="Default">Roll with no favoured units</button></div>
+<div id="page" hidden>
+<p id="msg" role="status"></p><div id="up"></div><p id="note" role="status"></p><p id="tip">Pick a unit to keep, reroll or ban it.</p>
+<div id="groups"></div><div id="army"></div><div id="bans"></div><ul id="tally"></ul>
+<details class="fold"><summary id="oddsh"></summary><p class="note">Chance on an open roll across the whole list, before caps rule anything out. The first five rolls use only the Core rows.</p>
+<table><thead><tr><th>Unit</th><th>Type</th><th>Max</th><th>Tier</th><th>Chance</th></tr></thead><tbody id="odds"></tbody></table></details>
+<details class="fold"><summary>How the rolls work</summary>
+<ul class="note" id="notes"></ul></details></div>
+</main>
+<style id="cardart">
+.cd.greenskins{background-image:url(art/greenskins-c4c9f0bb.webp);background-size:6000% 100%}
+.cd.empire{background-image:url(art/empire-a294e1dc.webp);background-size:5700% 100%}
+.cd.norsca{background-image:url(art/norsca-7fabff2e.webp);background-size:5400% 100%}
+</style>
+<script id="cardmap">const CARDS={"greenskins":{"n":60,"at":{"Orc Boyz":53,"Orc Boyz (Spears)":30,"Orc Arrer Boyz":52,"Orc Big 'Uns":51,"Savage Orcs":58,"Savage Orc Arrer Boyz":57,"Savage Orc Big 'Uns":56,"Goblins":29,"Goblins (Spears)":48,"Nasty Skulkers":31,"Goblin Archers":47,"Goblin Wolf Riders":46,"Goblin Wolf Rider Archers":45,"Night Goblins":50,"Night Goblins (Fanatics)":50,"Night Goblin Archers":49,"Night Goblin Archers (Fanatics)":49,"Forest Goblin Spider Riders":43,"Forest Goblin Spider Rider Archers":42,"Black Orcs":27,"Black Orcs (Great Weapons)":35,"Orc Boar Boyz":36,"Orc Boar Boy Big 'Uns":37,"Savage Orc Boar Boyz":54,"Savage Orc Boar Boy Big 'Uns":55,"Orc Boar Chariots":38,"Goblin Wolf Chariots":44,"Squig Herd":32,"Night Goblin Squig Hoppers":33,"Trolls":59,"Goblin Bolt Throwa":25,"Giant":40,"Goblin Rock Lobbers":41,"Doom Diver Catapults":39,"Arachnarok Spider":34,"Arachnarok Spider (Flinger)":24,"Stone Trolls":20,"River Trolls":18,"Mangler Squigs":26,"Colossal Squig":28,"Rogue Idol":19,"Snotling Pump Wagons":21,"Snotling Pump Wagons (Flappas)":22,"Snotling Pump Wagons (Spiky Rollers)":23,"Grimgor Ironhide":2,"Azhag the Slaughterer":1,"Skarsnik":3,"Wurrzag":4,"Grom the Paunch":9,"Gorbad Ironclaw":8,"Orc Warboss":14,"Night Goblin Warboss":12,"Goblin Great Shaman":6,"Savage Orc Great Shaman":16,"Orc Shaman":13,"Night Goblin Shaman":11,"Black Orc Big Boss":0,"Night Goblin Big Boss":10,"Goblin Big Boss":5,"Giant River Troll Hag":17,"Oglok the 'Orrible":15,"Raknik Spiderclaw":7}},"empire":{"n":57,"at":{"Halberdiers":43,"Spearmen":53,"Spearmen (Shields)":54,"Swordsmen":56,"Handgunners":44,"Crossbowmen":38,"Free Company Militia":35,"Archers":18,"Empire Knights":41,"Greatswords":42,"Flagellants":34,"Warriors of Ulric":31,"Wolf-kin":32,"Teutogen Guard":30,"Huntsmen":19,"Nuln Ironsides":24,"Hochland Long Rifles":23,"Reiksguard":52,"Knights of the Blazing Sun":36,"Knights of the Black Rose":22,"Knights Panther":28,"Knights of the White Wolf":27,"Demigryph Knights":39,"Demigryph Knights (Halberds)":40,"Pistoliers":51,"Outriders":49,"Outriders (Grenade Launchers)":50,"Great Cannon":37,"Mortar":48,"Hunting Hounds":29,"War Wagon":20,"War Wagon (Mortar)":21,"Helblaster Volley Gun":45,"Helstorm Rocket Battery":46,"Luminark of Hysh":47,"Celestial Hurricanum":33,"Steam Tank":55,"Steam Tank (Volley Gun)":26,"Marienburg Land Ship":25,"Karl Franz":4,"Balthasar Gelt":2,"Volkmar the Grim":5,"Markus Wulfhart":10,"Elspeth von Draken":6,"Boris Todbringer":3,"General of the Empire":8,"Huntsman General":9,"Arch Lector":0,"Master Engineer":11,"Seneschal of the White Wolf":13,"Wizard Lord":17,"Empire Captain":1,"Witch Hunter":15,"Warrior Priest":14,"Wizard":16,"Engineer":7,"Priest of Ulric":12}},"norsca":{"n":54,"at":{"Marauders":46,"Marauders (Great Weapons)":47,"Marauder Spearmen":38,"Marauder Hunters":35,"Marauder Hunters (Javelins)":36,"Marauder Bearmen":16,"Marauder Bearmen (Great Weapons)":17,"Marauder Berserkers":32,"Marauder Champions":33,"Marauder Champions (Great Weapons)":34,"Flayerkin":22,"Chaos Warriors":53,"Marauder Horsemen":48,"Marauder Horsemen (Throwing Axes)":49,"Marauder Horsemasters":25,"Kurgan Horsemen (Dual Weapons)":14,"Kurgan Horsemen (Great Weapons)":15,"Marauder Chariots":45,"Marauder Ice Wolf Chariots":37,"Norscan Warhounds":44,"Norscan Warhounds (Poison)":52,"Norscan Ice Wolves":31,"Norscan Trolls":51,"Norscan Ice Trolls":30,"Skin Wolves":39,"Skin Wolves (Armoured)":40,"Fimir Warriors":26,"Fimir Warriors (Great Weapons)":27,"Norscan Giant":29,"Curs'd Ettin":19,"Curs'd Ettin (Runecaller)":20,"Feral Manticore":24,"Chimera":18,"Dread Maw":21,"Chaos Frost Dragon":28,"Feral Mammoth":41,"War Mammoth":42,"War Mammoth (Warshrine)":43,"Chaos Spawn":50,"Bile Trolls":13,"Chaos Trolls":51,"Chaos Trolls (Armoured)":23,"River Trolls":11,"Stone Trolls":12,"Wulfrik the Wanderer":6,"Throgg":5,"Sayl the Faithless":10,"Marauder Chieftain":9,"Great Shaman-Sorcerer":8,"Azrik the Maze Keeper":0,"Burplesmirk Spewpit":1,"Shaman-Sorcerer":3,"Skin Wolf Werekin":4,"Fimir Balefiend":2,"Fimir Noble":7}}};</script>
+<script id="logic">
+// The roller itself knows no faction. Each one adds an entry to FACTIONS, and setFaction loads it.
+// lords, generic: who can lead. cols: the draft columns in units, in order. caps, extra, maxup, style, start: per lord.
+// allow: units these settings permit. plain: the same for the no-favourites comparison. opened: units a switch has just unlocked.
+// mark: remembers the switches an army was built with. rule: a majority rule, or null. switches: when to show each one.
+const FACTIONS={};
+let F,COLS,LORDS,GENERIC,COMMON,LCAPS,STYLE,UNITS,EXTRA,MAXUP,START,byName;
+const setFaction=k=>{F=FACTIONS[k];({cols:COLS,lords:LORDS,generic:GENERIC,caps:LCAPS,style:STYLE,units:UNITS,extra:EXTRA,maxup:MAXUP,start:START}=F);COMMON=GENERIC.filter(g=>!g[2]).length;byName=Object.fromEntries(UNITS.map(u=>[u.n,u]))};
+// name | section | type | race | max | tier | slots or =weights | flags. A number or range is a dice slot; units sharing a slot split it.
+const readUnits=(t,group=n=>n)=>t.split('\n').map(l=>{const [n,s,t,r,m,k,d,f]=l.split('|');return{n,s:+s,t,r,m:m?+m:99,k:+k,d,f:f||'',g:group(n)}});
+const TYPES={M:'Melee infantry',R:'Ranged infantry',C:'Cavalry',RC:'Ranged cavalry',A:'Artillery',Mo:'Monsters & beasts',H:'Hero'};
+const CAPS={M:7,R:4,C:4,RC:2,A:3,Mo:4},SECS=['Core','Special','Rare','Heroes'],SECMAX={Special:10,Rare:5};
+// No heroes at tier 1 (their own tier is 2), one at tier 2 and two from tier 3.
+const heroMax=t=>t<2?0:t<3?1:2;
+const capsOf=l=>({...(LCAPS[l]||CAPS)});
+const secOf=(u,l)=>F.sec(u,l)??u.s;
+const maxOf=(u,l)=>(MAXUP[l]||{})[u.g]||u.m;
+const odds=s=>weights(s.lord,u=>F.allow(u,s));
+// Melee infantry counts double, so that the dice reach most minimums before the minimum has to force it.
+function weights(l,ok){
+  const c=Math.max(0,COLS.indexOf(l)),share={},w={},us=UNITS.filter(ok);
+  const span=u=>{const v=u.d.split(' ')[c];const[a,b]=v.split('-').map(Number),o=[];for(let i=a;i<=(b||a);i++)o.push(i);return o};
+  for(const u of us)if(u.d[0]!=='=')for(const i of span(u))share[i]=(share[i]||0)+1;
+  for(const u of us){w[u.n]=u.d[0]==='='?+u.d.slice(1).split(' ')[c]:span(u).reduce((a,i)=>a+1/share[i],0);w[u.n]+=(EXTRA[l]||{})[u.n]||0;if(u.t==='M')w[u.n]*=2}
+  return w}
+// Favoured means the final chance is at least a tenth higher than with no favourites.
+const favoured=(p,q)=>p>q*1.1;
+function count(a,l){const c={M:0,R:0,C:0,RC:0,A:0,Mo:0,H:0,r:{},sec:[0,0,0,0],g:{}};
+  for(const n of a){if(!n)continue;const u=byName[n],r=F.side[u.r]||u.r;c[u.t]++;if(u.t!=='H')c.r[r]=(c.r[r]||0)+1;c.sec[secOf(u,l)]++;c.g[u.g]=(c.g[u.g]||0)+1}return c}
+function deficits(c,s){const R=s.useRace&&F.rule(s);return[s.useCaps&&s.size===20?Math.max(0,s.caps.M-c.M):0,R?Math.max(0,R.short(c)):0]}
+const rand=()=>{const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]/2**32};
+// "Roll again" is done by drawing only from the units that are still allowed.
+function draw(a,i,s,w,avoid,only){
+  a=a.slice();const had=a[i],was=deficits(count(a,s.lord),s);a[i]=null;const free=a.filter(x=>!x).length-1,core=i<5,R0=F.rule(s),race=!!R0&&UNITS.some(u=>w[u.n]&&u.k<=s.tier&&!s.ban.includes(u.n)&&u.s===0&&u.t==='M'&&R0.core(u));
+  const base=UNITS.filter(u=>w[u.n]>0&&u.k<=s.tier&&!s.ban.includes(u.n)&&(!core||secOf(u,s.lord)===0)&&(!only||only(u)));
+  const ok=(u,loose)=>{const b=a.slice();b[i]=u.n;const c=count(b,s.lord),sec=secOf(u,s.lord);
+    if(s.useMax&&c.g[u.g]>maxOf(u,s.lord))return false;
+    if(c.sec[sec]>(sec===3?heroMax(s.tier):SECMAX[SECS[sec]]||99))return false;
+    if(s.useCaps&&u.t!=='M'&&u.t!=='H'&&c[u.t]>s.caps[u.t])return false;
+    const[m,r]=deficits(c,s);if(loose){const R=race?r:0,W=race?was[1]:0;return had?m<=Math.max(free,was[0])&&R<=Math.max(free,W):m+R<was[0]+W}return m<=free&&(!race||r<=free)};
+  let p=base.filter(u=>ok(u));if(!p.length)p=base.filter(u=>ok(u,true));if(avoid&&p.length>1)p=p.filter(u=>u.n!==avoid);
+  if(!p.length)return null;
+  let x=rand()*p.reduce((t,u)=>t+w[u.n],0);for(const u of p)if((x-=w[u.n])<0)return u.n;return p[p.length-1].n}
+function rollArmy(s){const w=odds(s);let best=null;
+  for(let t=0;t<30;t++){const a=Array.from({length:s.size-1},(_,i)=>s.keep[i]&&s.army[i]||null);
+    for(let i=0;i<a.length;i++)if(!a[i])a[i]=draw(a,i,s,w);
+    if(!best||a.filter(Boolean).length>best.filter(Boolean).length)best=a;if(a.every(Boolean))break}
+  return best}
+// Puts the starting units in the first slots, then anything kept, then rolls the rest. given marks the starting units.
+function rollFirst(s,on){
+  const st=on?(START[s.start]||[]).filter(n=>!s.ban.includes(n)).slice(0,s.size-1):[];
+  if(!st.length)return{army:rollArmy(s),keep:s.army.slice(0,s.size-1).map((_,i)=>!!s.keep[i]),given:[]};
+  const kept=s.army.filter((n,i)=>n&&s.keep[i]&&!s.given[i]),mark=st.map(n=>{const i=s.army.findIndex((x,j)=>x===n&&s.given[j]&&s.keep[j]);return i>=0&&s.keep[i]}),a=[...st,...kept].slice(0,s.size-1);
+  return{army:rollArmy({...s,army:a,keep:a.map(()=>true)}),keep:a.map((_,i)=>i<st.length?mark[i]:true),given:st.map(()=>true)}}
+// New tier: every slot rolls on the new list. Only a newly unlocked result replaces the unit already there.
+const unlocked=s=>{const w=odds(s);return UNITS.filter(u=>w[u.n]>0&&(u.k>s.built||F.opened(u,s)||u.t==='H'&&heroMax(s.tier)>heroMax(s.built))&&u.k<=s.tier&&!s.ban.includes(u.n))};
+// Slots whose unit these settings no longer allow, plus heroes over the tier's limit.
+const gone=s=>{const w=odds(s),free=s.army.map((_,i)=>i).filter(i=>s.army[i]&&!s.given[i]),bad=free.filter(i=>byName[s.army[i]].k>s.tier||!w[s.army[i]]),hs=free.filter(i=>byName[s.army[i]].t==='H'&&!bad.includes(i)).sort((a,b)=>!!s.keep[b]-!!s.keep[a]);return[...bad,...hs.slice(heroMax(s.tier))]};
+function updateArmy(s){
+  const w=odds(s),a=s.army.slice(),news=unlocked(s).map(u=>u.n),isNew=u=>news.includes(u.n),swaps=[];
+  const swap=(i,only)=>{const x=draw(a,i,s,w,a[i],only);if(!x||x===a[i])return false;swaps.push([a[i],x,i]);a[i]=x;return true};
+  const slots=a.map((_,i)=>i).filter(i=>!s.keep[i]&&!s.given[i]);for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}
+  const out=gone(s);for(const i of slots)if(out.includes(i))swap(i);
+  if(news.length){
+    const share=i=>{const p=UNITS.filter(u=>w[u.n]>0&&u.k<=s.tier&&!s.ban.includes(u.n)&&(i>4||secOf(u,s.lord)===0)),t=f=>p.filter(f).reduce((x,u)=>x+w[u.n],0);return t(isNew)/(t(()=>1)||1)};
+    const most=swaps.length+Math.ceil(a.length/3);for(const i of slots)if(swaps.length<most&&rand()<share(i))swap(i,isNew);
+    if(!swaps.length)for(const i of slots)if(swap(i,isNew))break;
+  }
+  const R=F.rule(s);
+  if(R)for(const i of slots){if(!deficits(count(a,s.lord),s)[1])break;const u=byName[a[i]];if(u&&u.t!=='H'&&!R.side(u))swap(i,x=>x.t==='M'&&R.side(x))}
+  return{army:a,swaps}}
+function resizeArmy(s){const w=odds(s),a=Array.from({length:s.size-1},(_,i)=>s.army[i]||null);for(let i=0;i<a.length;i++)if(!a[i])a[i]=draw(a,i,s,w);return a}
+</script>
+<script id="greenskins">
+FACTIONS.greenskins=(()=>{
+// Savage Orcs need a Savage Orc camp, unless the campaign is Wurrzag's.
+const camped=s=>s.hasCamp||s.start==='Wurrzag';
+// Skarsnik's campaign has no Orcs, Savage Orcs included, until Karak Eight Peaks is captured.
+const locked=s=>s.start==='Skarsnik'&&!s.peaks;
+const n=(c,k)=>c.r[k]||0;
+const ORC={core:u=>u.r==='O',side:u=>'OS'.includes(u.r),short:c=>n(c,'G')+1-n(c,'O')-n(c,'S'),msg:'Orcs do not outnumber Goblins in this army.'};
+const SAVAGE={core:u=>u.r==='S',side:u=>u.r==='S',short:c=>Math.max(n(c,'O'),n(c,'G'))+1-n(c,'S'),msg:'Savage Orcs do not outnumber the rest. They need a Savage Orc camp.'};
+return{name:'Greenskins',color:'light-dark(#4b7a1c,#2c4a12)',
+cols:['Default','Grimgor','Skarsnik','Wurrzag','Azhag'],
+lords:[['Grimgor','Grimgor Ironhide'],['Azhag','Azhag the Slaughterer'],['Skarsnik','Skarsnik'],['Wurrzag','Wurrzag'],['Grom','Grom the Paunch'],['Gorbad','Gorbad Ironclaw'],['Default','No favoured units']],
+generic:[['Orc Warboss','O'],['Night Goblin Warboss','N'],['Goblin Great Shaman','G'],['Savage Orc Great Shaman','S'],["Oglok the 'Orrible",'O',1],['Raknik Spiderclaw','G',1]],
+caps:{Grimgor:{M:9,R:3,C:4,RC:1,A:2,Mo:3},Azhag:{M:8,R:4,C:4,RC:1,A:2,Mo:4},Skarsnik:{M:8,R:4,C:4,RC:3,A:3,Mo:4},Wurrzag:{M:8,R:5,C:4,RC:1,A:1,Mo:3},Grom:{M:6,R:3,C:3,RC:3,A:5,Mo:4},Gorbad:{M:8,R:4,C:5,RC:1,A:3,Mo:2}},
+style:{Grimgor:"A wall of heavy infantry. Black Orcs and Big 'Uns hold the line while boar riders hit the flanks.",
+Azhag:"A classic Orc mob of Boyz and Big 'Uns, with boar riders, Trolls and plenty of Shamans.",
+Skarsnik:"Night Goblin hordes and Squigs, with fast wolf and spider riders. No Orcs until he takes Karak Eight Peaks.",
+Wurrzag:"Savage Orcs above all, on foot, with bows and on boars, backed by Shamans and the odd Rogue Idol.",
+Grom:"Goblin mobs behind chariots and Pump Wagons, with Trolls and more war machines than anyone else.",
+Gorbad:"A drilled Orc army of Boyz, Big 'Uns and Arrer Boyz, with strong boar cavalry and Bolt Throwas."},
+race:{O:'Orc',S:'Savage Orc',G:'Goblin',N:'Night Goblin',X:''},side:{N:'G'},
+units:readUnits(`Orc Boyz|0|M|O||1|1 1 1 1 1-3
+Orc Boyz (Spears)|0|M|O||1|1 1 1 1 1-3
+Orc Arrer Boyz|0|R|O||2|2 2 2 2 4-5
+Orc Big 'Uns|0|M|O|2|2|3 3-5 3 3 6-7
+Savage Orcs|0|M|S||1|4-5 6 4-5 4-13 8
+Savage Orc Arrer Boyz|0|R|S||2|4-5 6 4-5 4-13 10
+Savage Orc Big 'Uns|0|M|S|2|3|4-5 7-8 4-5 4-13 11
+Goblins|0|M|G||1|6-7 9-10 6-10 14-15 12-13
+Goblins (Spears)|0|M|G||1|6-7 9-10 6-10 14-15 12-13|new
+Nasty Skulkers|0|M|G|1|2|6-7 9-10 6-10 14-15 12-13
+Goblin Archers|0|R|G||1|6-7 9-10 6-10 14-15 12-13
+Goblin Wolf Riders|0|C|G||1|8 11 11-12 16 14
+Goblin Wolf Rider Archers|0|RC|G|3|1|8 11 13-14 16 14
+Night Goblins|0|M|N||2|9-11 12-14 15-22 17-19 15-17
+Night Goblins (Fanatics)|0|M|N||3|9-11 12-14 15-22 17-19 15-17
+Night Goblin Archers|0|R|N||2|9-11 12-14 15-22 17-19 15-17
+Night Goblin Archers (Fanatics)|0|R|N||3|9-11 12-14 15-22 17-19 15-17
+Forest Goblin Spider Riders|0|C|G||2|12 15 23-24 20 18
+Forest Goblin Spider Rider Archers|0|RC|G||2|12 15 25-26 20 18
+Black Orcs|1|M|O|2|3|13 16-21 27 21 19|new
+Black Orcs (Great Weapons)|1|M|O|2|3|13 16-21 27 21 19
+Orc Boar Boyz|1|C|O|3|2|14 22 28 22 20-21
+Orc Boar Boy Big 'Uns|1|C|O|2|3|14 23-25 28 22 22
+Savage Orc Boar Boyz|1|C|S|3|2|15 26 29 23-26 23-24
+Savage Orc Boar Boy Big 'Uns|1|C|S|2|3|15 27-28 29 27-30 25
+Orc Boar Chariots|1|C|O|2|3|16 29 30 31 26
+Goblin Wolf Chariots|1|RC|G|3|2|17 30 31-34 32 27
+Squig Herd|1|Mo|X|3|1|18 31 35-36 33 28
+Night Goblin Squig Hoppers|1|C|N|3|2|19 32 37-44 34 29
+Trolls|1|Mo|X|3|2|20 33 45 35 30-31
+Goblin Bolt Throwa|1|A|G|3|2|=1 1 3 1 1|new
+Giant|2|Mo|X|3|3|21 34 46 36 32
+Goblin Rock Lobbers|2|A|G|2|2|22 35 47-49 38 33
+Doom Diver Catapults|2|A|G|1|4|23 36-37 50-52 39 34
+Arachnarok Spider|2|Mo|X|1|4|24 38 53-55 40 35
+Arachnarok Spider (Flinger)|2|Mo|X|1|5|24 38 53-55 40 35|new
+Stone Trolls|2|Mo|X|2|3|25 39 56 41 36
+River Trolls|2|Mo|X|2|3|26 40 57 42 37
+Mangler Squigs|2|Mo|X|2|2|=1 1 3 1 1|new
+Colossal Squig|2|Mo|X|1|4|=1 1 2 1 1|new
+Rogue Idol|2|Mo|X|1|5|=1 1 1 2 1
+Snotling Pump Wagons|2|A|X|3|2|=.67 .67 .67 .67 .67
+Snotling Pump Wagons (Flappas)|2|A|X|3|2|=.67 .67 .67 .67 .67
+Snotling Pump Wagons (Spiky Rollers)|2|A|X|3|3|=.67 .67 .67 .67 .67
+Goblin Big Boss|3|H|G||2|27 41 58-60 43 38
+Night Goblin Big Boss|3|H|N||2|=1 1 3 1 1|new
+Night Goblin Shaman|3|H|N||2|28 42 61-63 44-45 39-40
+Orc Shaman|3|H|O||2|29 43 64-66 46-48 41-42
+Giant River Troll Hag|3|H|X||2|=1 1 1 1 1
+Black Orc Big Boss|3|H|O||2|30 44 67-69 49 43`,n=>n.startsWith('Black Orcs')?'bo':n.startsWith('Arachnarok')?'ar':n),
+// Extra weight on top of the draft, from each lord's bonuses and starting army in the game files.
+// Grom and Gorbad have no draft column, so theirs is added to the Default one.
+extra:{Grimgor:{'Black Orc Big Boss':1},Azhag:{'Giant River Troll Hag':.5},
+Skarsnik:{'Squig Herd':2,'Colossal Squig':1,'Orc Shaman':-2,'Black Orc Big Boss':-2},
+Grom:{'Goblins':1,'Goblins (Spears)':1,'Nasty Skulkers':.5,'Goblin Archers':.75,'Orc Arrer Boyz':.5,'Goblin Wolf Chariots':2,'Orc Boar Chariots':1.5,'Snotling Pump Wagons':1.33,'Snotling Pump Wagons (Flappas)':1.33,'Snotling Pump Wagons (Spiky Rollers)':1.33,'Stone Trolls':.75,'River Trolls':.75,'Goblin Rock Lobbers':.75,'Goblin Big Boss':1},
+Gorbad:{'Orc Boyz':1.5,'Orc Boyz (Spears)':1.5,'Orc Arrer Boyz':1.5,"Orc Big 'Uns":2,'Orc Boar Boyz':1.5,"Orc Boar Boy Big 'Uns":1.5,'Squig Herd':.75,'Goblin Bolt Throwa':1}},
+maxup:{Grimgor:{bo:5},Azhag:{"Orc Big 'Uns":4},Wurrzag:{'Rogue Idol':2,"Savage Orc Big 'Uns":4},Gorbad:{"Orc Big 'Uns":4}},
+sec:(u,l)=>l==='Azhag'&&u.n==='Orc Boar Boyz'?0:l==='Grom'&&u.n.startsWith('Snotling')?1:undefined,
+allow:(u,s)=>(camped(s)||u.r!=='S')&&!(locked(s)&&'OS'.includes(u.r)),
+plain:(u,s)=>camped(s)||u.r!=='S',
+opened:(u,s)=>u.r==='S'&&!s.builtCamp||'OS'.includes(u.r)&&!s.builtPeaks,
+mark:s=>{s.builtCamp=camped(s);s.builtPeaks=!locked(s)},
+rule:s=>locked(s)?null:s.lord==='Wurrzag'?SAVAGE:['Skarsnik','Grom'].includes(s.lord)?null:ORC,ruleName:'Orc and Goblin balance',
+switches:{hasCamp:s=>s.start!=='Wurrzag'&&!locked(s),peaks:s=>s.start==='Skarsnik'},
+// Each Legendary Lord's army on turn one of Immortal Empires, Core first so that the first five slots stay Core.
+start:{Grimgor:["Orc Boyz","Orc Boyz (Spears)","Orc Boyz (Spears)","Goblin Archers","Goblin Archers","Black Orcs (Great Weapons)","Orc Boar Boy Big 'Uns","Doom Diver Catapults"],
+Azhag:["Orc Boyz","Orc Boyz","Orc Big 'Uns","Orc Big 'Uns","Orc Big 'Uns","Forest Goblin Spider Rider Archers","Trolls","Goblin Rock Lobbers"],
+Skarsnik:["Goblins (Spears)","Night Goblins","Night Goblins","Night Goblins (Fanatics)","Night Goblins (Fanatics)","Goblin Archers","Night Goblin Squig Hoppers","Arachnarok Spider"],
+Wurrzag:["Savage Orcs","Savage Orcs","Savage Orcs","Savage Orc Big 'Uns","Savage Orc Big 'Uns","Savage Orc Arrer Boyz","Savage Orc Arrer Boyz","Savage Orc Boar Boyz","Savage Orc Boar Boyz","Giant"],
+Grom:["Goblins (Spears)","Goblins (Spears)","Goblins","Orc Arrer Boyz","Orc Arrer Boyz","Stone Trolls","River Trolls","Snotling Pump Wagons (Spiky Rollers)","Goblin Rock Lobbers"],
+Gorbad:["Orc Boyz (Spears)","Orc Boyz","Orc Boyz","Orc Big 'Uns","Orc Arrer Boyz","Orc Arrer Boyz","Orc Boar Boyz","Squig Herd","Goblin Bolt Throwa"]},
+notes:[["Shared maximums", "Black Orc variants share one maximum, and so do the two Arachnaroks."], ["Orc and Goblin balance", "Orcs, Savage Orcs included, must outnumber Goblins, except for Skarsnik and Grom. Wurrzag needs more Savage Orcs than either. Monsters, squig herds and Pump Wagons count for neither side."], ["Pump Wagons", "They count as artillery."], ["Savage Orcs", "They need a Savage Orc camp, except in Wurrzag's campaign. In Skarsnik's, they also wait for Karak Eight Peaks."], ["Wurrzag's tier updates", "More of his army can change, to keep Savage Orcs in the majority."]]}})();
+</script>
+<script id="empire">
+FACTIONS.empire=(()=>{
+// Units that are Core for the lord they are famous for.
+const CORE={Karl:['Greatswords'],Volkmar:['Flagellants'],Wulfhart:['Huntsmen'],Boris:['Warriors of Ulric','Wolf-kin']};
+return{name:'The Empire',color:'light-dark(#27477f,#182d54)',
+cols:['Default'],
+lords:[['Karl','Karl Franz'],['Gelt','Balthasar Gelt'],['Volkmar','Volkmar the Grim'],['Wulfhart','Markus Wulfhart'],['Elspeth','Elspeth von Draken'],['Boris','Boris Todbringer'],['Default','No favoured units']],
+generic:[['General of the Empire','T'],['Huntsman General','T'],['Arch Lector','F'],['Wizard Lord','W'],['Master Engineer','E'],['Seneschal of the White Wolf','U']],
+caps:{Karl:{M:8,R:4,C:4,RC:2,A:3,Mo:1},Gelt:{M:7,R:4,C:3,RC:2,A:4,Mo:1},Volkmar:{M:9,R:4,C:4,RC:1,A:2,Mo:1},Wulfhart:{M:6,R:7,C:2,RC:3,A:2,Mo:2},Elspeth:{M:6,R:6,C:2,RC:3,A:6,Mo:1},Boris:{M:9,R:3,C:4,RC:1,A:2,Mo:2},Default:{M:7,R:4,C:4,RC:2,A:3,Mo:1}},
+style:{Karl:"The Emperor's own army. State troops and Greatswords hold the line while the Reiksguard ride in.",
+Gelt:"A solid line of state troops guarding Wizards, a Luminark or Hurricanum, and rocket batteries.",
+Volkmar:"A crusade on foot. Flagellants and militia swarm forward with Knights, Warrior Priests and Witch Hunters.",
+Wulfhart:"A light expedition of Huntsmen and Archers with War Wagons, and very little heavy cavalry.",
+Elspeth:"Nuln's gun line. Handgunners, Ironsides and more artillery than anyone else, behind a thin line of infantry.",
+Boris:"Middenland's wolves. Warriors of Ulric, Wolf-kin and Teutogen Guard, with Knights of the White Wolf."},
+race:{T:'State troops',K:'Knightly order',E:'Gunnery',F:'Cult of Sigmar',U:'Cult of Ulric',W:'Colleges of Magic'},side:{},
+units:readUnits(`Halberdiers|0|M|T||2|=1
+Spearmen|0|M|T||1|=.75
+Spearmen (Shields)|0|M|T||1|=1
+Swordsmen|0|M|T||1|=1
+Free Company Militia|0|R|T||1|=.75
+Archers|0|R|T||1|=.75
+Crossbowmen|0|R|T||2|=1.25
+Handgunners|0|R|E||2|=1.25
+Empire Knights|0|C|K||2|=1
+Greatswords|1|M|T|3|3|=.75
+Flagellants|1|M|F|3|2|=.5
+Warriors of Ulric|1|M|U|3|2|=.35|new
+Wolf-kin|1|M|U|2|3|=.25|new
+Teutogen Guard|1|M|U|2|4|=.25|new
+Huntsmen|1|R|T|3|3|=.5
+Nuln Ironsides|1|R|E|3|3|=.5|new
+Hochland Long Rifles|1|R|E|2|3|=.4|new
+Reiksguard|1|C|K|2|3|=.5
+Knights of the Blazing Sun|1|C|K|2|3|=.5
+Knights of the Black Rose|1|C|K|2|3|=.35|new
+Knights Panther|1|C|K|2|3|=.35|new
+Knights of the White Wolf|1|C|U|2|3|=.35|new
+Demigryph Knights|1|C|K|1|4|=.4
+Demigryph Knights (Halberds)|1|C|K|1|4|=.4
+Pistoliers|1|RC|E|3|1|=.75
+Outriders|1|RC|E|3|2|=.75
+Outriders (Grenade Launchers)|1|RC|E|2|3|=.5
+Great Cannon|1|A|E|2|3|=1
+Mortar|1|A|E|2|2|=1
+Hunting Hounds|1|Mo|T|2|2|=.25|new
+War Wagon|2|RC|E|3|2|=.4
+War Wagon (Mortar)|2|RC|E|2|3|=.4
+Helblaster Volley Gun|2|A|E|2|4|=.5
+Helstorm Rocket Battery|2|A|E|2|4|=.6
+Luminark of Hysh|2|A|W|1|5|=.3
+Celestial Hurricanum|2|A|W|1|5|=.3|new
+Steam Tank|2|A|E|1|5|=.3
+Steam Tank (Volley Gun)|2|A|E|1|5|=.2|new
+Marienburg Land Ship|2|A|E|1|4|=.25|new
+Empire Captain|3|H|T||2|=1
+Witch Hunter|3|H|F||2|=.6
+Warrior Priest|3|H|F||2|=.8
+Wizard|3|H|W||2|=1
+Engineer|3|H|E||2|=.5|new
+Priest of Ulric|3|H|U||2|=.25|new`,n=>n.startsWith('Steam Tank')?'st':n),
+// Extra weight for each lord, from their bonuses and starting army in the game files.
+extra:{Karl:{'Greatswords':1,'Reiksguard':2,'Halberdiers':.5,'Swordsmen':.5,'Handgunners':.5,'Empire Knights':.5,'Knights of the Blazing Sun':.25,'Knights of the Black Rose':.25,'Mortar':.25,'Empire Captain':1},
+Gelt:{'Luminark of Hysh':.9,'Celestial Hurricanum':.9,'Wizard':3,'Helstorm Rocket Battery':.75,'Empire Knights':.5,'Crossbowmen':.5,'Swordsmen':.5,'Greatswords':.4},
+Volkmar:{'Flagellants':2.5,'Empire Knights':1,'Free Company Militia':1.5,'Warrior Priest':2,'Witch Hunter':1.5},
+Wulfhart:{'Huntsmen':3.5,'Archers':2.5,'War Wagon':.8,'War Wagon (Mortar)':.4,'Spearmen':.25},
+Elspeth:{'Handgunners':1.5,'Nuln Ironsides':2.5,'Hochland Long Rifles':1,'Great Cannon':1,'Mortar':.5,'Helblaster Volley Gun':1,'Helstorm Rocket Battery':1,'Marienburg Land Ship':.4,'Steam Tank':.4,'Steam Tank (Volley Gun)':.4,'Outriders':.5,'Outriders (Grenade Launchers)':.25,'Pistoliers':.25,'War Wagon':.4,'War Wagon (Mortar)':.4,'Engineer':2,'Free Company Militia':.25},
+Boris:{'Warriors of Ulric':2.5,'Wolf-kin':1.5,'Teutogen Guard':1.5,'Knights of the White Wolf':2,'Hunting Hounds':1,'Priest of Ulric':2,'Spearmen (Shields)':.5,'Great Cannon':.5}},
+maxup:{Karl:{'Greatswords':4,'Reiksguard':3},Gelt:{'Luminark of Hysh':2,'Celestial Hurricanum':2},Volkmar:{'Flagellants':6},Wulfhart:{'Huntsmen':6},
+Elspeth:{'Nuln Ironsides':4,'Great Cannon':3,'Mortar':3,'Helblaster Volley Gun':3,'Helstorm Rocket Battery':3,'Marienburg Land Ship':2,st:2},
+Boris:{'Warriors of Ulric':5,'Wolf-kin':3,'Teutogen Guard':3,'Knights of the White Wolf':3}},
+sec:(u,l)=>CORE[l]?.includes(u.n)?0:l==='Wulfhart'&&u.n==='War Wagon'?1:undefined,
+allow:()=>true,plain:()=>true,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
+// Each Legendary Lord's army on turn one of Immortal Empires, Core first so that the first five slots stay Core.
+start:{Karl:["Halberdiers","Swordsmen","Swordsmen","Handgunners","Handgunners","Greatswords","Reiksguard","Mortar"],
+Gelt:["Swordsmen","Swordsmen","Crossbowmen","Crossbowmen","Empire Knights","Greatswords","Helstorm Rocket Battery"],
+Volkmar:["Halberdiers","Swordsmen","Flagellants","Flagellants","Crossbowmen","Handgunners","Empire Knights","Greatswords","Mortar"],
+Wulfhart:["Spearmen","Spearmen","Spearmen","Halberdiers","Swordsmen","Swordsmen","Huntsmen","Huntsmen","Archers","Archers","War Wagon"],
+Elspeth:["Spearmen (Shields)","Spearmen (Shields)","Swordsmen","Swordsmen","Swordsmen","Handgunners","Nuln Ironsides","Great Cannon","Helstorm Rocket Battery"],
+Boris:["Spearmen (Shields)","Spearmen (Shields)","Warriors of Ulric","Warriors of Ulric","Wolf-kin","Teutogen Guard","Knights of the White Wolf","Great Cannon"]},
+notes:[["Odds and maximums","These were rebalanced from an older dice table, with each lord's favourites taken from their bonuses and starting army in the game."],["Shared maximum","The two Steam Tanks share one maximum."],["War machines","Steam Tanks, the Land Ship, the Luminark and the Hurricanum count as artillery. War Wagons count as ranged cavalry."],["Karl Franz's starting Greatswords","In the game they are the Carroburg Greatswords, a Regiment of Renown."],["Markus Wulfhart","His better units come through Imperial Supplies, so ban any he hasn't received yet."]]}})();
+</script>
+<script id="norsca">
+FACTIONS.norsca=(()=>{
+// Units that are Core for the lord they are famous for.
+const CORE={Wulfrik:['Marauder Berserkers'],Throgg:['Norscan Trolls','Norscan Ice Trolls'],Sayl:['Marauder Bearmen','Marauder Bearmen (Great Weapons)','Kurgan Horsemen (Dual Weapons)','Kurgan Horsemen (Great Weapons)']};
+// These Trolls come from Throgg's Monstrous Horde, so only his campaign has them.
+const HORDE=['Bile Trolls','Chaos Trolls','Chaos Trolls (Armoured)','River Trolls','Stone Trolls'];
+const allow=(u,s)=>s.start==='Throgg'||!HORDE.includes(u.n);
+return{name:'Norsca',color:'light-dark(#2f5d6b,#1a3943)',
+cols:['Default'],
+lords:[['Wulfrik','Wulfrik the Wanderer'],['Throgg','Throgg'],['Sayl','Sayl the Faithless'],['Default','No favoured units']],
+generic:[['Marauder Chieftain','B'],['Great Shaman-Sorcerer','B'],['Azrik the Maze Keeper','Y',1],['Burplesmirk Spewpit','Y',1]],
+caps:{Wulfrik:{M:9,R:3,C:4,RC:3,A:0,Mo:5},Throgg:{M:5,R:2,C:2,RC:2,A:0,Mo:10},Sayl:{M:8,R:3,C:5,RC:2,A:0,Mo:4},Default:{M:7,R:4,C:3,RC:3,A:0,Mo:5}},
+style:{Wulfrik:"A raiding warband. Marauders, Berserkers and Champions charge in with chariots, horsemen and Mammoths.",
+Throgg:"The Monstrous Horde. Trolls of every kind with Fimir and Skin Wolves, and only a few Marauders.",
+Sayl:"Steppe tribes and sorcery. Kurgan Horsemen, Bearmen and Shaman-Sorcerers, with a Curs'd Ettin or Chaos Warriors."},
+race:{B:'Marauder',D:'Kurgan',Q:'Troll',I:'Fimir',V:'Skin Wolf',P:'Beast',J:'Monster',Y:'Chaos'},side:{},
+units:readUnits(`Marauders|0|M|B||1|=1
+Marauders (Great Weapons)|0|M|B||1|=1
+Marauder Spearmen|0|M|B||1|=1
+Marauder Hunters (Javelins)|0|R|B||1|=1
+Marauder Hunters|0|R|B||2|=1
+Marauder Horsemen|0|RC|B|3|1|=.6
+Marauder Horsemen (Throwing Axes)|0|RC|B|3|2|=.6
+Marauder Horsemasters|0|RC|B|2|3|=.4
+Marauder Chariots|0|C|B|3|2|=.75
+Norscan Warhounds|0|Mo|P|3|1|=.5
+Norscan Warhounds (Poison)|0|Mo|P|3|1|=.5
+Marauder Berserkers|1|M|B|3|2|=.75
+Marauder Bearmen|1|M|B|3|2|=.6|new
+Marauder Bearmen (Great Weapons)|1|M|B|2|3|=.4|new
+Marauder Champions|1|M|B|2|3|=.5
+Marauder Champions (Great Weapons)|1|M|B|2|3|=.5
+Flayerkin|1|M|Y|2|3|=.25|new
+Chaos Warriors|1|M|Y|2|2|=.2|new
+Kurgan Horsemen (Dual Weapons)|1|C|D|2|3|=.4|new
+Kurgan Horsemen (Great Weapons)|1|C|D|2|3|=.4|new
+Marauder Ice Wolf Chariots|1|RC|P|2|3|=.5
+Norscan Ice Wolves|1|Mo|P|3|2|=.5
+Norscan Trolls|1|Mo|Q|3|2|=.6
+Norscan Ice Trolls|1|Mo|Q|3|2|=.5
+Skin Wolves|1|Mo|V|2|2|=.5
+Skin Wolves (Armoured)|1|Mo|V|2|3|=.4
+Feral Manticore|1|Mo|J|2|3|=.4
+Chaos Spawn|1|Mo|Y|2|2|=.2|new
+Chaos Trolls|1|Mo|Q|2|2|=.6|new
+Chaos Trolls (Armoured)|1|Mo|Q|2|3|=.5|new
+Bile Trolls|1|Mo|Q|2|2|=.5|new
+River Trolls|1|Mo|Q|2|2|=.5|new
+Stone Trolls|1|Mo|Q|2|2|=.5|new
+Fimir Warriors|2|Mo|I|2|3|=.5
+Fimir Warriors (Great Weapons)|2|Mo|I|2|4|=.5
+Norscan Giant|2|Mo|J|2|3|=.4
+Curs'd Ettin|2|Mo|J|2|3|=.25|new
+Curs'd Ettin (Runecaller)|2|Mo|J|2|3|=.25|new
+Dread Maw|2|Mo|J|1|3|=.3|new
+Chimera|2|Mo|J|1|4|=.3|new
+Feral Mammoth|2|Mo|J|2|4|=.5
+War Mammoth|2|Mo|J|1|4|=.4
+War Mammoth (Warshrine)|2|Mo|J|1|4|=.3
+Chaos Frost Dragon|2|Mo|J|1|4|=.3
+Shaman-Sorcerer|3|H|B||2|=1
+Skin Wolf Werekin|3|H|V||2|=.75
+Fimir Balefiend|3|H|I||2|=.75
+Fimir Noble|3|H|I||2|=.5|new`,n=>n.startsWith("Curs'd Ettin")?'et':n),
+// Extra weight for each lord, from their bonuses and starting army in the game files.
+extra:{Wulfrik:{'Marauders':.5,'Marauders (Great Weapons)':1,'Marauder Berserkers':1,'Marauder Champions':.5,'Marauder Champions (Great Weapons)':.5,'Marauder Chariots':1,'Marauder Horsemen':.3,'Marauder Horsemen (Throwing Axes)':.75,'Marauder Horsemasters':.3,'Feral Mammoth':.9,'War Mammoth':.6,'Skin Wolves':.25,'Skin Wolf Werekin':.75},
+Throgg:{'Norscan Trolls':3,'Norscan Ice Trolls':3,'Fimir Warriors':.5,'Fimir Warriors (Great Weapons)':.5,'Skin Wolves':.75,'Skin Wolves (Armoured)':.5,'Norscan Ice Wolves':.25,'Norscan Giant':.2,'Fimir Balefiend':1.5},
+Sayl:{'Kurgan Horsemen (Dual Weapons)':1.25,'Kurgan Horsemen (Great Weapons)':1.25,'Marauder Bearmen':1.25,'Marauder Bearmen (Great Weapons)':1,"Curs'd Ettin":.4,"Curs'd Ettin (Runecaller)":.6,'Chaos Warriors':.5,'Chaos Spawn':.5,'Shaman-Sorcerer':3,'Fimir Noble':.75}},
+maxup:{Wulfrik:{'Marauder Berserkers':4,'Marauder Champions':3,'Marauder Champions (Great Weapons)':3,'Marauder Chariots':4,'Feral Mammoth':3,'War Mammoth':2},
+Throgg:{'Norscan Trolls':5,'Norscan Ice Trolls':5,'Fimir Warriors':3,'Fimir Warriors (Great Weapons)':3},
+Sayl:{'Marauder Bearmen':4,'Marauder Bearmen (Great Weapons)':3,'Kurgan Horsemen (Dual Weapons)':3,'Kurgan Horsemen (Great Weapons)':3,'Chaos Warriors':3,'Chaos Spawn':3}},
+sec:(u,l)=>CORE[l]?.includes(u.n)?0:undefined,
+allow,plain:allow,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
+// Each Legendary Lord's army on turn one of Immortal Empires, Core first so that the first five slots stay Core.
+start:{Wulfrik:["Marauders (Great Weapons)","Marauders (Great Weapons)","Marauder Horsemen (Throwing Axes)","Marauder Horsemen (Throwing Axes)","Marauder Berserkers","Marauder Berserkers","Marauder Champions","Feral Mammoth"],
+Throgg:["Marauders","Marauders (Great Weapons)","Norscan Trolls","Norscan Trolls","Norscan Ice Trolls","Norscan Ice Trolls","Norscan Ice Wolves"],
+Sayl:["Marauders","Marauders","Marauder Bearmen","Marauder Bearmen","Marauder Bearmen (Great Weapons)","Kurgan Horsemen (Dual Weapons)","Kurgan Horsemen (Dual Weapons)","Curs'd Ettin (Runecaller)"]},
+notes:[["Odds and maximums","These were rebalanced from an older dice table, with each lord's favourites taken from their bonuses and starting army in the game."],["Shared maximum","The two Curs'd Ettins share one maximum."],["Throgg's Trolls","Bile, Chaos, River and Stone Trolls come from his Monstrous Horde, so only his campaign can roll them. They need places on the map rather than a building, so ban any you can't get yet."],["Chaos Warriors and Chaos Spawn","They come from a Chaos altar in small numbers. Take the version for the god you follow."],["Not included","Beasts from the Monstrous Arcanum and Regiments of Renown."]]}})();
+</script>
+<script>{
+setFaction(Object.keys(FACTIONS)[0]);
+const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),KEY='gsRoller1';
+const NOTES=[["Core, Special and Rare", "The first five units come from Core. Special stops at 10 units and Rare at 5."], ["Caps", "Melee infantry units have double odds, and their minimum applies only to a full army of 20."], ["Starting units", "They ignore the tier setting and stay until you reroll or ban them."], ["New tiers", "Up to about a third of the army changes, only to newly unlocked units. Units marked Keep stay."], ["Heroes", "None at tier 1, one at tier 2 and up to two from tier 3. Ban any you can't recruit yet."], ["Later armies", "Generic and unlockable lords use the starting Legendary Lord's odds and caps. Each Legendary Lord leads one army at a time."], ["Tags in the odds table", "Favoured units come up more often for this lord than for one with no favourites. The odds and maximums for units tagged New are newer suggestions."]];
+const DIE='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 90 27v46L50 96 10 73V27z" fill="#e8b923"/><path d="M50 4 90 27 74 66z" fill="#ffd95a"/><path d="M50 4 10 27l16 39z" fill="#f3c83a"/><path d="M50 4 74 66H26z" fill="#ffe894"/><path d="M26 66h48L50 96z" fill="#c9971a"/><path d="M90 27v46L74 66zM10 27v46l16-7z" fill="#b38212"/><path d="M74 66l16 7-40 23zM26 66l-16 7 40 23z" fill="#96690b"/><text x="50" y="58" text-anchor="middle" font-family="Protest Strike,Impact,sans-serif" font-size="25" fill="#3a0d0d">20</text></svg>';
+const G={M:'M6 34 24 12l-4-6 14 4 0 12-7-4L10 38z',R:'M10 4q24 16 0 32M10 4v32M4 20h30m-7-6 7 6-7 6',C:'M4 28q2-14 16-14l4-8 4 6 8 8-3 5-8-2-3 6v7M12 26v10M20 27v9M4 28v6',RC:'M4 32q2-12 14-12l4-6 7 9-3 4-6-1v10M9 30v6M22 3q14 6 12 18M22 3l12 18',A:'M4 34h32M8 34 20 16l12 18M6 22 30 8M30 8a4 4 0 1 0 5-3',Mo:'M6 12q14-10 28 0v14q-14 12-28 0zM10 22l4 7 3-6 3 7 3-7 3 6 4-7M13 14h4M23 14h4',H:'M6 32h28M7 28 4 10l9 8 7-12 7 12 9-8-3 18z'};
+const icon=t=>`<svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${G[t]}"/></svg>`;
+// The game's unit card, or the type icon where there is no card.
+const has=t=>UNITS.some(u=>u.t===t);
+const keyOf=f=>Object.keys(FACTIONS).find(k=>FACTIONS[k]===f);
+const pic=(n,t,k=keyOf(F))=>{const c=CARDS[k];return c&&n in c.at?`<div class="cd ${k}" style="background-position:${100*c.at[n]/(c.n-1)}% 0"></div>`:icon(t)};
+const BANNERS={empire:"empire-banner-6c111d79.webp",greenskins:"greenskins-banner-535eddeb.webp",norsca:"norsca-banner-933c3515.webp"};
+const banner=k=>`<img src="art/${BANNERS[k]}" alt="">`;
+const uid=()=>Date.now().toString(36)+Math.floor(rand()*1e9).toString(36);
+let camps=[],armies=[],store=null,panel='',sel='',used=false,state='Loading your saved armies.',busy=false,sure='';
+const FIRST=Object.keys(FACTIONS)[0],facOf=o=>o.faction||FIRST;
+let homeFaction=FIRST,s={faction:FIRST,campId:uid(),armyId:uid(),campName:'',start:LORDS[0][0],lord:LORDS[0][0],leader:'ll:'+LORDS[0][0],size:20,tier:5,built:5,useCaps:true,useMax:true,useRace:true,hasCamp:true,builtCamp:true,peaks:false,builtPeaks:true,useStart:true,given:[],caps:capsOf(LORDS[0][0]),ban:[],army:[],keep:[],view:'type',mode:'home'},past=[],fresh=[],note='';
+const full=(k,f=F)=>k==='Default'?'Your lord':f.lords.find(l=>l[0]===k)[1];
+$('size').innerHTML=Array.from({length:15},(_,i)=>`<option>${20-i}</option>`).join('');
+$('caps').innerHTML=Object.keys(CAPS).map(t=>`<label>${TYPES[t]}, ${t==='M'?'minimum':'maximum'}<input type="number" id="cap-${t}" min="0" max="19"></label>`).join('');
+const push=()=>{past.push(JSON.stringify(s));if(past.length>40)past.shift()};
+const nameOf=l=>l.startsWith('g:')?GENERIC[+l.slice(2)][0]:full(l.slice(3));
+const leadName=()=>nameOf(s.leader);
+const setLead=v=>{s.leader=v==='g:r'?'g:'+Math.floor(rand()*COMMON):v;s.lord=s.leader.startsWith('ll:')?s.leader.slice(3):s.start};
+const camp=()=>camps.find(c=>c.id===s.campId),mine=()=>armies.filter(a=>a.camp===s.campId).sort((a,b)=>a.made-b.made),saved=()=>armies.find(a=>a.id===s.armyId);
+const FIELDS=['leader','size','tier','built','useCaps','useMax','useRace','hasCamp','builtCamp','peaks','builtPeaks','useStart','given','caps','ban','army','keep'];
+// Armies saved before these settings existed lack the fields.
+const OLD={peaks:false,builtPeaks:true,useStart:false,given:[]};
+const pack=o=>JSON.stringify(FIELDS.map(f=>f==='caps'?Object.keys(CAPS).map(k=>o.caps[k]):o[f]??OLD[f]));
+const dirty=()=>{const a=saved();return!a||pack(a)!==pack(s)};
+// Several armies can share a generic lord, so repeats get a number.
+const label=a=>{const same=mine().filter(x=>x.leader===a.leader),i=same.findIndex(x=>x.id===a.id);return nameOf(a.leader)+(i>0?' '+(i+1):'')};
+const open=a=>{for(const f of FIELDS)s[f]=JSON.parse(JSON.stringify(a[f]??OLD[f]??s[f]));s.armyId=a.id;setLead(s.leader)};
+// Only a campaign's first army, led by its starting Legendary Lord, gets the starting units.
+const isFirst=()=>{const m=mine();return(!m.length||m[0].id===s.armyId)&&s.leader==='ll:'+s.start&&!!START[s.start]};
+function roll(){note='';fresh=[];const f=rollFirst(s,s.useStart&&isFirst());s.army=f.army;s.keep=f.keep;s.given=f.given;s.built=s.tier;F.mark(s);s.keep=s.army.map((_,i)=>!!s.keep[i])}
+function fresh1(lead,st=true){s.armyId=uid();s.keep=[];s.army=[];s.given=[];s.useStart=st;setLead(lead);s.caps=capsOf(s.lord);roll()}
+function fleet(){
+  const c=camp(),m=mine(),first=!m.some(a=>a.id!==s.armyId),taken=m.filter(a=>a.id!==s.armyId).map(a=>a.leader);
+  if(document.activeElement!==$('campName'))$('campName').value=c?c.name:s.campName;$('campName').placeholder=full(s.start)+' campaign';
+  const o=l=>`<option value="ll:${l[0]}" ${taken.includes('ll:'+l[0])?'disabled':''}>${l[1]}${taken.includes('ll:'+l[0])?', leads another army':''}</option>`;
+  $('leader').innerHTML=`<optgroup label="Starting Legendary Lord">${o([s.start,full(s.start)])}</optgroup>`+(first?'':`<optgroup label="Generic lords"><option value="g:r">Roll a generic lord</option>${GENERIC.map((g,i)=>g[2]?'':`<option value="g:${i}">${g[0]}</option>`).join('')}</optgroup><optgroup label="Other Legendary Lords">${LORDS.filter(l=>l[0]!==s.start&&l[0]!=='Default').map(o).join('')}</optgroup>${!GENERIC.some(g=>g[2])?'':`<optgroup label="Unlockable lords">${GENERIC.map((g,i)=>g[2]?`<option value="g:${i}" ${taken.includes('g:'+i)?'disabled':''}>${esc(g[0])}${taken.includes('g:'+i)?', leads another army':''}</option>`:'').join('')}</optgroup>`}`);
+  $('leader').value=s.leader;$('leadRow').hidden=first&&s.leader==='ll:'+s.start;
+  const un=!saved();
+  $('fleet').innerHTML=!m.length?'':m.map(a=>`<button data-id="${esc(a.id)}" aria-current="${a.id===s.armyId}">${esc(label(a))}${a.id===s.armyId&&dirty()?', changed':''}</button>`).join('')+(un?`<button aria-current="true" disabled>${esc(leadName())}, not saved</button>`:'<button id="add">Add army</button>');
+  $('state').textContent=state;$('drop').hidden=!c;$('drop').textContent=sure==='camp'?`Delete ${c?.name} and its ${m.length===1?'army':m.length+' armies'}?`:'Delete campaign';$('roll').className=un?'main':'';
+  $('save').disabled=busy||!store||!dirty();$('save').textContent=busy?'Saving':un?'Save army':dirty()?'Save changes':'Saved';
+  $('del').hidden=un;$('del').textContent=sure==='army'?'Delete this army?':'Delete army';
+  // The first screen lists the campaigns to go back to, with any unsaved army first.
+  const many=Object.keys(FACTIONS).length>1,N=FACTIONS[homeFaction],go=(at,k,b,t,f)=>`<button class="lord" ${at}><i>${pic(k,'H',f)}</i><span><b>${esc(b)}</b>${esc(t)}</span></button>`,draft=!c&&s.army.length;
+  $('going').innerHTML=!draft&&!camps.length?'':'<h2>Carry on</h2>'+(draft?go('data-camp=""',full(s.start),leadName()+"'s army",'New campaign, not saved',s.faction):'')+camps.slice().sort((a,b)=>b.made-a.made).map(x=>{const k=armies.filter(a=>a.camp===x.id).length;return go(`data-camp="${esc(x.id)}"`,full(x.start,FACTIONS[facOf(x)]),x.name,`${many?FACTIONS[facOf(x)].name+', ':''}${k} ${k===1?'army':'armies'}${x.id===s.campId&&dirty()?', with changes not saved':''}`,facOf(x))}).join('');
+  $('factions').hidden=!many;$('factions').innerHTML=Object.keys(FACTIONS).map(k=>`<button data-faction="${k}" aria-pressed="${k===homeFaction}">${banner(k)}${FACTIONS[k].name}</button>`).join('');$('facName').hidden=many;$('facName').innerHTML=banner(homeFaction)+N.name;
+  $('lords').innerHTML=N.lords.filter(l=>N.style[l[0]]).map(l=>go(`data-start="${l[0]}"`,l[1],l[1],N.style[l[0]],homeFaction)).join('')}
+function show(){
+  fleet();const home=s.mode==='home';document.body.className=home?'':'inarmy';document.documentElement.style.setProperty('--head',home?'':F.color);$('logo').innerHTML=home?DIE:banner(s.faction);
+  for(const i of['home','lead'])$(i).hidden=!home;for(const i of['page','head','goHome'])$(i).hidden=home;
+  if(home){try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}return}
+  for(const i of['rules','more']){$(i).hidden=panel!==i;$(i+'Btn').setAttribute('aria-expanded',panel===i)}
+  $('capBox').hidden=!s.useCaps;for(const[i,row]of[['hasCamp','campRow'],['peaks','peaksRow']]){$(i).checked=s[i];$(row).hidden=!F.switches[i]?.(s)}$('raceRow').hidden=!F.ruleName;$('raceName').textContent=F.ruleName||'';$('tip').hidden=used;$('face').innerHTML=pic(leadName(),'H');
+  for(const i of['size','tier'])$(i).value=s[i];for(const i of['useCaps','useMax','useRace'])$(i).checked=s[i];$('useStart').checked=s.useStart;$('startRow').hidden=!isFirst();$('style').hidden=!STYLE[s.lord];$('style').textContent=(s.leader[0]==='g'?`Rolls with ${full(s.start)}'s odds. `:'')+(STYLE[s.lord]||'');const own=capsOf(s.lord);$('capsReset').hidden=Object.keys(CAPS).every(t=>own[t]===s.caps[t]);$('capsReset').textContent=s.lord==='Default'?'Reset caps':`Use ${full(s.lord)}'s caps`;for(const t in CAPS)if(document.activeElement!==$('cap-'+t))$('cap-'+t).value=s.caps[t];
+  for(const t in CAPS)$('cap-'+t).parentElement.hidden=!has(t);$('who').textContent=leadName()+"'s army";$('undo').hidden=!past.length;
+  const c=count(s.army,s.lord),w=odds(s),d=weights('Default',u=>F.plain(u,s)),whole=s.size===20;
+  const byType=s.view==='type';$('view').textContent=byType?'Show in recruit order':'Group by type';$('groups').hidden=!byType;$('army').hidden=byType;$('note').textContent=note;
+  $('tally').innerHTML=byType?`<li>Core <b>${c.sec[0]}</b></li><li>Special <b>${c.sec[1]}</b> of 10</li><li>Rare <b>${c.sec[2]}</b> of 5</li>`:Object.keys(CAPS).filter(has).map(t=>{const m=t==='M',bad=s.useCaps&&(m?whole&&c.M<s.caps.M:c[t]>s.caps[t]);return`<li class="${bad?'over':''}">${TYPES[t]} <b>${c[t]}</b>${!s.useCaps?'':m?(whole?` (min ${s.caps.M})`:''):` of ${s.caps[t]}`}</li>`}).join('')+`<li>Heroes <b>${c.H}</b> of ${heroMax(s.tier)}</li><li>Special <b>${c.sec[1]}</b></li><li>Rare <b>${c.sec[2]}</b></li>`;
+  const gap=s.army.filter(x=>!x).length,out=[];
+  if(gap)out.push(gap+' slots could not be filled. Raise the tier or a cap, or lift a ban.');
+  if(!gap&&s.useRace&&deficits(c,s)[1])out.push(F.rule(s).msg);
+  const nw=unlocked(s),lost=gone(s).length;
+  $('up').innerHTML=nw.length||lost?`<p>${nw.length?`<b>${nw.length} unit${nw.length>1?'s are':' is'} newly unlocked</b> for this lord. Updating swaps some in and leaves the rest of the army, and anything you marked Keep, as it is.`:`<b>${lost} unit${lost>1?'s':''}</b> can no longer be recruited with these settings. Updating replaces only those.`}</p><button id="update">Update army</button>`:'';
+  $('msg').textContent=out.join(' ');
+  $('army').innerHTML=`<article class="u ld"><div class="art L"><span>Lord</span>${pic(leadName(),'H')}</div><h3>${esc(leadName())}</h3><p>${s.leader[0]!=='g'?'Legendary Lord':GENERIC[+s.leader.slice(2)][2]?'Unlocked lord':'Generic lord'}</p></article>`+s.army.map((n,i)=>{if(!n)return`<article class="u"><div class="art X"><span>Empty</span></div><h3>Nothing fits</h3><p>Slot ${i+2}</p></article>`;const u=byName[n];return`<article class="u ${s.keep[i]?'kept':''} ${sel===i?'sel':''}" data-k="${i}"><div class="art ${u.r}"><span>${SECS[secOf(u,s.lord)].replace('Heroes','Hero')}</span>${pic(n,u.t)}</div><button class="nm" aria-expanded="${sel===i}"><h3>${esc(n)}</h3></button><p>${s.given[i]?'Starting unit':u.t==='H'?'Character':TYPES[u.t]}${s.keep[i]?', kept':''}</p><div class="act"><button data-a="keep" data-i="${i}" aria-pressed="${!!s.keep[i]}" aria-label="Keep ${esc(n)}">Keep</button><button data-a="re" data-i="${i}" aria-label="Reroll ${esc(n)}">Reroll</button><button data-a="ban" data-i="${i}" aria-label="Ban ${esc(n)}, cannot recruit">Ban</button></div></article>`}).join('');
+  const row=(cls,t,n,name,sub,act)=>`<div class="r ${cls} ${act?sel===name?'sel':'':'ld'}" ${act?`data-k="${esc(name)}"`:''}><div class="ic ${t[1]}">${pic(name,t[0])}</div><div class="n">${n}</div>${act?`<button class="nm" aria-expanded="${sel===name}"><b>${esc(name)}</b><small>${sub}</small></button>`:`<div><b>${esc(name)}</b><small>${sub}</small></div>`}${act}</div>`;
+  $('groups').innerHTML=['H','M','R','C','RC','Mo','A'].map(t=>{
+    const m={};s.army.forEach((n,i)=>{if(n&&byName[n].t===t)(m[n]=m[n]||[]).push(i)});
+    const names=Object.keys(m).sort((a,b)=>secOf(byName[a],s.lord)-secOf(byName[b],s.lord)||UNITS.indexOf(byName[a])-UNITS.indexOf(byName[b]));
+    if(t!=='H'&&!names.length)return'';
+    const bad=t!=='H'&&s.useCaps&&(t==='M'?whole&&c.M<s.caps.M:c[t]>s.caps[t]);
+    const tot=t==='H'?`${c.H+1} of ${heroMax(s.tier)+1}`:!s.useCaps?c[t]:t==='M'?c.M+(whole?`, minimum ${s.caps.M}`:''):`${c[t]} of ${s.caps[t]}`;
+    return`<section class="g"><h3>${t==='H'?'Lord and heroes':TYPES[t]}<span class="${bad?'over':''}">${tot}</span></h3>${t==='H'?row('',['H','L'],1,leadName(),s.leader[0]!=='g'?'Legendary Lord':GENERIC[+s.leader.slice(2)][2]?'Unlocked lord':'Generic lord',''):''}${names.map(n=>{const u=byName[n],k=m[n],kept=k.every(i=>s.keep[i]),q=esc(n);
+      return row((kept?'kept ':'')+(fresh.includes(n)?'fresh':''),[t,u.r],k.length,n,[SECS[secOf(u,s.lord)].replace('Heroes','Hero'),F.race[u.r],(g=>g?g===k.length?'starting':g+' starting':'')(k.filter(i=>s.given[i]).length),kept?'kept':''].filter(Boolean).join(', '),`<div class="act"><button data-a="keep" data-n="${q}" aria-pressed="${kept}" aria-label="Keep ${q}">Keep</button><button data-a="re" data-n="${q}" aria-label="Reroll one ${q}">${k.length>1?'Reroll 1':'Reroll'}</button><button data-a="ban" data-n="${q}" aria-label="Ban ${q}, cannot recruit">Ban</button></div>`)}).join('')}</section>`}).join('');
+  $('bans').innerHTML=s.ban.length?'<span>Banned:</span>'+s.ban.map(n=>`<button data-un="${esc(n)}">${esc(n)}, allow again</button>`).join(''):'';
+  $('notes').innerHTML=[...NOTES,...F.notes].map(([a,b])=>`<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join('');$('oddsh').textContent=s.lord==='Default'?'Odds with no favoured units':'Odds for '+full(s.lord);
+  const live=UNITS.filter(u=>w[u.n]>0),T=live.reduce((a,u)=>a+w[u.n],0),top=Math.max(...live.map(u=>w[u.n])),D=Object.values(d).reduce((a,b)=>a+b,0),fav=u=>favoured(w[u.n]/T,d[u.n]/D);
+  $('odds').innerHTML=SECS.map((S,k)=>`<tr><th colspan="5">${S}</th></tr>`+live.filter(u=>secOf(u,s.lord)===k).map(u=>`<tr><td>${esc(u.n)}${u.f==='new'?'<span class="tag">New</span>':''}${fav(u)?'<span class="tag fav">Favoured</span>':''}</td><td title="${TYPES[u.t]}">${u.t}</td><td>${maxOf(u,s.lord)<99?maxOf(u,s.lord):'Any'}</td><td>${u.k||'Any'}</td><td><div class="pc">${(100*w[u.n]/T).toFixed(1)}%<i style="width:${70*w[u.n]/top}px"></i></div></td></tr>`).join('')).join('');
+  try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}}
+$('roll').onclick=()=>{push();sel='';roll();show()};
+$('undo').onclick=()=>{if(past.length){const v=s.view;s=JSON.parse(past.pop());s.view=v;s.mode='army';setFaction(facOf(s));sel='';sure='';note='';fresh=[];show()}};
+$('leader').onchange=e=>{push();const was=s.lord;setLead(e.target.value);if(s.lord!==was||s.given.length&&!isFirst()){s.keep=[];s.given=[];s.caps=capsOf(s.lord);roll()}show()};
+const go=m=>{s.mode=m;panel='';sel='';sure='';show();scrollTo(0,0);if(m==='army')$('who').focus({preventScroll:true});else document.querySelector('#home button').focus({preventScroll:true})};
+$('goHome').onclick=()=>go('home');
+$('home').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.start,v=b.dataset.camp;
+  if(b.dataset.faction){homeFaction=b.dataset.faction;show();document.querySelector(`[data-faction="${homeFaction}"]`).focus();return}
+  if(k){if(s.army.length)push();setFaction(homeFaction);s.faction=homeFaction;s.campId=uid();s.campName='';s.ban=[];s.peaks=false;s.start=k;fresh1('ll:'+k)}
+  else if(v&&v!==s.campId){const c=camps.find(x=>x.id===v);if(!c)return show();if(s.army.length)push();setFaction(facOf(c));s.faction=facOf(c);s.campId=v;s.start=c.start;const a=mine()[0];note='';fresh=[];a?open(a):fresh1('ll:'+c.start)}
+  go('army')};
+for(const i of['rules','more'])$(i+'Btn').onclick=()=>{panel=panel===i?'':i;sure='';show()};
+const pick=(e,k)=>{used=true;sel=sel===k?'':k;show();[...document.querySelectorAll('.sel .nm,[data-k] .nm')].find(b=>b.closest('[data-k]').dataset.k===String(k))?.focus({preventScroll:true})};
+$('campName').onchange=async e=>{const c=camp(),v=e.target.value.trim();if(!c){s.campName=v;return show()}if(v&&v!==c.name)await write(()=>store.set('camps',{...c,name:v}));show()};
+$('fleet').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  sel='';if(b.id==='add'){push();sure='';fresh1('g:r',false)}
+  else{const a=armies.find(a=>a.id===b.dataset.id);if(!a||a.id===s.armyId)return;push();sure='';note='';fresh=[];open(a)}
+  show()};
+$('drop').onclick=async()=>{if(sure!=='camp'){sure='camp';show();return}
+  sure='';const id=s.campId,list=mine();await write(async()=>{for(const a of list)await store.del('armies',a.id);await store.del('camps',id)});
+  if(camp())return show();s.campId=uid();s.armyId=uid();s.campName='';s.army=[];s.keep=[];s.given=[];go('home')};
+async function write(f){if(!store||busy)return;busy=true;state=where;fleet();try{await f()}catch(x){state='That could not be saved. Check your connection and try again.'}busy=false}
+$('save').onclick=async()=>{sure='';const c=camp(),old=saved(),a={id:s.armyId,camp:s.campId,made:old?old.made:Date.now()};for(const f of FIELDS)a[f]=JSON.parse(JSON.stringify(s[f]));
+  const nc={id:s.campId,name:($('campName').value.trim()||full(s.start)+' campaign').slice(0,60),faction:s.faction,start:s.start,made:Date.now()};
+  await write(async()=>{if(!c)await store.set('camps',nc);await store.set('armies',a)});show()};
+$('del').onclick=async()=>{if(sure!=='army'){sure='army';fleet();return}sure='';const id=s.armyId;await write(()=>store.del('armies',id));if(!saved())note='Army deleted. It stays on screen until you open another, so you can save it again.';show()};
+$('tier').onchange=e=>{push();s.tier=+e.target.value;note='';fresh=[];show()};
+$('size').onchange=e=>{push();s.size=+e.target.value;note='';fresh=[];s.army=resizeArmy(s);s.keep=s.army.map((_,i)=>!!s.keep[i]);s.given=s.given.slice(0,s.army.length);show()};
+$('up').onclick=e=>{if(e.target.id!=='update')return;push();const u=updateArmy(s);s.army=u.army;for(const x of u.swaps)s.keep[x[2]]=false;s.built=s.tier;F.mark(s);fresh=u.swaps.map(x=>x[1]);
+  note=u.swaps.length?`Updated for tier ${s.tier}, ${u.swaps.length} of ${s.army.length} units changed: ${u.swaps.map(x=>`${x[0]} became ${x[1]}`).join(', ')}.`:'No new unit fits this army within its caps, so nothing changed.';show()};
+for(const i of['hasCamp','peaks'])$(i).onchange=e=>{push();s[i]=e.target.checked;note='';fresh=[];show()};
+for(const i of['useCaps','useMax','useRace','useStart'])$(i).onchange=e=>{push();s[i]=e.target.checked;roll();show()};
+$('capsReset').onclick=()=>{push();s.caps=capsOf(s.lord);note='Caps reset. Roll again to use them.';show()};
+for(const t in CAPS)$('cap-'+t).onchange=e=>{push();s.caps[t]=Math.max(0,Math.min(19,Math.round(+e.target.value)||0));e.target.value=s.caps[t];show()};
+const act=(a,idx,n)=>{const w=odds(s);push();used=true;note='';fresh=[];
+  if(a==='keep'){const on=!idx.every(i=>s.keep[i]);for(const i of idx)s.keep[i]=on}
+  else if(a==='re'){const free=idx.filter(i=>!s.keep[i]),i=free.filter(i=>!s.given[i]).pop()??free.pop()??idx[idx.length-1],x=draw(s.army,i,s,w,n);s.keep[i]=false;if(x&&x!==n){s.army[i]=x;s.given[i]=false;fresh=[x];if(sel===n)sel=x;note=`${n} became ${x}.`}else note=`Nothing else fits in place of ${n}.`}
+  else{s.ban.push(n);const at=s.army.flatMap((x,j)=>x===n?[j]:[]);for(const j of at){s.army[j]=null;s.keep[j]=false;s.given[j]=false}for(const j of at)s.army[j]=draw(s.army,j,s,w);note=`${n} banned and replaced by ${at.map(j=>s.army[j]||'an empty slot').join(', ')}.`}
+  show()};
+$('army').onclick=e=>{const b=e.target.closest('.act button'),k=e.target.closest('[data-k]');if(!b){if(k)pick(e,+k.dataset.k);return}const i=+b.dataset.i;sel=i;act(b.dataset.a,[i],s.army[i]);document.querySelector(`#army [data-i="${i}"][data-a="${b.dataset.a}"]`)?.focus()};
+$('groups').onclick=e=>{const b=e.target.closest('.act button'),k=e.target.closest('[data-k]');if(!b){if(k)pick(e,k.dataset.k);return}const n=b.dataset.n,a=b.dataset.a;sel=n;act(a,s.army.flatMap((x,i)=>x===n?[i]:[]),n);[...document.querySelectorAll('#groups button')].find(x=>x.dataset.a===a&&x.dataset.n===(fresh[0]||n))?.focus({preventScroll:true})};
+$('view').onclick=()=>{sel='';s.view=s.view==='type'?'order':'type';show()};
+$('bans').onclick=e=>{const n=e.target.dataset.un;if(n){push();s.ban=s.ban.filter(x=>x!==n);show()}};
+$('copy').onclick=async()=>{const m={};s.army.filter(Boolean).forEach(n=>m[n]=(m[n]||0)+1);const t=leadName()+'\n'+Object.keys(m).sort((a,b)=>UNITS.indexOf(byName[a])-UNITS.indexOf(byName[b])).map(n=>m[n]+' x '+n).join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy was blocked'}setTimeout(()=>$('copy').textContent='Copy list',1600)};
+// Saves from before there were factions are Greenskins.
+const okLord=(k,f)=>!!f&&f.lords.some(l=>l[0]===k),okLead=(v,f)=>typeof v==='string'&&(v.startsWith('ll:')?okLord(v.slice(3),f):/^g:\d+$/.test(v)&&!!f.generic[+v.slice(2)]);
+const okUnits=(a,f)=>Array.isArray(a)&&a.every(n=>!n||f.units.some(u=>u.n===n));
+const okArmy=a=>a&&a.camp&&a.caps&&Array.isArray(a.ban)&&Array.isArray(a.keep)&&Object.values(FACTIONS).some(f=>okLead(a.leader,f)&&okUnits(a.army,f));
+const okCamp=c=>c&&okLord(c.start,FACTIONS[facOf(c)])&&typeof c.name==='string';
+const put=(k,v)=>{if(k==='camps')camps=v.filter(okCamp);else armies=v.filter(okArmy)};
+// Where armies are kept. The owner's go to the page's database. Anyone else who opens a shared link keeps theirs in their own browser.
+const KINDS=['camps','armies'],listOf=k=>k==='camps'?camps:armies,without=(k,id)=>listOf(k).filter(x=>x.id!==id);
+let made=[],where='';
+const keep=(k,v)=>{put(k,v);try{localStorage.setItem('gsSaved-'+k,JSON.stringify(v))}catch{where=state='This browser is blocking storage, so armies last only until you close the page.'}};
+const inBrowser={set:async(k,d)=>{made.push([k,d.id]);keep(k,[...without(k,d.id),d])},del:async(k,id)=>keep(k,without(k,id))};
+function useBrowser(){
+  for(const k of KINDS){let v=[];try{v=JSON.parse(localStorage.getItem('gsSaved-'+k))||[]}catch{}put(k,v)}
+  store=inBrowser;where=state='Armies are saved in this browser only.';show()}
+async function connect(){
+  // A page opened from a link can wait a minute to hear that it has no database, so the browser takes over meanwhile.
+  const slow=setTimeout(()=>{if(!store)useBrowser()},8000);
+  const use=n=>window.claude?.use?window.claude.use(n):null;
+  try{const [db,user]=await Promise.all([use('db'),use('user')]),id=db&&user&&await user.id();
+    if(!id||!(await user.isOwner()||await user.can('data.write')===true)){clearTimeout(slow);if(!store)useBrowser();return}
+    const col={camps:db.collection('data/users/'+id),armies:db.collection('data/users/'+id+'/lists/armies')},got={};
+    const api={set:async(k,d)=>{await col[k].doc(d.id).set(d);put(k,[...without(k,d.id),d])},del:async(k,i)=>{await col[k].doc(i).delete();put(k,without(k,i))}};
+    // Anything saved in the browser while the database was still loading moves into it.
+    const ready=()=>{const late=made.flatMap(([k,i])=>listOf(k).filter(x=>x.id===i).map(x=>[k,x]));store=api;where=state='';clearTimeout(slow);for(const k of KINDS)put(k,got[k]);show();
+      if(late.length)write(async()=>{for(const[k,d]of new Map(late.map(x=>[x[1].id,x])).values())await api.set(k,d)}).then(show)};
+    for(const k in col)col[k].onSnapshot(q=>{got[k]=q.docs.map(d=>JSON.parse(JSON.stringify({...d.data(),id:d.id})));
+      if(store===api){put(k,got[k]);if(!busy)fleet()}else if(got.camps&&got.armies)ready()},()=>{clearTimeout(slow);if(store===inBrowser)return;store=null;state='Saved armies could not be loaded. Reload the page to try again.';show()});
+  }catch{clearTimeout(slow);if(!store){state='Saved armies could not be loaded. Reload the page to try again.';show()}}}
+const start=d=>{let v=d&&d.army?d:null;if(!v)try{v=JSON.parse(localStorage.getItem(KEY))}catch{}
+  const f=v&&FACTIONS[facOf(v)];
+  if(f&&okUnits(v.army,f)&&okLord(v.lord,f)){setFaction(facOf(v));homeFaction=facOf(v);
+    if(!okLead(v.leader,f)){v.leader='ll:'+v.lord;v.start=v.lord}
+    s={...s,...OLD,...v,caps:{...capsOf(v.lord),...v.caps}}}
+  if(!(s.built>0))s.built=s.tier;s.mode=s.army.length?'army':'home';show();connect()};
+const h=window.claude?.hot;h?.snapshot?.(()=>s);h?.ready?h.ready(start):start(h?.data);
+}</script></body></html>

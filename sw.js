@@ -3,7 +3,7 @@
 // A new tool needs its page adding to PAGES. The copy is refreshed as pages are used, so nothing needs a version number.
 const CACHE = 'tools', WAIT = 3000;
 let slowUntil = 0; // after one slow answer, use the copies straight away for a minute
-const PAGES = ['/', '/mcp-game-day/', '/pf2e-generator/', '/board-games/', '/marvel-binder/'];
+const PAGES = ['/', '/mcp-game-day/', '/pf2e-generator/', '/army-roller/', '/board-games/', '/marvel-binder/'];
 const FILES = ['/css/site.css', '/app.webmanifest', '/icons/app-180.png', '/js/app.js', '/js/cloud.js', '/js/firebase-config.js',
   ...['app', 'auth', 'firestore'].map(m => `/js/firebase-13.5.1/firebase-${m}.js`),
   ...['css/style.css', 'js/script.js', 'vendor/xlsx.full.min.js', 'data/generatordata.xlsx'].map(f => `/pf2e-generator/assets/${f}`),
@@ -37,7 +37,8 @@ async function saveAll() {
   await each(FILES, f => store(f, fresh));
   const games = await (await caches.match(key('/board-games/games.json'))).json();
   // The rest is nice to have: a missing picture or font shouldn't stop the tools being saved.
-  await Promise.allSettled([fonts(pages.join('\n')), ...EXTRA.map(u => store(u)), ...games.filter(g => g.cover).map(g => store(new URL(g.cover, location.origin + '/board-games/').href))]);
+  const army = pages[PAGES.indexOf('/army-roller/')].match(/art\/[\w-]+\.webp/g) || [];
+  await Promise.allSettled([fonts(pages.join('\n')), ...EXTRA.map(u => store(u)), ...army.map(f => store('/army-roller/' + f)), ...games.filter(g => g.cover).map(g => store(new URL(g.cover, location.origin + '/board-games/').href))]);
   await (await caches.open(CACHE)).put('/saved', new Response(new Date().toISOString()));
 }
 
