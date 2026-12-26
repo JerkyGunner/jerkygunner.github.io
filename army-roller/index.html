@@ -3089,12 +3089,13 @@ async function connect(){
     for(const k in col)col[k].onSnapshot(q=>{got[k]=q.docs.map(d=>JSON.parse(JSON.stringify({...d.data(),id:d.id})));
       if(store===api){put(k,got[k]);if(!busy)fleet()}else if(got.camps&&got.armies&&got.prefs)ready()},()=>{clearTimeout(slow);if(store===inBrowser)return;store=null;state='Saved armies could not be loaded. Reload the page to try again.';show()});
   }catch{clearTimeout(slow);if(!store){state='Saved armies could not be loaded. Reload the page to try again.';show()}}}
+// Coming back always opens the first screen, with the last army under Carry on. d: what was open when the page updated itself.
 const start=d=>{let v=d&&d.army?d:null;if(!v)try{v=JSON.parse(localStorage.getItem(KEY))}catch{}
   const f=v&&FACTIONS[facOf(v)];
   if(f&&okUnits(v.army,f)&&okLord(v.lord,f)){setFaction(facOf(v));homeFaction=facOf(v);
     if(!okLead(v.leader,f)){v.leader='ll:'+v.lord;v.start=v.lord}
     s={...s,...OLD,...v,mods:field(v,'mods'),caps:{...capsOf(v.lord),...v.caps}}}
-  if(!(s.built>0))s.built=s.tier;s.mode=s.army.length?'army':'home';show();connect()};
+  if(!(s.built>0))s.built=s.tier;if(!d?.army)s.mode='home';show();connect()};
 const h=window.claude?.hot;h?.snapshot?.(()=>s);h?.ready?h.ready(start):start(h?.data);
 // Website only: the site owner's sign-in keeps campaigns in their account. build_site.py adds this to the end of the page script.
 // Everything is in one collection, 'armyroller', as camps-<id>, armies-<id> and prefs-mods. Everyone else stays with this browser's storage.
