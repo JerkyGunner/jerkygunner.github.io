@@ -4,7 +4,7 @@
 const CACHE = 'tools', WAIT = 3000;
 let slowUntil = 0; // after one slow answer, use the copies straight away for a minute
 const PAGES = ['/', '/mcp-game-day/', '/pf2e-generator/', '/army-roller/', '/board-games/', '/marvel-binder/'];
-const FILES = ['/css/site.css', '/app.webmanifest', '/icons/app-180.png', '/js/app.js', '/js/cloud.js', '/js/firebase-config.js',
+const FILES = ['/css/site.css', '/css/bar.css', '/css/bar.woff2', '/icons/favicon.svg', '/app.webmanifest', '/icons/app-180.png', '/js/app.js', '/js/cloud.js', '/js/firebase-config.js',
   ...['app', 'auth', 'firestore'].map(m => `/js/firebase-13.5.1/firebase-${m}.js`),
   ...['css/style.css', 'js/script.js', 'vendor/xlsx.full.min.js', 'data/generatordata.xlsx'].map(f => `/pf2e-generator/assets/${f}`),
   '/mcp-game-day/my-rosters.json', '/board-games/games.json', '/board-games/names.json',

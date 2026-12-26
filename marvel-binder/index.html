@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Tabletop Tools">
 <script src="/js/app.js" defer></script>
 <meta name="description" content="Binder layout and collection tracker for the Marvel Magic: The Gathering sets.">
-<title>Marvel MTG binder guide</title>
+<title>Marvel Binder Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -22,9 +22,6 @@ header{background:var(--acc);color:#fff;padding:14px 20px 0}
 header .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;max-width:1500px;margin:auto}
 h1{font:400 40px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.5px;margin:0}
 header .sub{opacity:.9;font-size:14px}
-header .home{color:#fff;font-size:14px;opacity:.9;margin-left:auto}
-#account{display:flex;align-items:center;gap:10px;font-size:14px}#account[hidden]{display:none}
-#account button{background:none;border:1px solid #fff;border-radius:8px;color:#fff;min-height:44px;padding:0 14px;cursor:pointer}
 nav.tabs{display:flex;gap:4px;overflow-x:auto;max-width:1500px;margin:12px auto 0}
 nav.tabs button{flex:none;background:rgba(0,0,0,.25);border:0;color:#fff;padding:10px 16px;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;min-height:44px}
 nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:700}
@@ -104,14 +101,15 @@ dialog.wide{max-width:1040px;max-height:calc(100vh - 32px);padding:16px 18px}
 .status{color:var(--mute);font-size:13px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="/css/bar.css">
+<meta name="theme-color" content="#14121d">
 </head>
 <body class="dim">
+<nav class="sitebar" aria-label="Site"><a href="/" aria-label="Tabletop Tools, all tools"><span class="arrow" aria-hidden="true">&larr;</span><img src="/icons/favicon.svg" alt="" width="28" height="28"><span>Tabletop Tools</span></a><div id="account" hidden></div></nav>
 <header>
   <div class="top">
-    <h1>Marvel MTG binder guide</h1>
+    <h1>Marvel Binder Guide</h1>
     <span class="sub">Spider-Man and Marvel Super Heroes · standard cards, one copy of each artwork, 1,135 slots across 4 Gamegenic albums</span>
-    <a class="home" href="/">&larr; All tools</a>
-    <div id="account" hidden></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
 </header>

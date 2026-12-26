@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Board game shelf</title>
+<title>Board Game Shelf</title>
 <meta name="description" content="My board games, with player counts, playing time and complexity from BoardGameGeek.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/app.webmanifest">
@@ -19,10 +19,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-u
 .in{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
 header{background:var(--head);color:#fff;padding-block:26px}
 h1{font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:800;margin:0 0 8px}
-.top{float:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-left:16px;max-width:50%}
-.home{color:#fff;padding:10px 0}
-#account{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px;text-align:right}
-#account button{background:none;border:2px solid #fff;color:#fff;padding:0 14px;font-size:16px}
 header p{margin:0;max-width:60ch}
 button,input{font:inherit;color:inherit;min-height:44px;border-radius:6px}
 button{cursor:pointer}
@@ -74,8 +70,11 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}legend{font-weight:700
 button:disabled{opacity:.5;cursor:default}#pick{width:min(340px,calc(100% - 24px))}#pick h2{margin:0}#pick>p{margin:0 0 12px;color:var(--soft);font-size:14px}#pick ul{display:block;margin-bottom:14px}#pick .pic{aspect-ratio:4/3}
 .acts{display:flex;flex-wrap:wrap;gap:10px}.acts .del{margin-left:auto}
 #err{margin:0;font-weight:700}#toast{position:fixed;inset:auto 0 16px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 16px;display:flex;gap:12px;align-items:center;z-index:5}#toast button{background:none;border:0;text-decoration:underline;font-weight:700}
-</style></head><body>
-<header><div class="in"><div class="top"><a class="home" href="/">All tools</a><div id="account" hidden></div></div><h1>Board game shelf</h1><p id="sub">&nbsp;</p></div></header>
+</style><link rel="stylesheet" href="/css/bar.css">
+<meta name="theme-color" content="#14121d">
+</head><body>
+<nav class="sitebar" aria-label="Site"><a href="/" aria-label="Tabletop Tools, all tools"><span class="arrow" aria-hidden="true">&larr;</span><img src="/icons/favicon.svg" alt="" width="28" height="28"><span>Tabletop Tools</span></a><div id="account" hidden></div></nav>
+<header><div class="in"><h1>Board Game Shelf</h1><p id="sub">&nbsp;</p></div></header>
 <main class="in">
 <div class="views" id="views" role="group" aria-label="Show" hidden><button type="button" data-v="games" aria-pressed="true">Games</button><button type="button" data-v="log" aria-pressed="false">Games played</button></div>
 <div class="who" role="group" aria-labelledby="wl"><span id="wl">How many players?</span><div id="counts"><button type="button" data-n="" aria-pressed="true">Any</button><button type="button" data-n="1" aria-pressed="false">1</button><button type="button" data-n="2" aria-pressed="false">2</button><button type="button" data-n="3" aria-pressed="false">3</button><button type="button" data-n="4" aria-pressed="false">4</button><button type="button" data-n="5" aria-pressed="false">5</button><button type="button" data-n="6" aria-pressed="false">6</button><button type="button" data-n="7" aria-pressed="false">7</button><button type="button" data-n="8" aria-pressed="false">8+</button></div></div>

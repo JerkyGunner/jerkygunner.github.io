@@ -1,0 +1,19 @@
+/* The bar at the top of every tool: die and name go home, sign-in on the right. Looks the same on every page, light or dark.
+   Page needs: <link rel="stylesheet" href="/css/bar.css"> after its own styles, and the <nav class="sitebar"> block first in the body. */
+@font-face{font-family:SiteBar;src:url(/css/bar.woff2) format('woff2');font-weight:600;font-display:swap}
+.sitebar{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:52px;margin:0;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));background:#14121d;color:#ecebf4;border-bottom:1px solid #35314a;font:600 19px/1.2 SiteBar,'Arial Narrow',sans-serif}
+.sitebar>a{display:flex;align-items:center;gap:9px;min-height:44px;margin-right:auto;color:inherit;text-decoration:none;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.sitebar>a:hover{color:#f1d18a}
+.sitebar img{display:block;width:28px;height:28px}
+.sitebar .arrow{color:#e0b350;font:22px/1 system-ui,sans-serif}
+.sitebar :focus-visible{outline:3px solid #e0b350;outline-offset:2px}
+.sitebar #account{display:contents}
+.sitebar #account[hidden]{display:none}
+.sitebar #account span{order:1;flex:1 0 100%;padding:0 0 10px;font:14px/1.4 system-ui,sans-serif;text-align:right}
+.sitebar #account span:empty{display:none}
+.sitebar #account button{height:36px;min-height:0;margin:0;padding:0 14px;font:600 17px/1 SiteBar,'Arial Narrow',sans-serif;letter-spacing:.02em;color:#ecebf4;background:none;border:1px solid #6d6787;border-radius:8px;cursor:pointer;position:relative}
+.sitebar #account button::after{content:"";position:absolute;inset:-5px 0}
+.sitebar #account button:hover{border-color:#e0b350;color:#f1d18a}
+.sitebar #account button[hidden]{display:none}
+@media (max-width:374px){.sitebar{padding:0 10px;font-size:17px}.sitebar>a{gap:6px}.sitebar img{width:24px;height:24px}.sitebar #account button{padding:0 9px;font-size:16px}}
+@media print{.sitebar{display:none}}
