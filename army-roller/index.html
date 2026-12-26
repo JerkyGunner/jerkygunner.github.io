@@ -164,7 +164,7 @@ const FACTIONS={};
 // only:<lord,lord> keeps a unit to those Legendary Lords' campaigns. as:<unit>, last on the line: the unit it takes its odds from, see weights.
 // over, per faction: vanilla units a mod gives another section, points or tier.
 const MODS={ttc:{name:'Tabletop Caps',about:'Special and Rare units cost points, just as in the mod.'},
-sfo:{name:'SFO: Grimhammer III',about:"Adds SFO's own units, and uses its points and tiers.",note:"Sections and points come from SFO's own Tabletop Caps list. Some units belong to one lord's campaign, and those from a landmark are rare. You can't pick buildings that only the mod adds, so their units follow the settlement tier. Regiments of Renown are left out."},
+sfo:{name:'SFO: Grimhammer III',about:"Adds SFO's own units, and uses its lords, points and tiers.",note:"Favoured units follow SFO's own lord skills and traits. Sections and points come from SFO's own Tabletop Caps list. Some units belong to one lord's campaign, and those from a landmark are rare. You can't pick buildings that only the mod adds, so their units follow the settlement tier. Regiments of Renown are left out."},
 er:{name:'Expanded Roster Compilation',about:'Adds its units, heroes and lords.',note:"Sections and points come from a community Tabletop Caps list, as the mod has none. A unit missing from that list gets the points of the closest unit in the game. You can't pick buildings that only the mod adds, so their units follow the settlement tier. Regiments of Renown are left out.",factions:['greenskins','empire','norsca','vampires','dwarfs','bretonnia','highelves','darkelves','beastmen','ogres','vampirecoast','nagash','woodelves','chaosdwarfs']}};
 const modOn=(s,m)=>s.mods.includes(m);
 const inPlay=(x,s)=>(!x.mod||modOn(s,x.mod))&&(!x.only||x.only.split(',').includes(s.start));
@@ -209,12 +209,14 @@ const leadOf=s=>s.leader?.[0]==='g'?F.lead?.[GENERIC[+s.leader.slice(2)]?.[0]]:u
 const leanOn=(fit,u)=>fit.split(', ').reduce((m,e)=>{const i=e.lastIndexOf(' '),k=e.slice(0,i);return k===u.r||k==='#'+u.t||k===u.n||k===u.as||k.endsWith('*')&&(u.as||u.n).startsWith(k.slice(0,-1))?+e.slice(i+1):m},1);
 // Whether the campaign's own rules allow a unit. A mod's unit follows the unit it takes its odds from.
 const allowed=(u,s)=>F.allow(byName[u.as]||u,s);
-const odds=s=>{const w=weights(s.lord,u=>inPlay(u,s)&&allowed(u,s),F.fit[s.lord],u=>can(u,s)),own=leadOf(s)?.fit;if(own)for(const n in w)w[n]*=leanOn(own,byName[n]);if(modOn(s,'ttc'))for(const n in w)if(F.sec(byName[n],s.lord)===0&&secOf(byName[n],s))w[n]*=SIGNATURE;return w};
+// modExtra and modFit, per mod: what a mod's own skills and traits change for a lord. They replace the lord's usual numbers.
+const withMods=(own,by,s)=>s.mods.reduce((a,m)=>({...a,...by?.[m]?.[s.lord]}),own?.[s.lord]||{}),extraOf=s=>withMods(EXTRA,F.modExtra,s),fitOf=s=>withMods(F.fit,F.modFit,s);
+const odds=s=>{const w=weights(s.lord,u=>inPlay(u,s)&&allowed(u,s),fitOf(s),u=>can(u,s),extraOf(s)),own=leadOf(s)?.fit;if(own)for(const n in w)w[n]*=leanOn(own,byName[n]);if(modOn(s,'ttc'))for(const n in w)if(F.sec(byName[n],s.lord)===0&&secOf(byName[n],s))w[n]*=SIGNATURE;return w};
 // Melee infantry counts double, so that the dice reach most minimums before the minimum has to force it.
 // A mod's unit with as:<unit> splits that unit's odds with it, so a mod changes which units come and not what kind of army it is.
 // Its own =number is its part of the split, where the unit in the game counts as 1. ready: units recruitable now, as only those split.
-function weights(l,ok,fit={},ready=()=>true){
-  const c=Math.max(0,COLS.indexOf(l)),share={},w={},us=UNITS.filter(ok),X=EXTRA[l]||{},twice=u=>u.t==='M'?2:1,part=u=>+u.d.slice(1);
+function weights(l,ok,fit={},ready=()=>true,X=EXTRA[l]||{}){
+  const c=Math.max(0,COLS.indexOf(l)),share={},w={},us=UNITS.filter(ok),twice=u=>u.t==='M'?2:1,part=u=>+u.d.slice(1);
   const span=u=>{const v=u.d.split(' ')[c];const[a,b]=v.split('-').map(Number),o=[];for(let i=a;i<=(b||a);i++)o.push(i);return o};
   for(const u of us)if(u.d[0]!=='=')for(const i of span(u))share[i]=(share[i]||0)+1;
   const own=u=>((u.d[0]==='='?+u.d.slice(1).split(' ')[c]:span(u).reduce((a,i)=>a+1/share[i],0))+(X[u.n]||0))*(fit[u.n]??(X[u.n]>0?1:fit[u.r]??1));
@@ -390,6 +392,10 @@ Savage Rogue Idol|2:1|Mo|X|1|3|=1 1 1 2 1|mod:sfo only:Wurrzag
 Squig Big Bursta|2:1|Mo|X|1|4|=1 1 2 1 1|mod:sfo only:Skarsnik
 Da Immortulz|2:1|M|O|1|5|=1 1.5 1 1 1|mod:sfo only:Grimgor`,n=>n.startsWith('Black Orcs')?'bo':n.startsWith('Arachnarok')?'ar':n.replace(/^((Savage )?Orc Big 'Uns) \(.*/,'$1')),
 // Extra weight on top of the draft, from each lord's bonuses and starting army in the game files.
+modExtra:{sfo:{Grimgor:{"Black Orcs":1,"Black Orcs (Great Weapons)":1,"Black Orcs (Dual Weapons)":.6,"Da Immortulz":.6,"Black Orc Big Boss":.6},
+Azhag:{"Giant River Troll Hag":0,"Orc Shaman":1},
+Skarsnik:{"Night Goblin Archers":.5,"Squig Big Bursta":.4},
+Wurrzag:{"Giant":.4,"Savage Giant":.6,"Boneklubber Tribe Savage Orcs":.6,"Savage Rogue Idol":.4,"Rogue Idol":.3}}},
 // Grom and Gorbad have no draft column, so theirs is added to the Default one.
 extra:{Grimgor:{'Black Orc Big Boss':1},Azhag:{'Giant River Troll Hag':.5},
 Wurrzag:{'Orc Boar Boyz':.3,"Orc Boar Boy Big 'Uns":.3,'Trolls':.6,'Stone Trolls':.6,'River Trolls':.6,'Savage Giant':.5,'Arachnarok Spider':.25,'Arachnarok Spider (Flinger)':.25},
@@ -510,6 +516,11 @@ Army of Sigmar|0|M|F|3|4|=1|mod:sfo as:Flagellants
 Sigmarite Disciples|1:1|M|F|2|4|=1|mod:sfo as:Flagellants
 Swords of Ulric|1:1|M|U|2|4|=1|mod:sfo as:Warriors of Ulric`,n=>n.startsWith('Steam Tank')?'st':n),
 over:{sfo:{"Flagellants":{s:0},"Warriors of Ulric":{s:0},"Wolf-kin":{s:0},"Teutogen Guard":{s:1},"Reiksguard":{p:1},"Knights of the Blazing Sun":{p:1},"Knights of the Black Rose":{p:1},"Knights Panther":{p:1},"Knights of the White Wolf":{p:1},"Demigryph Knights":{p:2},"Demigryph Knights (Halberds)":{p:2},"Pistoliers":{s:0},"Outriders (Grenade Launchers)":{p:1},"Hunting Hounds":{s:0,k:1},"Helstorm Rocket Battery":{p:1,k:3},"Luminark of Hysh":{p:2},"Celestial Hurricanum":{p:2},"Steam Tank (Volley Gun)":{p:2},"Great Cannon":{p:1},"Mortar":{p:1},"War Wagon (Mortar)":{p:1},"Helblaster Volley Gun":{p:1},"Steam Tank":{p:2}}},
+modExtra:{sfo:{Karl:{"Halberdiers":.6,"Greatswords":1.2,"Carroburg Greatswords":.4,"Empire Captain":1.5},
+Gelt:{"Handgunners":.9,"Nuln Ironsides":.5,"Great Cannon":.4,"Mortar":.3,"Helblaster Volley Gun":.4,"Helstorm Rocket Battery":1,"Wizard":3.5},
+Volkmar:{"Sigmarite Disciples":.8,"Army of Sigmar":.8,"Warrior Priest":3,"Witch Hunter":2},
+Wulfhart:{"Hunting Hounds":1},
+Boris:{"Swords of Ulric":.5}}},
 // Extra weight for each lord, from their bonuses and starting army in the game files.
 extra:{Karl:{'Greatswords':1,'Reiksguard':2,'Halberdiers':.5,'Swordsmen':.5,'Handgunners':.5,'Empire Knights':.5,'Knights of the Blazing Sun':.25,'Knights of the Black Rose':.25,'Mortar':.25,'Empire Captain':1},
 Gelt:{'Luminark of Hysh':.9,'Celestial Hurricanum':.9,'Wizard':3,'Helstorm Rocket Battery':.75,'Empire Knights':.5,'Crossbowmen':.5,'Handgunners':.5,'Nuln Ironsides':.25,'Swordsmen':.5,'Greatswords':.4},
@@ -630,6 +641,8 @@ Blessed Marauder Champions|1:1|M|B|2|4|=1|mod:sfo as:Marauder Champions
 Norscan Huscarls|1:1|M|B|2|5|=1|mod:sfo only:Wulfrik as:Marauder Champions
 Bile Troll Herald|2:2|Mo|Q|1|3|=1|mod:sfo only:Throgg as:Bile Trolls`,n=>n.startsWith("Curs'd Ettin")?'et':n),
 over:{sfo:{"Marauder Bearmen":{s:2},"Marauder Bearmen (Great Weapons)":{s:2},"Marauder Champions":{p:1},"Marauder Champions (Great Weapons)":{p:1},"Chaos Warriors":{s:1,p:1},"Kurgan Horsemen (Dual Weapons)":{s:0},"Skin Wolves":{p:1},"Skin Wolves (Armoured)":{p:1},"Feral Manticore":{p:1},"Chaos Spawn":{s:1},"Chaos Trolls (Armoured)":{p:2},"Bile Trolls":{s:1,p:2},"Norscan Giant":{p:1},"Curs'd Ettin":{p:1},"Curs'd Ettin (Runecaller)":{p:1},"Dread Maw":{s:1,p:1},"Chimera":{p:1},"Feral Mammoth":{p:1},"War Mammoth":{p:2},"War Mammoth (Warshrine)":{p:2},"Chaos Frost Dragon":{p:1},"Marauder Ice Wolf Chariots":{p:1}}},
+modExtra:{sfo:{Wulfrik:{"Norscan Huscarls":.5,"Norscan Ulfhednar":.5,"Marauder Hunters":.5,"Marauder Hunters (Javelins)":1,"Marauder Chariots":.5,"Marauder Horsemen":.1,"Marauder Horsemen (Throwing Axes)":.6,"Marauder Horsemasters":.1},
+Throgg:{"Bile Troll Herald":.5}}},
 // Extra weight for each lord, from their bonuses and starting army in the game files.
 extra:{Wulfrik:{'Marauders':.5,'Marauders (Great Weapons)':1,'Marauder Berserkers':1,'Marauder Champions':.5,'Marauder Champions (Great Weapons)':.5,'Marauder Chariots':1,'Marauder Horsemen':.3,'Marauder Horsemen (Throwing Axes)':.75,'Marauder Horsemasters':.3,'Marauder Hunters (Javelins)':.6,'Feral Mammoth':.9,'War Mammoth':.6,'Skin Wolves':.25,'Skin Wolf Werekin':.75},
 Throgg:{'Norscan Trolls':3,'Norscan Ice Trolls':3,'Fimir Warriors':.5,'Fimir Warriors (Great Weapons)':.5,'Skin Wolves':.75,'Skin Wolves (Armoured)':.5,'Norscan Ice Wolves':.25,'Norscan Giant':.2,'Fimir Balefiend':1.5},
@@ -734,6 +747,11 @@ Blood Dragon Warriors|2:1|M|V|1|5|=.3|mod:sfo as:Grave Guard (Great Weapons)
 Black Grail Knights|2:2|C|V|1|3|=.3|mod:sfo as:Blood Knights
 Knights of the Red Death|2:2|C|V|1|2|=.6|mod:sfo only:Vlad,Isabella as:Blood Knights`,n=>n.startsWith('Blood Knights')?'bk':n),
 over:{sfo:{"Sylvanian Crossbowmen":{s:0},"Black Knights":{p:1},"Black Knights (Lances & Barding)":{p:1},"Corpse Cart":{p:1},"Corpse Cart (Balefire)":{p:1},"Corpse Cart (Unholy Lodestone)":{p:1},"Sylvanian Handgunners":{s:0},"Cairn Wraiths":{s:1},"Lahmian Handmaidens (Death)":{s:1},"Lahmian Handmaidens (Shadows)":{s:1},"Drakenhof Templars":{p:2},"Black Coach":{p:1},"Varghulf":{p:1},"Mortis Engine":{p:2},"Zombie Dragon":{p:2}}},
+modExtra:{sfo:{Mannfred:{"Drakenhof Guard":.6,"Blood Dragon Warriors":.2,"Black Grail Knights":.2},
+Vlad:{"Sylvanian Crossbowmen":1.8,"Sylvanian Handgunners":.5,"Blood Knights":.7,"Blood Knights (Lances)":.8,"Knights of the Red Death":.3},
+Isabella:{"Knights of the Red Death":.5},
+Kemmler:{"Spectres of Corpse Wood":.5,"Skeleton Warriors":.8,"Skeleton Spearmen":.9},
+Ghorst:{"Crypt Ghouls":1.5,"Crypt Horrors":.8,"Corpse Cart":1.5}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{Mannfred:{'Grave Guard':.9,'Grave Guard (Halberds)':.7,'Grave Guard (Great Weapons)':.7,'Black Knights':1.2,'Black Knights (Lances & Barding)':1.2},
 Vlad:{'Sylvanian Crossbowmen':1.25,'Sylvanian Handgunners':1.25,'Grave Guard':.4,'Grave Guard (Halberds)':.3,'Blood Knights':.4,'Blood Knights (Lances)':.5,'Drakenhof Templars':.4,'Vargheists':.3,'Vampire':1},
@@ -829,6 +847,11 @@ Ironfist Slayers|1:2|M|D|1|5|=.6|mod:sfo only:Ungrim as:Giant Slayers
 Dwarf Engineers|2:1|R|E|2|5|=1|mod:sfo as:Thunderers (Grudge-Rakers)
 Legendary Slayer|3|H|D|1|2|=1|mod:sfo only:Ungrim as:Dragon Slayer`),
 over:{sfo:{"Slayers":{s:0},"Thunderers (Grudge-Rakers)":{s:0},"Bolt Throwers":{s:0},"Cannons":{p:1},"Gyrocopters":{p:1},"Gyrocopters (Brimstone Guns)":{p:1},"Slayer Pirates":{s:0},"Goblin Hewers":{s:1},"Irondrakes":{p:1},"Irondrakes (Trollhammer Torpedoes)":{p:1},"Organ Guns":{p:1},"Flame Cannons":{p:1}}},
+modExtra:{sfo:{Thorgrim:{"Everguard with Greathammers":.4,"Everguard with Shields":.4,"Thane":.8,"Runesmith":.4,"Master Engineer":.4},
+Ungrim:{"Ironfist Slayers":.7,"Legendary Slayer":1.5},
+Grombrindal:{"Dwarf Engineers":.6,"Cannons":.5,"Organ Guns":.3},
+Thorek:{"Thunderers":.4,"Rangers":.3},
+Malakai:{"Slayers":.4,"Slayer Pirates":.8,"Goblin Hewers":.9,"Doomseekers":.6}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{Thorgrim:{'Longbeards':1,'Longbeards (Great Weapons)':1,'Hammerers':1,'Thane':.5},
 Ungrim:{'Slayers':2,'Giant Slayers':1.2,'Doomseekers':1,'Slayer Pirates':.8,'Goblin Hewers':.6,'Dragon Slayer':2.5},
@@ -921,6 +944,10 @@ Herrimaults|1:1|R|T|2|3|=1|mod:sfo as:Peasant Bowmen
 Hermit Knights|2:1|M|K|1|5|=.5|mod:sfo as:Foot Squires
 Son of Bretonnia|3|H|K||2|=1|mod:sfo as:Paladin`),
 over:{sfo:{"Knights of the Realm":{s:1,p:1,k:2},"Grail Reliquae":{p:1},"Questing Knights":{p:1,k:2},"Pegasus Knights":{p:1,k:3},"Blessed Field Trebuchets":{p:1},"Grail Knights":{p:1,k:3},"Men-at-Arms (Polearms)":{k:2},"Foot Squires":{k:3},"Royal Pegasus Knights":{k:4},"Royal Hippogryph Knights":{k:4}}},
+modExtra:{sfo:{Louen:{"Son of Bretonnia":1},
+Alberic:{"Foot Squires":1.2,"Son of Bretonnia":.8},
+Fay:{"Peasant Mob":.7,"Battle Pilgrims":1.2},
+Repanse:{"Questing Knights":.4,"Men-at-Arms (Polearms)":.6,"Spearmen-at-Arms (Shields)":.6,"Men-at-Arms (Shields)":.4,"Peasant Bowmen":.4,"Battle Pilgrims":.3,"Herrimaults":.3,"Field Trebuchets":.5}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{Louen:{'Knights of the Realm':1.1,'Knights Errant':.4,'Questing Knights':1,'Pegasus Knights':.4,'Royal Pegasus Knights':.6,'Royal Hippogryph Knights':.55,'Paladin':1},
 Alberic:{'Knights of the Realm':1.2,'Knights Errant':.3,'Foot Squires':1,'Men-at-Arms (Shields)':.4,'Peasant Bowmen (Pox Arrows)':.5,'Paladin':1},
@@ -1040,6 +1067,8 @@ Exalted Tiranoc Chariots|1:1|RC|K|2|3|=.6|mod:sfo only:Tyrion as:Tiranoc Chariot
 Exalted Ithilmar Chariots|1:1|C|K|2|5|=.6|mod:sfo only:Tyrion as:Ithilmar Chariots
 Exalted Eagle Claw Bolt Throwers|2:1|A|E|2|3|=.6|mod:sfo only:Tyrion as:Eagle Claw Bolt Throwers`),
 over:{sfo:{"Oceanids":{p:2},"Lothern Skycutters":{s:1,p:2},"Lothern Skycutters (Bolt Throwers)":{s:1},"Knights of Tor Gaval":{p:2},"Treeman":{p:2},"Sea Elemental":{p:2},"Lothern Sea Guard (Shields)":{k:2}}},
+modExtra:{sfo:{Tyrion:{"Exalted Spearmen":.15,"Exalted Lothern Sea Guard (Shields)":.2,"Exalted High Elven Archers":.15,"Exalted Silver Helms (Lances)":.25,"Exalted Silverin Guard":.15,"Exalted Gate Guard":.25},
+Alith:{"Shadow-striders":.7}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{Tyrion:{'Spearmen':.9,'Lothern Sea Guard':.6,'Lothern Sea Guard (Shields)':.8,'Silver Helms':.8,'Silver Helms (Shields)':1.1,'Ellyrian Reavers':.4,'Silverin Guard':.5,'Flamespyre Phoenix':.5,'Noble':.6},
 Teclis:{'Swordmasters of Hoeth':1.6,'Phoenix Guard':.6,'Flamespyre Phoenix':.5,'Frostheart Phoenix':.8,'Arcane Phoenix':.4,'Eagle Claw Bolt Throwers':.4,'Mage':1.5,'Loremaster of Hoeth':2},
@@ -1166,6 +1195,10 @@ White Lions of Chrace|1:1|M|V|1|3|=.25|mod:sfo only:Malekith as:Black Guard of N
 Flamespyre Phoenix|2:1|Mo|J|1|3|=.3|mod:sfo only:Malekith as:Feral Manticore
 Black Ark Reaver|3|H|U||2|=1|mod:sfo as:Master`),
 over:{sfo:{"Harpies":{s:0},"Devotees of Slaanesh (Crossbows)":{p:1},"Exalted Daemonettes of Slaanesh":{p:1},"Shades (Dual Weapons)":{p:1},"Shades (Greatswords)":{p:1},"Sisters of Slaughter":{s:0},"Bloodwrack Shrine":{p:1},"Black Dragon":{p:2}}},
+modExtra:{sfo:{Malekith:{"Manticore Lords":.4,"Shadowfire Guard":.5},
+Morathi:{"Pleasure Cultists":.7,"Black Ark Reaver":.7},
+Hellebron:{"Hellebronai Executioners":.5},
+Lokhir:{"Creeping Dread":.7,"Helldrake Pack":.5,"Sea Dragon":.4,"Dreadspears":.3,"Bleakswords":.3,"Darkshards":.3}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{Malekith:{'Black Guard of Naggarond':1.6,'Dreadspears':.8,'Bleakswords':.8,'Darkshards':.6,'Darkshards (Shields)':.7,'Cold One Chariots':.5,'Black Dragon':.2},
 Morathi:{'Witch Elves':.6,'Daemonettes of Slaanesh':.9,'Exalted Daemonettes of Slaanesh':1,'Devotees of Slaanesh':.8,'Devotees of Slaanesh (Crossbows)':.5,'Shades':2.2,'Shades (Dual Weapons)':.5,'Shades (Greatswords)':.5,'Dark Riders':.4,'Dark Riders (Shields)':.4,'Dark Riders (Repeater Crossbows)':.5,'Doomfire Warlocks':.6,'Scourgerunner Chariots':.3,'Sorceress':2.5,'Khainite Assassin':.7},
@@ -1270,6 +1303,10 @@ Red Crested Skinks (Shields)|0|M|U||2|=1|mod:sfo only:Tehenhauin as:Red Crested 
 Honour Guard of Hexoatl|1:2|M|G|2|4|=.7|mod:sfo as:Temple Guard
 Ancient Ripperdactyl|2:1|Mo|I|1|3|=1|mod:sfo only:Tiktaqto as:Coatl`),
 over:{sfo:{"Terradon Riders":{s:0},"Terradon Riders (Fireleech Bolas)":{s:0},"Razordon Hunting Pack":{p:1},"Salamander Hunting Pack":{p:1},"Kroxigor":{p:1},"Chameleon Stalkers":{s:1},"Feral Carnosaur":{p:1},"Feral Troglodon":{p:1},"Ancient Stegadon":{p:2},"Ancient Stegadon (Engine of the Gods)":{p:2},"Feral Stegadon":{k:2}}},
+modExtra:{sfo:{Mazdamundi:{"Honour Guard of Hexoatl":.5,"Bastiladon (Solar Engine)":.7,"Stegadon":.5,"Ancient Stegadon (Engine of the Gods)":.5},
+Tehenhauin:{"Red Crested Skinks (Shields)":.8},
+Tiktaqto:{"Ancient Ripperdactyl":.6,"Skink Cohort (Javelins)":.6}}},
+modFit:{sfo:{Tehenhauin:{G:.7}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{Mazdamundi:{'Temple Guard':2,'Saurus Warriors':.4,'Saurus Warriors (Shields)':.5,'Bastiladon (Revivification Crystal)':.5,'Bastiladon (Solar Engine)':.4,'Stegadon':.3,'Ancient Stegadon (Engine of the Gods)':.3,'Skink Priest':.6},
 Kroqgar:{'Cold One Riders':1.7,'Cold One Spear-Riders':1.8,'Horned Ones':.7,'Saurus Warriors':.6,'Saurus Warriors (Shields)':1,'Saurus Spears (Shields)':.7,'Feral Carnosaur':1,'Feral Stegadon':.4,'Saurus Scar-Veteran':2.5},
@@ -1381,6 +1418,7 @@ Chosen Pestigors|1:1|M|Y|1|3|=.6|mod:sfo as:Pestigors
 Chosen Slaangors|1:1|M|Y|1|3|=.6|mod:sfo as:Slaangors
 Chosen Tzaangors|1:1|M|Y|1|3|=.6|mod:sfo as:Tzaangors`),
 over:{sfo:{"Khorngors":{s:0},"Pestigors":{s:0},"Slaangors":{s:0},"Tzaangors":{s:0},"Harpies":{s:0},"Centigors of Tzeentch":{s:1},"Chaos Spawn":{s:1},"Giant":{p:1},"Cockatrice":{s:1},"Preyton":{s:1},"Giant Spined Chaos Beast":{s:1,p:2},"Cygor":{p:2},"Jabberslythe":{p:2},"Ghorgon":{p:2},"Chimera":{p:1},"Incarnate Elemental of Beasts":{p:2}}},
+modExtra:{sfo:{Khazrak:{"Mutated Warhound":.5,"Khorngors":.3,"Pestigors":.3,"Slaangors":.3,"Tzaangors":.3}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{Khazrak:{'Bestigor Herd':1.6,'Gor Herd':.8,'Gor Herd (Shields)':.8,'Ungor Herd':.3,'Chaos Warhounds':.6,'Chaos Warhounds (Poison)':.7,'Razorgor Chariots':.6,'Tuskgor Chariots':.4,'Razorgor Herd':.3,'Wargor':1},
 Malagor:{'Harpies':2.2,'Ungor Herd':.5,'Ungor Spearmen Herd':.4,'Ungor Raiders':.5,'Feral Manticore':1.3,'Giant':.4,'Bray-Shaman':3},
@@ -1463,6 +1501,7 @@ Streltsi (Bardiches)|0|R|E||3|=1|mod:sfo as:Streltsi
 Urugan Cannons|0|A|E|2|3|=.8|mod:sfo as:Little Grom
 Acolytes of Ursun|1:1|M|F|2|3|=1|mod:sfo as:Tzar Guard (Great Weapons)`),
 over:{sfo:{"Winged Lancers":{s:1,p:1},"Tzar Guard":{p:1},"Tzar Guard (Great Weapons)":{p:1},"Light War Sleds":{p:1},"The Things in the Woods":{p:1,k:2},"War Bear Riders":{s:2,p:1},"Heavy War Sleds":{p:2,k:3},"Akshina Ambushers":{s:0},"Ice Guard (Swords)":{s:1},"Ice Guard (Glaives)":{s:1},"Snow Leopard":{s:0},"Little Grom":{p:1},"Frost Wyrm":{s:1},"Elemental Bear":{p:2,k:4},"Incarnate Elemental of Beasts":{p:2}}},
+modExtra:{sfo:{Kostaltyn:{"Yepiskop Battalion":.8,"Kossars":1.3,"Kossars (Spears)":1.3,"Kossars (Sabers & Shields)":.4,"Kislevite Warriors":.4,"Kossovite Dervishes":.6,"Horse Archers":.9,"Patriarch":3.5}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{Katarin:{'Ice Guard (Swords)':1.8,'Ice Guard (Glaives)':1.8,'Snow Leopard':1.2,'Winged Lancers':.6,'Armoured Kossars':.4,'Armoured Kossars (Great Weapons)':.4,'Frost Maiden':2.5},
 Kostaltyn:{'Kislevite Warriors':.8,'Kossars':1,'Kossars (Spears)':1,'Streltsi':.9,'Kossovite Dervishes':1.1,'Horse Archers':1.4,'Light War Sleds':1.2,'Patriarch':3},
@@ -1659,6 +1698,11 @@ Anointed Plague Monks|1:1|M|G|2|4|=.6|mod:sfo only:Skrolk as:Plague Monks
 Black 13|1:1|M|N|1|3|=.6|mod:sfo only:Snikch as:Death Runners
 Fangleader|3|H|K|1|2|=1|mod:sfo only:Queek as:Chieftain`,n=>fiend(n)?'fiend':n),
 over:{sfo:{"Plague Monk Censer Bearers":{p:1,k:3},"Poisoned Wind Globadiers":{p:1},"Warplock Jezzails":{p:1},"Doom-Flayers":{p:1},"Rat Ogres":{p:1},"Mutant Rat Ogre":{s:2,p:1},"Death Globe Bombardiers":{s:1,k:3},"Stormfiends (Doom-flayer Gauntlets)":{s:1},"Stormfiends (Grinderfists)":{s:1},"Stormfiends (Windlaunchers)":{s:1},"Stormfiends (Ratling Cannons)":{s:1},"Stormfiends (Shock Gauntlets)":{s:1},"Stormfiends (Warpfire Projectors)":{s:1},"Warp Lightning Cannons":{p:1},"Doomwheel":{p:1},"Warp-Doom Magma-Cannon":{p:1},"Cauldron of a Thousand Poxes":{p:1},"Hell Pit Abomination":{p:2}}},
+modExtra:{sfo:{Queek:{"Red Guard":.8,"Mors Clanrats (Maces)":.4,"Mors Clanrats (Shields)":.5,"Fangleader":2},
+Skrolk:{"Anointed Plague Monks":.7},
+Tretch:{"Rictus Stormvermin (Halberds)":.5,"Rictus Stormvermin (Swords & Shields)":.6},
+Snikch:{"Black 13":.5}}},
+modFit:{sfo:{Snikch:{D:.75,K:.5,G:.45,E:.5,P:.45}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{Queek:{'Stormvermin (Halberds)':1.7,'Stormvermin (Swords & Shields)':1.7,'Clanrats':.7,'Clanrats (Shields)':1,'Clanrat Spears':.4,'Clanrat Spears (Shields)':.5,'Plagueclaw Catapults':.3,'Chieftain':3},
 Skrolk:{'Plague Monks':2.6,'Plague Monk Censer Bearers':1.6,'Pusbags':.9,'Plagueclaw Catapults':1.6,'Cauldron of a Thousand Poxes':.8,'Clanrats (Shields)':.5,'Plague Priest':4},
@@ -1764,6 +1808,10 @@ Nagashizzar Guard|1:1|M|T|1|5|=.3|mod:sfo only:Arkhan as:Skeleton Warriors
 Wights of Stonewrath Tarn|1:1|M|T|2|4|=.4|mod:sfo only:Arkhan as:Skeleton Warriors
 Mortis Engine|2:2|A|V|1|5|=.7|mod:sfo only:Arkhan as:Casket of Souls`),
 over:{sfo:{"Bone Giant":{p:1},"Hierotitan":{p:2},"Necrosphinx":{p:2},"Khemric Titan":{p:2}}},
+modExtra:{sfo:{Settra:{"Tomb Barque":.7,"Hawk Legion of Settra":.4,"Bright Shields":.1,"The Green Skulls":.1,"Zandri Blackshields":.1,"Golden Host of Mahrak":.1,"Guardians of the Alabaster Tower":.1,"Mahrak Guard":.1,"Sphinx Legion of Numas":.1,"Crocogar Legion":.1,"Crimson Ones":.1},
+Khalida:{"Legion of the Asp":.7},
+Khatep:{"Tomb Guard":1.1,"Tomb Guard (Halberds)":1,"Skeleton Chariots":.6,"Skeleton Archer Chariots":.6,"Skeleton Horse Archers":.6},
+Arkhan:{"Glowing Ghouls":.2,"Nagashizzar Guard":.2,"Wights of Stonewrath Tarn":.2,"Mortis Engine":.4,"Tomb Prince":0}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{Settra:{'Tomb Guard':1.6,'Tomb Guard (Halberds)':1.5,'Skeleton Chariots':1.7,'Skeleton Archer Chariots':1.6,'Khemrian Warsphinx':.9,'Tomb Prince':3},
 Khalida:{'Skeleton Archers':2,'Sepulchral Stalkers':2,'Necropolis Knights':1.1,'Necropolis Knights (Halberds)':1.1,'Ushabti (Great Bows)':.7,'Skeleton Horse Archers':.4,'Bone Giant':.5,'Screaming Skull Catapults':.3,'Liche Priest':1},
@@ -1850,6 +1898,8 @@ Hobgoblin Mercenaries (Swords & Shields)|0|M|G|3|2|=1|mod:sfo as:Gnoblars
 Hobgoblin Mercenaries (Bows)|0|R|G|3|2|=1|mod:sfo as:Gnoblar Trappers
 Ogre Hungerers|2:1|M|T|2|3|=1|mod:sfo only:Skrag as:Maneaters`),
 over:{sfo:{"Pigback Riders":{s:0},"Sabretusk Pack":{s:0},"Blood Vultures":{s:0},"Maneaters":{p:1},"Maneaters (Ironfists)":{p:1},"Maneaters (Great Weapons)":{p:1},"Maneaters (Ogre Pistols)":{p:1},"Leadbelchers":{p:1},"Mournfang Cavalry":{p:1},"Mournfang Cavalry (Ironfists)":{p:1},"Mournfang Cavalry (Great Weapons)":{p:1},"Yhetees":{p:1},"Gorgers":{p:1},"Golgfag's Maneaters":{p:2},"Crushers (Ironfists)":{p:1},"Crushers (Great Weapons)":{p:1},"Giant":{p:1},"Ironblaster":{p:1},"Stonehorn (Harpoon Launcher)":{p:2},"Thundertusk":{p:2}}},
+modExtra:{sfo:{Greasus:{"Ironguts":1.9,"Gnoblars":.5,"Pigback Riders":.5,"Gnoblar Scraplauncher":.4,"Hobgoblin Mercenaries (Swords & Shields)":.3,"Hobgoblin Mercenaries (Bows)":.3},
+Skrag:{"Ogre Hungerers":.7}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{Greasus:{'Ironguts':1.7,'Ogre Bulls (Dual Weapons)':.7,'Ogre Bulls (Ironfists)':.5,'Ogre Bulls':.4,'Maneaters':.5,'Mournfang Cavalry':.4,'Mournfang Cavalry (Ironfists)':.4,'Mournfang Cavalry (Great Weapons)':.4,'Crushers (Ironfists)':.3,'Crushers (Great Weapons)':.3},
 Skrag:{'Gorgers':2.6,'Sabretusk Pack':1.1,'Blood Vultures':.7,'Yhetees':1.1,'Stonehorn':.8,'Thundertusk':.6,'Gnoblars':.4,'Butcher':3},
@@ -1931,6 +1981,10 @@ Sartosa Pirate Mercenaries|1:1|R|F|3|3|=.6|mod:sfo only:Aranessa as:Sartosa Mili
 Sartosa Norscan Raiders|1:1|M|F|3|3|=.6|mod:sfo only:Aranessa as:Sartosa Free Company
 Indraugnir the Ire of Blighted Isle|2:2|Mo|B|1|5|=.3|mod:sfo as:Death Shriek Terrorgheist`),
 over:{sfo:{"Mortars":{s:0},"Carronades":{s:0},"Rotting Leviathan":{p:2},"Necrofex Colossus":{p:2}}},
+modExtra:{sfo:{Harkon:{"Zombie Pirate Deckhand Mob":.5,"Rotting Prometheans (Gunnery Mob)":.7},
+Noctilus:{"Death Shriek Terrorgheist":.4,"Deck Droppers":.3},
+Aranessa:{"Sartosa Pirate Mercenaries":.6,"Sartosa Norscan Raiders":.5,"Sartosa Carronade (Grapeshot)":.3,"Rotting Prometheans":1,"Rotting Leviathan":.9},
+Cylostra:{"Rotting Prometheans":.4,"Rotting Leviathan":.3}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{"Harkon":{"Zombie Pirate Gunnery Mob":1.5,"Zombie Pirate Gunnery Mob (Handgunners)":1.3,"Zombie Pirate Gunnery Mob (Hand Cannons)":1.3,"Depth Guard":0.6,"Depth Guard (Polearms)":0.5,"Rotting Prometheans (Gunnery Mob)":0.5,"Deck Droppers (Handgunners)":0.4,"Zombie Pirate Deckhand Mob":0.3,"Vampire Fleet Captain":2.5},"Noctilus":{"Necrofex Colossus":1.6,"Depth Guard":0.8,"Depth Guard (Polearms)":0.6,"Rotting Leviathan":0.2,"Rotting Prometheans":0.2,"Zombie Pirate Gunnery Mob (Handgunners)":0.3},"Aranessa":{"Rotting Prometheans":0.7,"Deck Gunners":0.8,"Scurvy Dogs":0.4,"Rotting Leviathan":0.7,"Rotting Prometheans (Gunnery Mob)":0.4,"Zombie Pirate Gunnery Mob (Bombers)":0.2},"Cylostra":{"Syreens":2,"Mournguls":1.4,"Bloated Corpse":0.6,"Zombie Pirate Deckhand Mob (Polearms)":0.4,"Carronades":0.3,"Mourngul Haunter":4}},
 fit:{"Harkon":{},"Noctilus":{},"Aranessa":{"T":0.7,"V":0.6,"W":0.6},"Cylostra":{"V":0.6}},
@@ -2009,6 +2063,7 @@ Cultist of Khorne|3|H|K||2|=1
 Exalted Hero of Khorne|3|H|K||2|=.8
 Great Chaos Dragon|2:2|Mo|B|1|5|=1|mod:sfo as:Slaughterbrute`),
 over:{sfo:{"Chaos Warriors of Khorne":{s:1,p:1},"Chaos Warriors of Khorne (Halberds)":{s:1,p:1},"Chaos Warriors of Khorne (Dual Weapons)":{s:1,p:1},"Khorngors":{s:0},"Exalted Bloodletters of Khorne":{p:1},"Chosen of Khorne":{s:2,p:1},"Chosen of Khorne (Dual Weapons)":{s:2,p:1},"Chaos Furies (Khorne)":{s:0},"Flesh Hounds of Khorne":{s:0},"Bloodbeasts of Khorne":{p:1},"Minotaurs of Khorne":{p:2},"Minotaurs of Khorne (Great Weapons)":{p:2},"Skullcrushers of Khorne":{s:1},"Spawn of Khorne":{s:1},"Slaughterbrute":{p:2},"Bloodthirster":{p:2},"Skullcannon":{p:1}}},
+modExtra:{sfo:{Skarbrand:{"Bloodthirster":1.4}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{"Skarbrand":{"Bloodthirster":1.1,"Soul Grinder of Khorne":0.8,"Bloodletters of Khorne":0.8,"Chaos Warriors of Khorne":0.3},"Skulltaker":{"Bloodletters of Khorne":2.5,"Exalted Bloodletters of Khorne":1.8,"Bloodcrushers of Khorne":0.9,"Bloodbeasts of Khorne":0.2,"Blood Shrine of Khorne":0.4,"Bloodreaper":4},"Arbaal":{"Chaos Warriors of Khorne":0.8,"Chaos Warriors of Khorne (Halberds)":0.7,"Chaos Warriors of Khorne (Dual Weapons)":0.6,"Chosen of Khorne":0.9,"Chosen of Khorne (Dual Weapons)":0.8,"Skullcrushers of Khorne":1.4,"Chaos Knights of Khorne":0.6,"Chaos Knights of Khorne (Lances)":0.6,"Flesh Hounds of Khorne":0.7,"Exalted Hero of Khorne":2}},
 fit:{"Skarbrand":{},"Skulltaker":{"K":0.5},"Arbaal":{"D":0.45,"Flesh Hounds of Khorne":1}},
@@ -2095,6 +2150,10 @@ Grove Guardians (Great Bows)|1:1|Mo|I|2|4|=1|mod:sfo only:Durthu as:Tree Kin
 Durthu's Wargrove|2:1|Mo|I|1|4|=1|mod:sfo only:Durthu as:Treeman
 Shadowdancer|3|H|Q||2|=1|mod:sfo only:Orion,Durthu,Sisters as:Glade Captain`),
 over:{sfo:{"Wildwood Rangers":{p:1},"Treeman":{p:2},"Malevolent Treeman":{p:2},"Forest Dragon":{p:2},"Sisters of the Thorn":{k:3}}},
+modExtra:{sfo:{Orion:{"Eternal Wardens":.5,"Wildwood Wardens (SFO)":.5,"Wild Riders":1.8},
+Durthu:{"Grove Guardians (Swords)":.6,"Grove Guardians (Great Bows)":.6,"Durthu's Wargrove":.6},
+Sisters:{"Heralds of Talyn":.7},
+Drycha:{"Malevolent Dryads (Bows)":.5}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{"Orion":{"Wild Riders":1.5,"Wild Riders (Shields)":1.4,"Great Stag Knights":0.9,"Glade Riders (Spears)":0.6,"Deepwood Scouts":0.2,"Giant Wolves":0.3,"Great Hawks":0.3,"Eternal Guard":0.2,"Glade Captain":1},"Durthu":{"Dryads":1.6,"Tree Kin":2.6,"Treeman":1.8,"Zoats":0.3,"Glade Guard":0.2,"Branchwraith":3},"Sisters":{"Deepwood Scouts":0.6,"Deepwood Scouts (Swiftshiver Shards)":0.6,"Hawk Riders":1.4,"Great Eagle":1.1,"Forest Dragon":1.1,"Waywatchers":0.6,"Glade Guard":0.6,"Great Hawks":0.4,"Waystalker":2},"Drycha":{"Great Hawks":0.2,"Giant Wolves":0.3,"Branchwraith":5}},
 fit:{"Orion":{"I":0.5},"Durthu":{"Q":0.6},"Sisters":{"I":0.5},"Drycha":{"Q":0.3,"I":0.3}},
@@ -2173,6 +2232,7 @@ Exalted Hero of Nurgle|3|H|K||2|=.8
 Chaos Sorcerer of Nurgle|3|H|K||2|=.7
 Great Chaos Dragon|2:2|Mo|B|1|5|=1|mod:sfo as:Toad Dragon`),
 over:{sfo:{"Chaos Warriors of Nurgle":{s:1,p:1},"Chaos Warriors of Nurgle (Great Weapons)":{s:1,p:1},"Pestigors":{s:0},"Exalted Plaguebearers of Nurgle":{p:1},"Chosen of Nurgle":{s:2,p:1},"Chosen of Nurgle (Great Weapons)":{s:2,p:1},"Pox Riders of Nurgle":{p:1},"Chaos Furies (Nurgle)":{s:0},"Plague Ogres":{s:0},"Plague Ogres (Great Weapons)":{s:0},"Rot Knights":{s:1},"Spawn of Nurgle":{s:1},"Bile Trolls":{s:1,p:2},"Great Unclean One":{p:2},"Toad Dragon":{p:2}}},
+modExtra:{sfo:{Kugath:{"Nurglings":1.5,"Plagueridden":2}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{"Kugath":{"Nurglings":1.2,"Plaguebearers of Nurgle":0.8,"Great Unclean One":1,"Plague Toads of Nurgle":0.4,"Plague Drones of Nurgle (Death's Heads)":0.6,"Beast of Nurgle":0.4,"Plagueridden":1.5},"Epidemius":{"Plaguebearers of Nurgle":2,"Exalted Plaguebearers of Nurgle":1.6,"Pox Riders of Nurgle":1.2,"Plague Drones of Nurgle":1,"Plague Drones of Nurgle (Death's Heads)":0.9,"Rot Flies":0.5,"Nurglings":0.5,"Plagueridden":3},"Tamurkhan":{"Chaos Warriors of Nurgle (Great Weapons)":1.2,"Chaos Warriors of Nurgle":0.8,"Rot Knights":1.5,"Toad Dragon":1.1,"Plague Ogres":0.8,"Plague Ogres (Great Weapons)":0.8,"Pestigors":0.6,"Bile Trolls":0.5,"Exalted Hero of Nurgle":2}},
 fit:{"Kugath":{"K":0.5},"Epidemius":{"K":0.5},"Tamurkhan":{"D":0.35}},
@@ -2245,6 +2305,7 @@ Exalted Hero of Slaanesh|3|H|K||3|=.8
 Chaos Sorcerer of Slaanesh|3|H|K||3|=.7
 Great Chaos Dragon|2:2|Mo|B|1|5|=1|mod:sfo as:Preyton`),
 over:{sfo:{"Chaos Warriors of Slaanesh":{s:1,p:1},"Chaos Warriors of Slaanesh (Hellscourges)":{s:1,p:1},"Slaangors":{s:0},"Devotees of Slaanesh (Crossbows)":{p:1},"Exalted Daemonettes of Slaanesh":{p:1},"Chosen of Slaanesh":{s:2,p:1},"Chosen of Slaanesh (Hellscourges)":{s:2,p:1},"Chaos Furies (Slaanesh)":{s:0},"Fiends of Slaanesh":{p:1},"Champions Of Slaanesh":{s:2,p:1},"Hellflayers":{p:1},"Heartseekers of Slaanesh":{s:1},"Exalted Seeker Chariot":{p:1},"Pleasureseekers":{p:1},"Spawn of Slaanesh":{s:1},"Preyton":{s:1},"Keeper of Secrets":{p:2}}},
+modExtra:{sfo:{Nkari:{"Daemonettes of Slaanesh":1.1,"Exalted Daemonettes of Slaanesh":.6}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{"Nkari":{"Keeper of Secrets":1.3,"Soul Grinder of Slaanesh":0.7,"Daemonettes of Slaanesh":0.8,"Fiends of Slaanesh":0.5,"Exalted Daemonettes of Slaanesh":0.3,"Alluress":1},"Dechala":{"Devoted Marauders of Slaanesh":0.9,"Devoted Marauders of Slaanesh (Spears)":0.9,"Devoted Marauders of Slaanesh (Hellscourges)":0.8,"Champions Of Slaanesh":1.4,"Devotees of Slaanesh (Crossbows)":0.7,"Devotees of Slaanesh":0.5,"Hellstriders of Slaanesh":0.5,"Hellstriders of Slaanesh (Hellscourges)":0.5,"Marauder Horsemen of Slaanesh":0.4,"Pleasureseekers":0.3,"Exalted Hero of Slaanesh":1.5},"Masque":{"Daemonettes of Slaanesh":2,"Exalted Daemonettes of Slaanesh":1.5,"Seeker Chariots":2,"Seekers of Slaanesh":1.8,"Heartseekers of Slaanesh":1.6,"Exalted Seeker Chariot":1.2,"Hellflayers":1,"Alluress":4}},
 fit:{"Nkari":{},"Dechala":{"D":0.35},"Masque":{"K":0.35}},
@@ -2814,6 +2875,7 @@ Lava Trolls|1:2|Mo|P|2|2|=.6|mod:er as:K'daai Fireborn
 Hobgoblin Khan|3|H|G||2|=.8|mod:er as:Bull Centaur Taur'ruk
 Followers of the Warhost|0|M|L||3|=1|mod:sfo only:Zhatan as:Chaos Dwarf Warriors`),
 over:{sfo:{"Infernal Guard (Fireglaives)":{p:2},"Bull Centaur Renders":{p:1},"Bull Centaur Renders (Dual Axes)":{p:1},"Bull Centaur Renders (Great Weapons)":{p:1},"Hobgoblin Bolt Thrower":{s:0},"Iron Daemon":{p:1},"Skullcracker":{p:1},"Hobgoblin Wolf Raiders (Spears)":{s:0},"Hobgoblin Wolf Raiders (Bows)":{s:0},"Great Taurus":{s:1},"Lammasu":{p:1},"Bale Taurus":{p:1},"K'daai Destroyer":{p:2},"Dreadquake Mortar":{p:1},"Iron Daemon – Dreadquake Mortar":{p:2},"Skullcracker – Dreadquake Mortar":{p:2},"Chaos Siege Giant":{p:1}}},
+modExtra:{sfo:{Zhatan:{"Followers of the Warhost":.5,"Chaos Dwarf Warriors":.6}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{"Astragoth":{"Bull Centaur Renders":1.5,"Bull Centaur Renders (Dual Axes)":1.5,"Bull Centaur Renders (Great Weapons)":1.4,"Chaos Dwarf Blunderbusses":0.5,"Chaos Dwarf Warriors (Great Weapons)":0.3,"Great Taurus":0.2,"Bull Centaur Taur'ruk":2.5,"Daemonsmith Sorcerer":0.5},"Drazhoath":{"Infernal Guard":1.2,"Infernal Guard (Great Weapons)":1.1,"Infernal Guard (Fireglaives)":1.2,"Infernal Ironsworn":1.3,"K'daai Fireborn":4,"K'daai Destroyer":2.4,"Infernal Castellan":1.5},"Zhatan":{"Magma Cannon":1.1,"Deathshrieker Rocket Launcher":1.5,"Iron Daemon":1,"Skullcracker":0.9,"Hobgoblin Bolt Thrower":0.4,"Dreadquake Mortar":1.2,"Iron Daemon – Dreadquake Mortar":0.6,"Skullcracker – Dreadquake Mortar":0.5,"Hobgoblin Cutthroats":0.5,"Hobgoblin Wolf Raiders (Bows)":0.3,"Chaos Dwarf Warriors":0.4}},
 fit:{"Astragoth":{},"Drazhoath":{"B":0.5,"G":0.6},"Zhatan":{"S":0.6}},
