@@ -81,7 +81,7 @@ li{margin-bottom:6px}.note{max-width:75ch}
 <button id="roll">Roll again</button><button id="save">Save army</button><button id="undo">Undo</button>
 <span class="gap"></span><button id="rulesBtn" class="pb" aria-controls="rules">Rules</button><button id="moreBtn" class="pb" aria-controls="more">More</button></div>
 <div id="rules" class="panel" hidden>
-<div class="checks"><label class="sz">Army size, with lord<select id="size"></select></label><label id="startRow"><input type="checkbox" id="useStart">Include starting units</label><label id="campRow"><input type="checkbox" id="hasCamp">Savage Orc camp available</label><label><input type="checkbox" id="useMax" checked>Max per unit</label><label id="raceRow"><input type="checkbox" id="useRace" checked><span id="raceName"></span></label><label><input type="checkbox" id="useCaps" checked>Unit type caps</label></div>
+<div class="checks"><label class="sz">Army size, with lord<select id="size"></select></label><label id="startRow"><input type="checkbox" id="useStart">Include starting units</label><label id="campRow"><input type="checkbox" id="hasCamp">Savage Orc camp available</label><label><input type="checkbox" id="useTTC" checked>Tabletop Caps mod</label><label><input type="checkbox" id="useMax" checked>Max per unit</label><label id="raceRow"><input type="checkbox" id="useRace" checked><span id="raceName"></span></label><label><input type="checkbox" id="useCaps" checked>Unit type caps</label></div>
 <div id="capBox"><div id="caps"></div><p>Raise a cap by one for each red skill your lord has maxed out.</p><button id="capsReset"></button></div></div>
 <div id="more" class="panel" hidden><label>Campaign name<input type="text" id="campName" maxlength="60" autocomplete="off"></label><button id="view"></button><button id="copy">Copy list</button><button id="del">Delete army</button><button id="drop">Delete campaign</button></div>
 </div></header>
@@ -91,7 +91,7 @@ li{margin-bottom:6px}.note{max-width:75ch}
 <p id="msg" role="status"></p><div id="up"></div><p id="note" role="status"></p><p id="tip">Pick a unit to keep, reroll or ban it.</p>
 <div id="groups"></div><div id="army"></div><div id="bans"></div><ul id="tally"></ul>
 <details class="fold"><summary id="oddsh"></summary><p class="note">Chance on an open roll across the whole list, before caps rule anything out. The first five rolls use only the Core rows.</p>
-<table><thead><tr><th>Unit</th><th>Type</th><th>Points</th><th>Max</th><th>Tier</th><th>Chance</th></tr></thead><tbody id="odds"></tbody></table></details>
+<table><thead><tr><th>Unit</th><th>Type</th><th id="ptsHead">Points</th><th>Max</th><th>Tier</th><th>Chance</th></tr></thead><tbody id="odds"></tbody></table></details>
 <details class="fold"><summary>How the rolls work</summary>
 <ul class="note" id="notes"></ul></details></div>
 </main>
@@ -118,9 +118,12 @@ const CAPS={M:7,R:4,C:4,RC:2,A:3,Mo:4},SECS=['Core','Special','Rare','Heroes'],S
 // No heroes at tier 1 (their own tier is 2), one at tier 2 and two from tier 3.
 const heroMax=t=>t<2?0:t<3?1:2;
 const capsOf=l=>({...(LCAPS[l]||CAPS)});
-const secOf=(u,l)=>F.sec(u,l)??u.s;
+// With Tabletop Caps on, only the mod's own exceptions apply. Without it, a lord's signature units move down a section.
+const secOf=(u,s)=>(s.useTTC?F.ttc?.(u,s):F.sec(u,s.lord))??u.s;
 const maxOf=(u,l)=>(MAXUP[l]||{})[u.g]||u.m;
-const odds=s=>weights(s.lord,u=>F.allow(u,s),F.fit[s.lord]);
+// With Tabletop Caps on, signature units that are not Core only have the later slots, so they get better odds there.
+const SIGNATURE=2.5;
+const odds=s=>{const w=weights(s.lord,u=>F.allow(u,s),F.fit[s.lord]);if(s.useTTC)for(const n in w)if(F.sec(byName[n],s.lord)===0&&secOf(byName[n],s))w[n]*=SIGNATURE;return w};
 // Melee infantry counts double, so that the dice reach most minimums before the minimum has to force it.
 function weights(l,ok,fit={}){
   const c=Math.max(0,COLS.indexOf(l)),share={},w={},us=UNITS.filter(ok);
@@ -130,24 +133,26 @@ function weights(l,ok,fit={}){
   return w}
 // Favoured means the final chance is at least a tenth higher than with no favourites.
 const favoured=(p,q)=>p>q*1.1;
-function count(a,l){const c={M:0,R:0,C:0,RC:0,A:0,Mo:0,H:0,r:{},sec:[0,0,0,0],pts:[0,0,0,0],g:{}};
-  for(const n of a){if(!n)continue;const u=byName[n],r=F.side[u.r]||u.r;c[u.t]++;if(u.t!=='H')c.r[r]=(c.r[r]||0)+1;const k=secOf(u,l);c.sec[k]++;c.pts[k]+=u.p;c.g[u.g]=(c.g[u.g]||0)+1}return c}
+function count(a,s){const c={M:0,R:0,C:0,RC:0,A:0,Mo:0,H:0,r:{},sec:[0,0,0,0],pts:[0,0,0,0],g:{}};
+  for(const n of a){if(!n)continue;const u=byName[n],r=F.side[u.r]||u.r;c[u.t]++;if(u.t!=='H')c.r[r]=(c.r[r]||0)+1;const k=secOf(u,s);c.sec[k]++;c.pts[k]+=u.p;c.g[u.g]=(c.g[u.g]||0)+1}return c}
+// Tabletop Caps limits points. Otherwise the same limits count units.
+const spent=(c,s)=>s.useTTC?c.pts:c.sec;
 function deficits(c,s){const R=s.useRace&&F.rule(s);return[s.useCaps&&s.size===20?Math.max(0,s.caps.M-c.M):0,R?Math.max(0,R.short(c)):0]}
 // A unit already in the army is likelier to come up again, so armies look like regiments and not one of everything.
 const PACK=1;
 const rand=()=>{const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]/2**32};
 // "Roll again" is done by drawing only from the units that are still allowed.
 function draw(a,i,s,w,avoid,only){
-  a=a.slice();const had=a[i],was=deficits(count(a,s.lord),s);a[i]=null;const free=a.filter(x=>!x).length-1,core=i<5,R0=F.rule(s),race=!!R0&&UNITS.some(u=>w[u.n]&&u.k<=s.tier&&!s.ban.includes(u.n)&&u.s===0&&u.t==='M'&&R0.core(u));
-  const base=UNITS.filter(u=>w[u.n]>0&&u.k<=s.tier&&!s.ban.includes(u.n)&&(!core||secOf(u,s.lord)===0)&&(!only||only(u)));
-  const ok=(u,loose)=>{const b=a.slice();b[i]=u.n;const c=count(b,s.lord),sec=secOf(u,s.lord);
+  a=a.slice();const had=a[i],was=deficits(count(a,s),s);a[i]=null;const free=a.filter(x=>!x).length-1,core=i<5,R0=F.rule(s),race=!!R0&&UNITS.some(u=>w[u.n]&&u.k<=s.tier&&!s.ban.includes(u.n)&&u.s===0&&u.t==='M'&&R0.core(u));
+  const base=UNITS.filter(u=>w[u.n]>0&&u.k<=s.tier&&!s.ban.includes(u.n)&&(!core||secOf(u,s)===0)&&(!only||only(u)));
+  const ok=(u,loose)=>{const b=a.slice();b[i]=u.n;const c=count(b,s),sec=secOf(u,s);
     if(s.useMax&&c.g[u.g]>maxOf(u,s.lord))return false;
-    if(sec===3?c.H>heroMax(s.tier):c.pts[sec]>(SECMAX[SECS[sec]]||99))return false;
+    if(sec===3?c.H>heroMax(s.tier):spent(c,s)[sec]>(SECMAX[SECS[sec]]||99))return false;
     if(s.useCaps&&u.t!=='M'&&u.t!=='H'&&c[u.t]>s.caps[u.t])return false;
     const[m,r]=deficits(c,s);if(loose){const R=race?r:0,W=race?was[1]:0;return had?m<=Math.max(free,was[0])&&R<=Math.max(free,W):m+R<was[0]+W}return m<=free&&(!race||r<=free)};
   let p=base.filter(u=>ok(u));if(!p.length)p=base.filter(u=>ok(u,true));if(avoid&&p.length>1)p=p.filter(u=>u.n!==avoid);
   if(!p.length)return null;
-  const have=count(a,s.lord).g,wt=u=>w[u.n]*(u.t==='H'?1+PACK*.6:1+PACK*Math.min(2,have[u.g]||0));
+  const have=count(a,s).g,wt=u=>w[u.n]*(u.t==='H'?1+PACK*.6:1+PACK*Math.min(2,have[u.g]||0));
   let x=rand()*p.reduce((t,u)=>t+wt(u),0);for(const u of p)if((x-=wt(u))<0)return u.n;return p[p.length-1].n}
 function rollArmy(s){const w=odds(s);let best=null;
   for(let t=0;t<30;t++){const a=Array.from({length:s.size-1},(_,i)=>s.keep[i]&&s.army[i]||null);
@@ -170,12 +175,12 @@ function updateArmy(s){
   const slots=a.map((_,i)=>i).filter(i=>!s.keep[i]&&!s.given[i]);for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}
   const out=gone(s);for(const i of slots)if(out.includes(i))swap(i);
   if(news.length){
-    const share=i=>{const p=UNITS.filter(u=>w[u.n]>0&&u.k<=s.tier&&!s.ban.includes(u.n)&&(i>4||secOf(u,s.lord)===0)),t=f=>p.filter(f).reduce((x,u)=>x+w[u.n],0);return t(isNew)/(t(()=>1)||1)};
+    const share=i=>{const p=UNITS.filter(u=>w[u.n]>0&&u.k<=s.tier&&!s.ban.includes(u.n)&&(i>4||secOf(u,s)===0)),t=f=>p.filter(f).reduce((x,u)=>x+w[u.n],0);return t(isNew)/(t(()=>1)||1)};
     const most=swaps.length+Math.ceil(a.length/3);for(const i of slots)if(swaps.length<most&&rand()<share(i))swap(i,isNew);
     if(!swaps.length)for(const i of slots)if(swap(i,isNew))break;
   }
   const R=F.rule(s);
-  if(R)for(const i of slots){if(!deficits(count(a,s.lord),s)[1])break;const u=byName[a[i]];if(u&&u.t!=='H'&&!R.side(u))swap(i,x=>x.t==='M'&&R.side(x))}
+  if(R)for(const i of slots){if(!deficits(count(a,s),s)[1])break;const u=byName[a[i]];if(u&&u.t!=='H'&&!R.side(u))swap(i,x=>x.t==='M'&&R.side(x))}
   return{army:a,swaps}}
 function resizeArmy(s){const w=odds(s),a=Array.from({length:s.size-1},(_,i)=>s.army[i]||null);for(let i=0;i<a.length;i++)if(!a[i])a[i]=draw(a,i,s,w);return a}
 </script>
@@ -283,7 +288,7 @@ notes:[["Shared maximums", "Black Orc variants share one maximum, and so do the 
 </script>
 <script id="empire">
 FACTIONS.empire=(()=>{
-// Units that are Core for the lord they are famous for.
+// Units that are Core for the lord they are famous for, when Tabletop Caps is off.
 const CORE={Karl:['Greatswords'],Volkmar:['Flagellants'],Wulfhart:['Huntsmen'],Boris:['Warriors of Ulric','Wolf-kin']};
 return{name:'The Empire',color:'light-dark(#27477f,#182d54)',
 cols:['Default'],
@@ -355,6 +360,8 @@ Elspeth:{F:.35,U:.2,K:.7},Boris:{F:.15,K:.5,E:.8,W:.6}},
 maxup:{Karl:{'Greatswords':4,'Reiksguard':3},Gelt:{'Luminark of Hysh':2,'Celestial Hurricanum':2},Volkmar:{'Flagellants':6},Wulfhart:{'Huntsmen':6},
 Elspeth:{'Nuln Ironsides':4,'Great Cannon':3,'Mortar':3,'Helblaster Volley Gun':3,'Helstorm Rocket Battery':3,'Marienburg Land Ship':2,st:2},
 Boris:{'Warriors of Ulric':5,'Wolf-kin':3,'Teutogen Guard':3,'Knights of the White Wolf':3}},
+// The mod makes Warriors of Ulric Core in Boris's campaign.
+ttc:(u,s)=>s.start==='Boris'&&u.n==='Warriors of Ulric'?0:undefined,
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:l==='Wulfhart'&&u.n==='War Wagon'?1:undefined,
 allow:()=>true,plain:()=>true,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
 // Each Legendary Lord's army on turn one of Immortal Empires, Core first so that the first five slots stay Core.
@@ -368,7 +375,7 @@ notes:[["Odds and maximums","These were rebalanced from an older dice table, wit
 </script>
 <script id="norsca">
 FACTIONS.norsca=(()=>{
-// Units that are Core for the lord they are famous for.
+// Units that are Core for the lord they are famous for, when Tabletop Caps is off.
 const CORE={Wulfrik:['Marauder Berserkers'],Throgg:['Norscan Trolls','Norscan Ice Trolls'],Sayl:['Marauder Bearmen','Marauder Bearmen (Great Weapons)','Kurgan Horsemen (Dual Weapons)','Kurgan Horsemen (Great Weapons)']};
 // These Trolls come from Throgg's Monstrous Horde, so only his campaign has them.
 const HORDE=['Bile Trolls','Chaos Trolls','Chaos Trolls (Armoured)','River Trolls','Stone Trolls'];
@@ -379,7 +386,7 @@ lords:[['Wulfrik','Wulfrik the Wanderer'],['Throgg','Throgg'],['Sayl','Sayl the 
 generic:[['Marauder Chieftain','B'],['Great Shaman-Sorcerer','B'],['Azrik the Maze Keeper','Y',1],['Burplesmirk Spewpit','Y',1]],
 caps:{Wulfrik:{M:9,R:3,C:4,RC:3,A:0,Mo:5},Throgg:{M:4,R:2,C:1,RC:1,A:0,Mo:12},Sayl:{M:8,R:3,C:5,RC:2,A:0,Mo:4},Default:{M:7,R:4,C:3,RC:3,A:0,Mo:5}},
 style:{Wulfrik:"A raiding warband. Marauders, Berserkers and Champions charge in with chariots, horsemen and Mammoths.",
-Throgg:"The Monstrous Horde. Trolls of every kind with Fimir and Skin Wolves, and only a few Marauders.",
+Throgg:"The Monstrous Horde. Trolls of every kind with Fimir and Skin Wolves, with Marauders filling the gaps.",
 Sayl:"Steppe tribes and sorcery. Kurgan Horsemen, Bearmen and Shaman-Sorcerers, with a Curs'd Ettin or Chaos Warriors."},
 race:{B:'Marauder',D:'Kurgan',Q:'Troll',I:'Fimir',V:'Skin Wolf',P:'Beast',J:'Monster',Y:'Chaos'},side:{},
 units:readUnits(`Marauders|0|M|B||1|=1
@@ -450,12 +457,12 @@ notes:[["Odds and maximums","These were rebalanced from an older dice table, wit
 <script>{
 setFaction(Object.keys(FACTIONS)[0]);
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),KEY='gsRoller1';
-const NOTES=[["Core, Special and Rare", "They follow the Tabletop Caps mod. The first five units come from Core, which is free. Other units cost 1 to 3 points each, up to 10 Special and 5 Rare points."], ["Caps", "Melee infantry units have double odds, and their minimum applies only to a full army of 20."], ["Repeats and guests", "A unit already in the army is likelier to come up again. Units that don't suit the lord are rarer, but can still turn up."], ["Starting units", "They ignore the tier setting and stay until you reroll or ban them."], ["New tiers", "Up to about a third of the army changes, only to newly unlocked units. Units marked Keep stay."], ["Heroes", "None at tier 1, one at tier 2 and up to two from tier 3. Ban any you can't recruit yet."], ["Later armies", "Generic and unlockable lords use the starting Legendary Lord's odds and caps. Each Legendary Lord leads one army at a time."], ["Tags in the odds table", "Favoured units come up more often for this lord than for one with no favourites. The odds and maximums for units tagged New are newer suggestions."]];
+const NOTES=[["Core, Special and Rare", "The first five units come from Core. After that, an army takes up to 10 Special and 5 Rare."], ["Tabletop Caps", "When ticked, armies follow the mod exactly: Special and Rare units cost 1 to 3 points, and the limits count points. When not, the limits count units, and some of a lord's signature units move down a section, such as Throgg's Trolls to Core."], ["Caps", "Melee infantry units have double odds, and their minimum applies only to a full army of 20."], ["Repeats and guests", "A unit already in the army is likelier to come up again. Units that don't suit the lord are rarer, but can still turn up."], ["Starting units", "They ignore the tier setting and stay until you reroll or ban them."], ["New tiers", "Up to about a third of the army changes, only to newly unlocked units. Units marked Keep stay."], ["Heroes", "None at tier 1, one at tier 2 and up to two from tier 3. Ban any you can't recruit yet."], ["Later armies", "Generic and unlockable lords use the starting Legendary Lord's odds and caps. Each Legendary Lord leads one army at a time."], ["Tags in the odds table", "Favoured units come up more often for this lord than for one with no favourites. The odds and maximums for units tagged New are newer suggestions."]];
 const DIE='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 90 27v46L50 96 10 73V27z" fill="#e8b923"/><path d="M50 4 90 27 74 66z" fill="#ffd95a"/><path d="M50 4 10 27l16 39z" fill="#f3c83a"/><path d="M50 4 74 66H26z" fill="#ffe894"/><path d="M26 66h48L50 96z" fill="#c9971a"/><path d="M90 27v46L74 66zM10 27v46l16-7z" fill="#b38212"/><path d="M74 66l16 7-40 23zM26 66l-16 7 40 23z" fill="#96690b"/><text x="50" y="58" text-anchor="middle" font-family="Protest Strike,Impact,sans-serif" font-size="25" fill="#3a0d0d">20</text></svg>';
 const G={M:'M6 34 24 12l-4-6 14 4 0 12-7-4L10 38z',R:'M10 4q24 16 0 32M10 4v32M4 20h30m-7-6 7 6-7 6',C:'M4 28q2-14 16-14l4-8 4 6 8 8-3 5-8-2-3 6v7M12 26v10M20 27v9M4 28v6',RC:'M4 32q2-12 14-12l4-6 7 9-3 4-6-1v10M9 30v6M22 3q14 6 12 18M22 3l12 18',A:'M4 34h32M8 34 20 16l12 18M6 22 30 8M30 8a4 4 0 1 0 5-3',Mo:'M6 12q14-10 28 0v14q-14 12-28 0zM10 22l4 7 3-6 3 7 3-7 3 6 4-7M13 14h4M23 14h4',H:'M6 32h28M7 28 4 10l9 8 7-12 7 12 9-8-3 18z'};
 const icon=t=>`<svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${G[t]}"/></svg>`;
 // The game's unit card, or the type icon where there is no card.
-const PTS=c=>[1,2].map(k=>`<li class="${c.pts[k]>SECMAX[SECS[k]]?'over':''}">${SECS[k]} points <b>${c.pts[k]}</b> of ${SECMAX[SECS[k]]}</li>`).join('');
+const PTS=c=>[1,2].map(k=>`<li class="${spent(c,s)[k]>SECMAX[SECS[k]]?'over':''}">${SECS[k]}${s.useTTC?' points':''} <b>${spent(c,s)[k]}</b> of ${SECMAX[SECS[k]]}</li>`).join('');
 const has=t=>UNITS.some(u=>u.t===t);
 const keyOf=f=>Object.keys(FACTIONS).find(k=>FACTIONS[k]===f);
 const pic=(n,t,k=keyOf(F))=>{const c=CARDS[k];return c&&n in c.at?`<div class="cd ${k}" style="background-position:${100*c.at[n]/(c.n-1)}% 0"></div>`:icon(t)};
@@ -464,7 +471,7 @@ const banner=k=>`<img src="art/${BANNERS[k]}" alt="">`;
 const uid=()=>Date.now().toString(36)+Math.floor(rand()*1e9).toString(36);
 let camps=[],armies=[],store=null,panel='',sel='',used=false,state='Loading your saved armies.',busy=false,sure='';
 const FIRST=Object.keys(FACTIONS)[0],facOf=o=>o.faction||FIRST;
-let homeFaction=FIRST,s={faction:FIRST,campId:uid(),armyId:uid(),campName:'',start:LORDS[0][0],lord:LORDS[0][0],leader:'ll:'+LORDS[0][0],size:20,tier:5,built:5,useCaps:true,useMax:true,useRace:true,hasCamp:true,builtCamp:true,peaks:false,builtPeaks:true,useStart:true,given:[],caps:capsOf(LORDS[0][0]),ban:[],army:[],keep:[],view:'type',mode:'home'},past=[],fresh=[],note='';
+let homeFaction=FIRST,s={faction:FIRST,campId:uid(),armyId:uid(),campName:'',start:LORDS[0][0],lord:LORDS[0][0],leader:'ll:'+LORDS[0][0],size:20,tier:5,built:5,useTTC:true,useCaps:true,useMax:true,useRace:true,hasCamp:true,builtCamp:true,peaks:false,builtPeaks:true,useStart:true,given:[],caps:capsOf(LORDS[0][0]),ban:[],army:[],keep:[],view:'type',mode:'home'},past=[],fresh=[],note='';
 const full=(k,f=F)=>k==='Default'?'Your lord':f.lords.find(l=>l[0]===k)[1];
 $('size').innerHTML=Array.from({length:15},(_,i)=>`<option>${20-i}</option>`).join('');
 $('caps').innerHTML=Object.keys(CAPS).map(t=>`<label>${TYPES[t]}, ${t==='M'?'minimum':'maximum'}<input type="number" id="cap-${t}" min="0" max="19"></label>`).join('');
@@ -473,9 +480,9 @@ const nameOf=l=>l.startsWith('g:')?GENERIC[+l.slice(2)][0]:full(l.slice(3));
 const leadName=()=>nameOf(s.leader);
 const setLead=v=>{s.leader=v==='g:r'?'g:'+Math.floor(rand()*COMMON):v;s.lord=s.leader.startsWith('ll:')?s.leader.slice(3):s.start};
 const camp=()=>camps.find(c=>c.id===s.campId),mine=()=>armies.filter(a=>a.camp===s.campId).sort((a,b)=>a.made-b.made),saved=()=>armies.find(a=>a.id===s.armyId);
-const FIELDS=['leader','size','tier','built','useCaps','useMax','useRace','hasCamp','builtCamp','peaks','builtPeaks','useStart','given','caps','ban','army','keep'];
+const FIELDS=['leader','size','tier','built','useTTC','useCaps','useMax','useRace','hasCamp','builtCamp','peaks','builtPeaks','useStart','given','caps','ban','army','keep'];
 // Armies saved before these settings existed lack the fields.
-const OLD={peaks:false,builtPeaks:true,useStart:false,given:[]};
+const OLD={useTTC:true,peaks:false,builtPeaks:true,useStart:false,given:[]};
 const pack=o=>JSON.stringify(FIELDS.map(f=>f==='caps'?Object.keys(CAPS).map(k=>o.caps[k]):o[f]??OLD[f]));
 const dirty=()=>{const a=saved();return!a||pack(a)!==pack(s)};
 // Several armies can share a generic lord, so repeats get a number.
@@ -507,9 +514,9 @@ function show(){
   if(home){try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}return}
   for(const i of['rules','more']){$(i).hidden=panel!==i;$(i+'Btn').setAttribute('aria-expanded',panel===i)}
   $('capBox').hidden=!s.useCaps;for(const[i,row]of[['hasCamp','campRow'],['peaks','peaksRow']]){$(i).checked=s[i];$(row).hidden=!F.switches[i]?.(s)}$('raceRow').hidden=!F.ruleName;$('raceName').textContent=F.ruleName||'';$('tip').hidden=used;$('face').innerHTML=pic(leadName(),'H');
-  for(const i of['size','tier'])$(i).value=s[i];for(const i of['useCaps','useMax','useRace'])$(i).checked=s[i];$('useStart').checked=s.useStart;$('startRow').hidden=!isFirst();$('style').hidden=!STYLE[s.lord];$('style').textContent=(s.leader[0]==='g'?`Rolls with ${full(s.start)}'s odds. `:'')+(STYLE[s.lord]||'');const own=capsOf(s.lord);$('capsReset').hidden=Object.keys(CAPS).every(t=>own[t]===s.caps[t]);$('capsReset').textContent=s.lord==='Default'?'Reset caps':`Use ${full(s.lord)}'s caps`;for(const t in CAPS)if(document.activeElement!==$('cap-'+t))$('cap-'+t).value=s.caps[t];
+  for(const i of['size','tier'])$(i).value=s[i];for(const i of['useTTC','useCaps','useMax','useRace'])$(i).checked=s[i];$('useStart').checked=s.useStart;$('startRow').hidden=!isFirst();$('style').hidden=!STYLE[s.lord];$('style').textContent=(s.leader[0]==='g'?`Rolls with ${full(s.start)}'s odds. `:'')+(STYLE[s.lord]||'');const own=capsOf(s.lord);$('capsReset').hidden=Object.keys(CAPS).every(t=>own[t]===s.caps[t]);$('capsReset').textContent=s.lord==='Default'?'Reset caps':`Use ${full(s.lord)}'s caps`;for(const t in CAPS)if(document.activeElement!==$('cap-'+t))$('cap-'+t).value=s.caps[t];
   for(const t in CAPS)$('cap-'+t).parentElement.hidden=!has(t);$('who').textContent=leadName()+"'s army";$('undo').hidden=!past.length;
-  const c=count(s.army,s.lord),w=odds(s),d=weights('Default',u=>F.plain(u,s)),whole=s.size===20;
+  const c=count(s.army,s),w=odds(s),d=weights('Default',u=>F.plain(u,s)),whole=s.size===20;
   const byType=s.view==='type';$('view').textContent=byType?'Show in recruit order':'Group by type';$('groups').hidden=!byType;$('army').hidden=byType;$('note').textContent=note;
   $('tally').innerHTML=byType?`<li>Core <b>${c.sec[0]}</b></li>${PTS(c)}`:Object.keys(CAPS).filter(has).map(t=>{const m=t==='M',bad=s.useCaps&&(m?whole&&c.M<s.caps.M:c[t]>s.caps[t]);return`<li class="${bad?'over':''}">${TYPES[t]} <b>${c[t]}</b>${!s.useCaps?'':m?(whole?` (min ${s.caps.M})`:''):` of ${s.caps[t]}`}</li>`}).join('')+`<li>Heroes <b>${c.H}</b> of ${heroMax(s.tier)}</li>${PTS(c)}`;
   const gap=s.army.filter(x=>!x).length,out=[];
@@ -518,20 +525,20 @@ function show(){
   const nw=unlocked(s),lost=gone(s).length;
   $('up').innerHTML=nw.length||lost?`<p>${nw.length?`<b>${nw.length} unit${nw.length>1?'s are':' is'} newly unlocked</b> for this lord. Updating swaps some in and leaves the rest of the army, and anything you marked Keep, as it is.`:`<b>${lost} unit${lost>1?'s':''}</b> can no longer be recruited with these settings. Updating replaces only those.`}</p><button id="update">Update army</button>`:'';
   $('msg').textContent=out.join(' ');
-  $('army').innerHTML=`<article class="u ld"><div class="art L"><span>Lord</span>${pic(leadName(),'H')}</div><h3>${esc(leadName())}</h3><p>${s.leader[0]!=='g'?'Legendary Lord':GENERIC[+s.leader.slice(2)][2]?'Unlocked lord':'Generic lord'}</p></article>`+s.army.map((n,i)=>{if(!n)return`<article class="u"><div class="art X"><span>Empty</span></div><h3>Nothing fits</h3><p>Slot ${i+2}</p></article>`;const u=byName[n];return`<article class="u ${s.keep[i]?'kept':''} ${sel===i?'sel':''}" data-k="${i}"><div class="art ${u.r}"><span>${SECS[secOf(u,s.lord)].replace('Heroes','Hero')}</span>${pic(n,u.t)}</div><button class="nm" aria-expanded="${sel===i}"><h3>${esc(n)}</h3></button><p>${s.given[i]?'Starting unit':u.t==='H'?'Character':TYPES[u.t]}${s.keep[i]?', kept':''}</p><div class="act"><button data-a="keep" data-i="${i}" aria-pressed="${!!s.keep[i]}" aria-label="Keep ${esc(n)}">Keep</button><button data-a="re" data-i="${i}" aria-label="Reroll ${esc(n)}">Reroll</button><button data-a="ban" data-i="${i}" aria-label="Ban ${esc(n)}, cannot recruit">Ban</button></div></article>`}).join('');
+  $('army').innerHTML=`<article class="u ld"><div class="art L"><span>Lord</span>${pic(leadName(),'H')}</div><h3>${esc(leadName())}</h3><p>${s.leader[0]!=='g'?'Legendary Lord':GENERIC[+s.leader.slice(2)][2]?'Unlocked lord':'Generic lord'}</p></article>`+s.army.map((n,i)=>{if(!n)return`<article class="u"><div class="art X"><span>Empty</span></div><h3>Nothing fits</h3><p>Slot ${i+2}</p></article>`;const u=byName[n];return`<article class="u ${s.keep[i]?'kept':''} ${sel===i?'sel':''}" data-k="${i}"><div class="art ${u.r}"><span>${SECS[secOf(u,s)].replace('Heroes','Hero')}</span>${pic(n,u.t)}</div><button class="nm" aria-expanded="${sel===i}"><h3>${esc(n)}</h3></button><p>${s.given[i]?'Starting unit':u.t==='H'?'Character':TYPES[u.t]}${s.keep[i]?', kept':''}</p><div class="act"><button data-a="keep" data-i="${i}" aria-pressed="${!!s.keep[i]}" aria-label="Keep ${esc(n)}">Keep</button><button data-a="re" data-i="${i}" aria-label="Reroll ${esc(n)}">Reroll</button><button data-a="ban" data-i="${i}" aria-label="Ban ${esc(n)}, cannot recruit">Ban</button></div></article>`}).join('');
   const row=(cls,t,n,name,sub,act)=>`<div class="r ${cls} ${act?sel===name?'sel':'':'ld'}" ${act?`data-k="${esc(name)}"`:''}><div class="ic ${t[1]}">${pic(name,t[0])}</div><div class="n">${n}</div>${act?`<button class="nm" aria-expanded="${sel===name}"><b>${esc(name)}</b><small>${sub}</small></button>`:`<div><b>${esc(name)}</b><small>${sub}</small></div>`}${act}</div>`;
   $('groups').innerHTML=['H','M','R','C','RC','Mo','A'].map(t=>{
     const m={};s.army.forEach((n,i)=>{if(n&&byName[n].t===t)(m[n]=m[n]||[]).push(i)});
-    const names=Object.keys(m).sort((a,b)=>secOf(byName[a],s.lord)-secOf(byName[b],s.lord)||UNITS.indexOf(byName[a])-UNITS.indexOf(byName[b]));
+    const names=Object.keys(m).sort((a,b)=>secOf(byName[a],s)-secOf(byName[b],s)||UNITS.indexOf(byName[a])-UNITS.indexOf(byName[b]));
     if(t!=='H'&&!names.length)return'';
     const bad=t!=='H'&&s.useCaps&&(t==='M'?whole&&c.M<s.caps.M:c[t]>s.caps[t]);
     const tot=t==='H'?`${c.H+1} of ${heroMax(s.tier)+1}`:!s.useCaps?c[t]:t==='M'?c.M+(whole?`, minimum ${s.caps.M}`:''):`${c[t]} of ${s.caps[t]}`;
     return`<section class="g"><h3>${t==='H'?'Lord and heroes':TYPES[t]}<span class="${bad?'over':''}">${tot}</span></h3>${t==='H'?row('',['H','L'],1,leadName(),s.leader[0]!=='g'?'Legendary Lord':GENERIC[+s.leader.slice(2)][2]?'Unlocked lord':'Generic lord',''):''}${names.map(n=>{const u=byName[n],k=m[n],kept=k.every(i=>s.keep[i]),q=esc(n);
-      return row((kept?'kept ':'')+(fresh.includes(n)?'fresh':''),[t,u.r],k.length,n,[SECS[secOf(u,s.lord)].replace('Heroes','Hero'),F.race[u.r],(g=>g?g===k.length?'starting':g+' starting':'')(k.filter(i=>s.given[i]).length),kept?'kept':''].filter(Boolean).join(', '),`<div class="act"><button data-a="keep" data-n="${q}" aria-pressed="${kept}" aria-label="Keep ${q}">Keep</button><button data-a="re" data-n="${q}" aria-label="Reroll one ${q}">${k.length>1?'Reroll 1':'Reroll'}</button><button data-a="ban" data-n="${q}" aria-label="Ban ${q}, cannot recruit">Ban</button></div>`)}).join('')}</section>`}).join('');
+      return row((kept?'kept ':'')+(fresh.includes(n)?'fresh':''),[t,u.r],k.length,n,[SECS[secOf(u,s)].replace('Heroes','Hero'),F.race[u.r],(g=>g?g===k.length?'starting':g+' starting':'')(k.filter(i=>s.given[i]).length),kept?'kept':''].filter(Boolean).join(', '),`<div class="act"><button data-a="keep" data-n="${q}" aria-pressed="${kept}" aria-label="Keep ${q}">Keep</button><button data-a="re" data-n="${q}" aria-label="Reroll one ${q}">${k.length>1?'Reroll 1':'Reroll'}</button><button data-a="ban" data-n="${q}" aria-label="Ban ${q}, cannot recruit">Ban</button></div>`)}).join('')}</section>`}).join('');
   $('bans').innerHTML=s.ban.length?'<span>Banned:</span>'+s.ban.map(n=>`<button data-un="${esc(n)}">${esc(n)}, allow again</button>`).join(''):'';
   $('notes').innerHTML=[...NOTES,...F.notes].map(([a,b])=>`<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join('');$('oddsh').textContent=s.lord==='Default'?'Odds with no favoured units':'Odds for '+full(s.lord);
   const live=UNITS.filter(u=>w[u.n]>0),T=live.reduce((a,u)=>a+w[u.n],0),top=Math.max(...live.map(u=>w[u.n])),D=Object.values(d).reduce((a,b)=>a+b,0),fav=u=>favoured(w[u.n]/T,d[u.n]/D);
-  $('odds').innerHTML=SECS.map((S,k)=>`<tr><th colspan="6">${S}</th></tr>`+live.filter(u=>secOf(u,s.lord)===k).map(u=>`<tr><td>${esc(u.n)}${u.f==='new'?'<span class="tag">New</span>':''}${fav(u)?'<span class="tag fav">Favoured</span>':''}</td><td title="${TYPES[u.t]}">${u.t}</td><td>${k===3?'':k?u.p:'Free'}</td><td>${maxOf(u,s.lord)<99?maxOf(u,s.lord):'Any'}</td><td>${u.k||'Any'}</td><td><div class="pc">${(100*w[u.n]/T).toFixed(1)}%<i style="width:${70*w[u.n]/top}px"></i></div></td></tr>`).join('')).join('');
+  $('ptsHead').hidden=!s.useTTC;$('odds').innerHTML=SECS.map((S,k)=>`<tr><th colspan="6">${S}</th></tr>`+live.filter(u=>secOf(u,s)===k).map(u=>`<tr><td>${esc(u.n)}${u.f==='new'?'<span class="tag">New</span>':''}${fav(u)?'<span class="tag fav">Favoured</span>':''}</td><td title="${TYPES[u.t]}">${u.t}</td>${s.useTTC?`<td>${k===3?'':k?u.p:'Free'}</td>`:''}<td>${maxOf(u,s.lord)<99?maxOf(u,s.lord):'Any'}</td><td>${u.k||'Any'}</td><td><div class="pc">${(100*w[u.n]/T).toFixed(1)}%<i style="width:${70*w[u.n]/top}px"></i></div></td></tr>`).join('')).join('');
   try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}}
 $('roll').onclick=()=>{push();sel='';roll();show()};
 $('undo').onclick=()=>{if(past.length){const v=s.view;s=JSON.parse(past.pop());s.view=v;s.mode='army';setFaction(facOf(s));sel='';sure='';note='';fresh=[];show()}};
@@ -563,7 +570,7 @@ $('size').onchange=e=>{push();s.size=+e.target.value;note='';fresh=[];s.army=res
 $('up').onclick=e=>{if(e.target.id!=='update')return;push();const u=updateArmy(s);s.army=u.army;for(const x of u.swaps)s.keep[x[2]]=false;s.built=s.tier;F.mark(s);fresh=u.swaps.map(x=>x[1]);
   note=u.swaps.length?`Updated for tier ${s.tier}, ${u.swaps.length} of ${s.army.length} units changed: ${u.swaps.map(x=>`${x[0]} became ${x[1]}`).join(', ')}.`:'No new unit fits this army within its caps, so nothing changed.';show()};
 for(const i of['hasCamp','peaks'])$(i).onchange=e=>{push();s[i]=e.target.checked;note='';fresh=[];show()};
-for(const i of['useCaps','useMax','useRace','useStart'])$(i).onchange=e=>{push();s[i]=e.target.checked;roll();show()};
+for(const i of['useTTC','useCaps','useMax','useRace','useStart'])$(i).onchange=e=>{push();s[i]=e.target.checked;roll();show()};
 $('capsReset').onclick=()=>{push();s.caps=capsOf(s.lord);note='Caps reset. Roll again to use them.';show()};
 for(const t in CAPS)$('cap-'+t).onchange=e=>{push();s.caps[t]=Math.max(0,Math.min(19,Math.round(+e.target.value)||0));e.target.value=s.caps[t];show()};
 const act=(a,idx,n)=>{const w=odds(s);push();used=true;note='';fresh=[];
