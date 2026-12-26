@@ -105,6 +105,7 @@ li{margin-bottom:6px}.note{max-width:75ch}
 // The roller itself knows no faction. Each one adds an entry to FACTIONS, and setFaction loads it.
 // lords, generic: who can lead. cols: the draft columns in units, in order. caps, extra, maxup, style, start: per lord.
 // allow: units these settings permit. plain: the same for the no-favourites comparison. opened: units a switch has just unlocked.
+// fit: how readily other races, or single units, join a lord. Below 1 is rarer. Units with extra weight are left alone.
 // mark: remembers the switches an army was built with. rule: a majority rule, or null. switches: when to show each one.
 const FACTIONS={};
 let F,COLS,LORDS,GENERIC,COMMON,LCAPS,STYLE,UNITS,EXTRA,MAXUP,START,byName;
@@ -118,19 +119,21 @@ const heroMax=t=>t<2?0:t<3?1:2;
 const capsOf=l=>({...(LCAPS[l]||CAPS)});
 const secOf=(u,l)=>F.sec(u,l)??u.s;
 const maxOf=(u,l)=>(MAXUP[l]||{})[u.g]||u.m;
-const odds=s=>weights(s.lord,u=>F.allow(u,s));
+const odds=s=>weights(s.lord,u=>F.allow(u,s),F.fit[s.lord]);
 // Melee infantry counts double, so that the dice reach most minimums before the minimum has to force it.
-function weights(l,ok){
+function weights(l,ok,fit={}){
   const c=Math.max(0,COLS.indexOf(l)),share={},w={},us=UNITS.filter(ok);
   const span=u=>{const v=u.d.split(' ')[c];const[a,b]=v.split('-').map(Number),o=[];for(let i=a;i<=(b||a);i++)o.push(i);return o};
   for(const u of us)if(u.d[0]!=='=')for(const i of span(u))share[i]=(share[i]||0)+1;
-  for(const u of us){w[u.n]=u.d[0]==='='?+u.d.slice(1).split(' ')[c]:span(u).reduce((a,i)=>a+1/share[i],0);w[u.n]+=(EXTRA[l]||{})[u.n]||0;if(u.t==='M')w[u.n]*=2}
+  for(const u of us){w[u.n]=u.d[0]==='='?+u.d.slice(1).split(' ')[c]:span(u).reduce((a,i)=>a+1/share[i],0);w[u.n]+=(EXTRA[l]||{})[u.n]||0;if(u.t==='M')w[u.n]*=2;w[u.n]*=fit[u.n]??((EXTRA[l]||{})[u.n]>0?1:fit[u.r]??1)}
   return w}
 // Favoured means the final chance is at least a tenth higher than with no favourites.
 const favoured=(p,q)=>p>q*1.1;
 function count(a,l){const c={M:0,R:0,C:0,RC:0,A:0,Mo:0,H:0,r:{},sec:[0,0,0,0],g:{}};
   for(const n of a){if(!n)continue;const u=byName[n],r=F.side[u.r]||u.r;c[u.t]++;if(u.t!=='H')c.r[r]=(c.r[r]||0)+1;c.sec[secOf(u,l)]++;c.g[u.g]=(c.g[u.g]||0)+1}return c}
 function deficits(c,s){const R=s.useRace&&F.rule(s);return[s.useCaps&&s.size===20?Math.max(0,s.caps.M-c.M):0,R?Math.max(0,R.short(c)):0]}
+// A unit already in the army is likelier to come up again, so armies look like regiments and not one of everything.
+const PACK=1;
 const rand=()=>{const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]/2**32};
 // "Roll again" is done by drawing only from the units that are still allowed.
 function draw(a,i,s,w,avoid,only){
@@ -143,7 +146,8 @@ function draw(a,i,s,w,avoid,only){
     const[m,r]=deficits(c,s);if(loose){const R=race?r:0,W=race?was[1]:0;return had?m<=Math.max(free,was[0])&&R<=Math.max(free,W):m+R<was[0]+W}return m<=free&&(!race||r<=free)};
   let p=base.filter(u=>ok(u));if(!p.length)p=base.filter(u=>ok(u,true));if(avoid&&p.length>1)p=p.filter(u=>u.n!==avoid);
   if(!p.length)return null;
-  let x=rand()*p.reduce((t,u)=>t+w[u.n],0);for(const u of p)if((x-=w[u.n])<0)return u.n;return p[p.length-1].n}
+  const have=count(a,s.lord).g,wt=u=>w[u.n]*(u.t==='H'?1+PACK*.6:1+PACK*Math.min(2,have[u.g]||0));
+  let x=rand()*p.reduce((t,u)=>t+wt(u),0);for(const u of p)if((x-=wt(u))<0)return u.n;return p[p.length-1].n}
 function rollArmy(s){const w=odds(s);let best=null;
   for(let t=0;t<30;t++){const a=Array.from({length:s.size-1},(_,i)=>s.keep[i]&&s.army[i]||null);
     for(let i=0;i<a.length;i++)if(!a[i])a[i]=draw(a,i,s,w);
@@ -251,6 +255,13 @@ extra:{Grimgor:{'Black Orc Big Boss':1},Azhag:{'Giant River Troll Hag':.5},
 Skarsnik:{'Squig Herd':2,'Colossal Squig':1,'Orc Shaman':-2,'Black Orc Big Boss':-2},
 Grom:{'Goblins':1,'Goblins (Spears)':1,'Nasty Skulkers':.5,'Goblin Archers':.75,'Orc Arrer Boyz':.5,'Goblin Wolf Chariots':2,'Orc Boar Chariots':1.5,'Snotling Pump Wagons':1.33,'Snotling Pump Wagons (Flappas)':1.33,'Snotling Pump Wagons (Spiky Rollers)':1.33,'Stone Trolls':.75,'River Trolls':.75,'Goblin Rock Lobbers':.75,'Goblin Big Boss':1},
 Gorbad:{'Orc Boyz':1.5,'Orc Boyz (Spears)':1.5,'Orc Arrer Boyz':1.5,"Orc Big 'Uns":2,'Orc Boar Boyz':1.5,"Orc Boar Boy Big 'Uns":1.5,'Squig Herd':.75,'Goblin Bolt Throwa':1}},
+// Goblins annoy Grimgor, Black Orcs keep away from Savage Orcs, and Grom's horde is Goblin, Forest Goblin and Night Goblin.
+fit:{Grimgor:{G:.3,N:.25,S:.3,'Rogue Idol':.4,'Doom Diver Catapults':1,'Goblin Bolt Throwa':1,'Goblin Rock Lobbers':1},
+Azhag:{G:.6,N:.35,'Night Goblin Shaman':1},
+Skarsnik:{N:1.4,'Night Goblin Big Boss':1.5,'Rogue Idol':.3},
+Wurrzag:{O:.35,G:.6,N:.4,'Black Orcs':.2,'Black Orcs (Great Weapons)':.2,'Black Orc Big Boss':.2,'Orc Shaman':1,Giant:1.5},
+Grom:{O:.5,S:.2,'Black Orcs':.3,'Black Orcs (Great Weapons)':.3,'Black Orc Big Boss':.3,'Rogue Idol':.4},
+Gorbad:{G:.7,N:.5,S:.2,'Goblin Rock Lobbers':1.5,'Rogue Idol':.3}},
 maxup:{Grimgor:{bo:5},Azhag:{"Orc Big 'Uns":4},Wurrzag:{'Rogue Idol':2,"Savage Orc Big 'Uns":4},Gorbad:{"Orc Big 'Uns":4}},
 sec:(u,l)=>l==='Azhag'&&u.n==='Orc Boar Boyz'?0:l==='Grom'&&u.n.startsWith('Snotling')?1:undefined,
 allow:(u,s)=>(camped(s)||u.r!=='S')&&!(locked(s)&&'OS'.includes(u.r)),
@@ -336,6 +347,9 @@ Volkmar:{'Flagellants':2.5,'Empire Knights':1,'Free Company Militia':1.5,'Warrio
 Wulfhart:{'Huntsmen':3.5,'Archers':2.5,'War Wagon':.8,'War Wagon (Mortar)':.4,'Spearmen':.25},
 Elspeth:{'Handgunners':1.5,'Nuln Ironsides':2.5,'Hochland Long Rifles':1,'Great Cannon':1,'Mortar':.5,'Helblaster Volley Gun':1,'Helstorm Rocket Battery':1,'Marienburg Land Ship':.4,'Steam Tank':.4,'Steam Tank (Volley Gun)':.4,'Outriders':.5,'Outriders (Grenade Launchers)':.25,'Pistoliers':.25,'War Wagon':.4,'War Wagon (Mortar)':.4,'Engineer':2,'Free Company Militia':.25},
 Boris:{'Warriors of Ulric':2.5,'Wolf-kin':1.5,'Teutogen Guard':1.5,'Knights of the White Wolf':2,'Hunting Hounds':1,'Priest of Ulric':2,'Spearmen (Shields)':.5,'Great Cannon':.5}},
+// Few of another cult's troops join a lord. Volkmar's Sigmarites and Boris's Ulricans keep furthest apart.
+fit:{Karl:{F:.5,U:.4,'Huntsmen':.5},Gelt:{F:.35,U:.25,W:1},Volkmar:{U:.1,W:.4,E:.8},Wulfhart:{F:.4,U:.3,K:.5,'Hunting Hounds':3,'Hochland Long Rifles':2},
+Elspeth:{F:.35,U:.2,K:.7},Boris:{F:.15,K:.5,E:.8,W:.6}},
 maxup:{Karl:{'Greatswords':4,'Reiksguard':3},Gelt:{'Luminark of Hysh':2,'Celestial Hurricanum':2},Volkmar:{'Flagellants':6},Wulfhart:{'Huntsmen':6},
 Elspeth:{'Nuln Ironsides':4,'Great Cannon':3,'Mortar':3,'Helblaster Volley Gun':3,'Helstorm Rocket Battery':3,'Marienburg Land Ship':2,st:2},
 Boris:{'Warriors of Ulric':5,'Wolf-kin':3,'Teutogen Guard':3,'Knights of the White Wolf':3}},
@@ -361,7 +375,7 @@ return{name:'Norsca',color:'light-dark(#2f5d6b,#1a3943)',
 cols:['Default'],
 lords:[['Wulfrik','Wulfrik the Wanderer'],['Throgg','Throgg'],['Sayl','Sayl the Faithless'],['Default','No favoured units']],
 generic:[['Marauder Chieftain','B'],['Great Shaman-Sorcerer','B'],['Azrik the Maze Keeper','Y',1],['Burplesmirk Spewpit','Y',1]],
-caps:{Wulfrik:{M:9,R:3,C:4,RC:3,A:0,Mo:5},Throgg:{M:5,R:2,C:2,RC:2,A:0,Mo:10},Sayl:{M:8,R:3,C:5,RC:2,A:0,Mo:4},Default:{M:7,R:4,C:3,RC:3,A:0,Mo:5}},
+caps:{Wulfrik:{M:9,R:3,C:4,RC:3,A:0,Mo:5},Throgg:{M:4,R:2,C:1,RC:1,A:0,Mo:12},Sayl:{M:8,R:3,C:5,RC:2,A:0,Mo:4},Default:{M:7,R:4,C:3,RC:3,A:0,Mo:5}},
 style:{Wulfrik:"A raiding warband. Marauders, Berserkers and Champions charge in with chariots, horsemen and Mammoths.",
 Throgg:"The Monstrous Horde. Trolls of every kind with Fimir and Skin Wolves, and only a few Marauders.",
 Sayl:"Steppe tribes and sorcery. Kurgan Horsemen, Bearmen and Shaman-Sorcerers, with a Curs'd Ettin or Chaos Warriors."},
@@ -417,7 +431,9 @@ Fimir Noble|3|H|I||2|=.5|new`,n=>n.startsWith("Curs'd Ettin")?'et':n),
 // Extra weight for each lord, from their bonuses and starting army in the game files.
 extra:{Wulfrik:{'Marauders':.5,'Marauders (Great Weapons)':1,'Marauder Berserkers':1,'Marauder Champions':.5,'Marauder Champions (Great Weapons)':.5,'Marauder Chariots':1,'Marauder Horsemen':.3,'Marauder Horsemen (Throwing Axes)':.75,'Marauder Horsemasters':.3,'Feral Mammoth':.9,'War Mammoth':.6,'Skin Wolves':.25,'Skin Wolf Werekin':.75},
 Throgg:{'Norscan Trolls':3,'Norscan Ice Trolls':3,'Fimir Warriors':.5,'Fimir Warriors (Great Weapons)':.5,'Skin Wolves':.75,'Skin Wolves (Armoured)':.5,'Norscan Ice Wolves':.25,'Norscan Giant':.2,'Fimir Balefiend':1.5},
-Sayl:{'Kurgan Horsemen (Dual Weapons)':1.25,'Kurgan Horsemen (Great Weapons)':1.25,'Marauder Bearmen':1.25,'Marauder Bearmen (Great Weapons)':1,"Curs'd Ettin":.4,"Curs'd Ettin (Runecaller)":.6,'Chaos Warriors':.5,'Chaos Spawn':.5,'Shaman-Sorcerer':3,'Fimir Noble':.75}},
+Sayl:{'Kurgan Horsemen (Dual Weapons)':1.75,'Kurgan Horsemen (Great Weapons)':1.75,'Marauder Bearmen':1.25,'Marauder Bearmen (Great Weapons)':1,"Curs'd Ettin":.4,"Curs'd Ettin (Runecaller)":.6,'Chaos Warriors':.5,'Chaos Spawn':.5,'Shaman-Sorcerer':3,'Fimir Noble':.75}},
+// Wulfrik raids with Marauders, Throgg leads monsters with few men, and Sayl's Kurgan come from the steppes.
+fit:{Wulfrik:{D:.4,Q:.6,I:.6,Y:.6,V:.8},Throgg:{B:.6,D:.2,Y:.5,'Chaos Spawn':1,V:1.2,'Chaos Trolls':2,'Chaos Trolls (Armoured)':2,'Bile Trolls':2,'River Trolls':2,'Stone Trolls':2},Sayl:{Q:.5,V:.5,I:.8,'Marauder Champions':.6,'Marauder Champions (Great Weapons)':.6,'Marauder Berserkers':.6}},
 maxup:{Wulfrik:{'Marauder Berserkers':4,'Marauder Champions':3,'Marauder Champions (Great Weapons)':3,'Marauder Chariots':4,'Feral Mammoth':3,'War Mammoth':2},
 Throgg:{'Norscan Trolls':5,'Norscan Ice Trolls':5,'Fimir Warriors':3,'Fimir Warriors (Great Weapons)':3},
 Sayl:{'Marauder Bearmen':4,'Marauder Bearmen (Great Weapons)':3,'Kurgan Horsemen (Dual Weapons)':3,'Kurgan Horsemen (Great Weapons)':3,'Chaos Warriors':3,'Chaos Spawn':3}},
@@ -432,7 +448,7 @@ notes:[["Odds and maximums","These were rebalanced from an older dice table, wit
 <script>{
 setFaction(Object.keys(FACTIONS)[0]);
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),KEY='gsRoller1';
-const NOTES=[["Core, Special and Rare", "The first five units come from Core. Special stops at 10 units and Rare at 5."], ["Caps", "Melee infantry units have double odds, and their minimum applies only to a full army of 20."], ["Starting units", "They ignore the tier setting and stay until you reroll or ban them."], ["New tiers", "Up to about a third of the army changes, only to newly unlocked units. Units marked Keep stay."], ["Heroes", "None at tier 1, one at tier 2 and up to two from tier 3. Ban any you can't recruit yet."], ["Later armies", "Generic and unlockable lords use the starting Legendary Lord's odds and caps. Each Legendary Lord leads one army at a time."], ["Tags in the odds table", "Favoured units come up more often for this lord than for one with no favourites. The odds and maximums for units tagged New are newer suggestions."]];
+const NOTES=[["Core, Special and Rare", "The first five units come from Core. Special stops at 10 units and Rare at 5."], ["Caps", "Melee infantry units have double odds, and their minimum applies only to a full army of 20."], ["Repeats and guests", "A unit already in the army is likelier to come up again. Units that don't suit the lord are rarer, but can still turn up."], ["Starting units", "They ignore the tier setting and stay until you reroll or ban them."], ["New tiers", "Up to about a third of the army changes, only to newly unlocked units. Units marked Keep stay."], ["Heroes", "None at tier 1, one at tier 2 and up to two from tier 3. Ban any you can't recruit yet."], ["Later armies", "Generic and unlockable lords use the starting Legendary Lord's odds and caps. Each Legendary Lord leads one army at a time."], ["Tags in the odds table", "Favoured units come up more often for this lord than for one with no favourites. The odds and maximums for units tagged New are newer suggestions."]];
 const DIE='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 90 27v46L50 96 10 73V27z" fill="#e8b923"/><path d="M50 4 90 27 74 66z" fill="#ffd95a"/><path d="M50 4 10 27l16 39z" fill="#f3c83a"/><path d="M50 4 74 66H26z" fill="#ffe894"/><path d="M26 66h48L50 96z" fill="#c9971a"/><path d="M90 27v46L74 66zM10 27v46l16-7z" fill="#b38212"/><path d="M74 66l16 7-40 23zM26 66l-16 7 40 23z" fill="#96690b"/><text x="50" y="58" text-anchor="middle" font-family="Protest Strike,Impact,sans-serif" font-size="25" fill="#3a0d0d">20</text></svg>';
 const G={M:'M6 34 24 12l-4-6 14 4 0 12-7-4L10 38z',R:'M10 4q24 16 0 32M10 4v32M4 20h30m-7-6 7 6-7 6',C:'M4 28q2-14 16-14l4-8 4 6 8 8-3 5-8-2-3 6v7M12 26v10M20 27v9M4 28v6',RC:'M4 32q2-12 14-12l4-6 7 9-3 4-6-1v10M9 30v6M22 3q14 6 12 18M22 3l12 18',A:'M4 34h32M8 34 20 16l12 18M6 22 30 8M30 8a4 4 0 1 0 5-3',Mo:'M6 12q14-10 28 0v14q-14 12-28 0zM10 22l4 7 3-6 3 7 3-7 3 6 4-7M13 14h4M23 14h4',H:'M6 32h28M7 28 4 10l9 8 7-12 7 12 9-8-3 18z'};
 const icon=t=>`<svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${G[t]}"/></svg>`;
