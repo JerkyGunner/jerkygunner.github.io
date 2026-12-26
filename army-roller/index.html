@@ -36,6 +36,7 @@ button:disabled{opacity:.45;cursor:default}
 .inarmy #roll.main{background:var(--sun);color:#18200d;border-color:var(--sun)}
 #fleet{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#fleet:empty{display:none}#fleet [aria-current=true]{background:#fff;color:#18200d;border-color:#fff;opacity:1}
 #save:not(:disabled){background:#fff;color:#18200d;border-color:#fff}#save:disabled{border-color:transparent;opacity:.8}
+#modBox{border:0;border-top:1px solid #ffffff50;margin:16px 0 0;padding:14px 0 0}#modBox legend{float:left;width:100%;padding:0;font:400 20px "Protest Strike",Impact,sans-serif}#mods{clear:both;margin-top:4px;padding-top:4px}#mods small{display:block;font-weight:400}
 .checks{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:10px}.checks label{display:flex;gap:8px;align-items:center;min-height:44px}.checks input{width:20px;height:20px;accent-color:var(--sun)}
 #tally{display:flex;flex-wrap:wrap;gap:6px 22px;padding:0;margin:18px 0 0;list-style:none;font-size:15px}#tally b{font-weight:700}#tally .over{color:var(--bad);font-weight:700}
 #msg{color:var(--bad);margin:0 0 12px}#msg:empty{display:none}
@@ -81,8 +82,9 @@ li{margin-bottom:6px}.note{max-width:75ch}
 <button id="roll">Roll again</button><button id="save">Save army</button><button id="undo">Undo</button>
 <span class="gap"></span><button id="rulesBtn" class="pb" aria-controls="rules">Rules</button><button id="moreBtn" class="pb" aria-controls="more">More</button></div>
 <div id="rules" class="panel" hidden>
-<div class="checks"><label class="sz">Army size, with lord<select id="size"></select></label><label id="startRow"><input type="checkbox" id="useStart">Include starting units</label><label id="campRow"><input type="checkbox" id="hasCamp">Savage Orc camp available</label><label><input type="checkbox" id="useTTC" checked>Tabletop Caps mod</label><label><input type="checkbox" id="useMax" checked>Max per unit</label><label id="raceRow"><input type="checkbox" id="useRace" checked><span id="raceName"></span></label><label><input type="checkbox" id="useCaps" checked>Unit type caps</label></div>
-<div id="capBox"><div id="caps"></div><p>Raise a cap by one for each red skill your lord has maxed out.</p><button id="capsReset"></button></div></div>
+<div class="checks"><label class="sz">Army size, with lord<select id="size"></select></label><label id="startRow"><input type="checkbox" id="useStart">Include starting units</label><label id="campRow"><input type="checkbox" id="hasCamp">Savage Orc camp available</label><label><input type="checkbox" id="useMax" checked>Max per unit</label><label id="raceRow"><input type="checkbox" id="useRace" checked><span id="raceName"></span></label><label><input type="checkbox" id="useCaps" checked>Unit type caps</label></div>
+<div id="capBox"><div id="caps"></div><p>Raise a cap by one for each red skill your lord has maxed out.</p><button id="capsReset"></button></div>
+<fieldset id="modBox"><legend>Mods</legend><div class="checks" id="mods"></div></fieldset></div>
 <div id="more" class="panel" hidden><label>Campaign name<input type="text" id="campName" maxlength="60" autocomplete="off"></label><button id="view"></button><button id="copy">Copy list</button><button id="del">Delete army</button><button id="drop">Delete campaign</button></div>
 </div></header>
 <main>
@@ -108,22 +110,26 @@ li{margin-bottom:6px}.note{max-width:75ch}
 // fit: how readily other races, or single units, join a lord. Below 1 is rarer. Units with extra weight are left alone.
 // mark: remembers the switches an army was built with. rule: a majority rule, or null. switches: when to show each one.
 const FACTIONS={};
+// Game mods a player can tick, saved with each army as s.mods. A mod that adds units lists its factions here,
+// and its units go in the faction's list with the flag mod:<id>, so they roll only when it is ticked.
+const MODS={ttc:{name:'Tabletop Caps',about:'Special and Rare units cost points, just as in the mod.'}};
+const modOn=(s,m)=>s.mods.includes(m);
 let F,COLS,LORDS,GENERIC,COMMON,LCAPS,STYLE,UNITS,EXTRA,MAXUP,START,byName;
 const setFaction=k=>{F=FACTIONS[k];({cols:COLS,lords:LORDS,generic:GENERIC,caps:LCAPS,style:STYLE,units:UNITS,extra:EXTRA,maxup:MAXUP,start:START}=F);COMMON=GENERIC.filter(g=>!g[2]).length;byName=Object.fromEntries(UNITS.map(u=>[u.n,u]))};
 // Sections and points follow the Tabletop Caps mod (github.com/chadvandy/groovy_ttc), so 1:2 is Special for 2 points.
 // name | section:points | type | race | max | tier | slots or =weights | flags. A number or range is a dice slot; units sharing a slot split it.
-const readUnits=(t,group=n=>n)=>t.split('\n').map(l=>{const [n,s,t,r,m,k,d,f]=l.split('|');return{n,s:+s[0],p:+s.slice(2),t,r,m:m?+m:99,k:+k,d,f:f||'',g:group(n)}});
+const readUnits=(t,group=n=>n)=>t.split('\n').map(l=>{const [n,s,t,r,m,k,d,f]=l.split('|');return{n,s:+s[0],p:+s.slice(2),t,r,m:m?+m:99,k:+k,d,f:f||'',mod:/mod:(\w+)/.exec(f)?.[1],g:group(n)}});
 const TYPES={M:'Melee infantry',R:'Ranged infantry',C:'Cavalry',RC:'Ranged cavalry',A:'Artillery',Mo:'Monsters & beasts',H:'Hero'};
 const CAPS={M:7,R:4,C:4,RC:2,A:3,Mo:4},SECS=['Core','Special','Rare','Heroes'],SECMAX={Special:10,Rare:5};
 // No heroes at tier 1 (their own tier is 2), one at tier 2 and two from tier 3.
 const heroMax=t=>t<2?0:t<3?1:2;
 const capsOf=l=>({...(LCAPS[l]||CAPS)});
 // With Tabletop Caps on, only the mod's own exceptions apply. Without it, a lord's signature units move down a section.
-const secOf=(u,s)=>(s.useTTC?F.ttc?.(u,s):F.sec(u,s.lord))??u.s;
+const secOf=(u,s)=>(modOn(s,'ttc')?F.ttc?.(u,s):F.sec(u,s.lord))??u.s;
 const maxOf=(u,l)=>(MAXUP[l]||{})[u.g]||u.m;
 // With Tabletop Caps on, signature units that are not Core only have the later slots, so they get better odds there.
 const SIGNATURE=2.5;
-const odds=s=>{const w=weights(s.lord,u=>F.allow(u,s),F.fit[s.lord]);if(s.useTTC)for(const n in w)if(F.sec(byName[n],s.lord)===0&&secOf(byName[n],s))w[n]*=SIGNATURE;return w};
+const odds=s=>{const w=weights(s.lord,u=>(!u.mod||modOn(s,u.mod))&&F.allow(u,s),F.fit[s.lord]);if(modOn(s,'ttc'))for(const n in w)if(F.sec(byName[n],s.lord)===0&&secOf(byName[n],s))w[n]*=SIGNATURE;return w};
 // Melee infantry counts double, so that the dice reach most minimums before the minimum has to force it.
 function weights(l,ok,fit={}){
   const c=Math.max(0,COLS.indexOf(l)),share={},w={},us=UNITS.filter(ok);
@@ -136,7 +142,7 @@ const favoured=(p,q)=>p>q*1.1;
 function count(a,s){const c={M:0,R:0,C:0,RC:0,A:0,Mo:0,H:0,r:{},sec:[0,0,0,0],pts:[0,0,0,0],g:{}};
   for(const n of a){if(!n)continue;const u=byName[n],r=F.side[u.r]||u.r;c[u.t]++;if(u.t!=='H')c.r[r]=(c.r[r]||0)+1;const k=secOf(u,s);c.sec[k]++;c.pts[k]+=u.p;c.g[u.g]=(c.g[u.g]||0)+1}return c}
 // Tabletop Caps limits points. Otherwise the same limits count units.
-const spent=(c,s)=>s.useTTC?c.pts:c.sec;
+const spent=(c,s)=>modOn(s,'ttc')?c.pts:c.sec;
 function deficits(c,s){const R=s.useRace&&F.rule(s);return[s.useCaps&&s.size===20?Math.max(0,s.caps.M-c.M):0,R?Math.max(0,R.short(c)):0]}
 // A unit already in the army is likelier to come up again, so armies look like regiments and not one of everything.
 const PACK=1;
@@ -457,12 +463,12 @@ notes:[["Odds and maximums","These were rebalanced from an older dice table, wit
 <script>{
 setFaction(Object.keys(FACTIONS)[0]);
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),KEY='gsRoller1';
-const NOTES=[["Core, Special and Rare", "The first five units come from Core. After that, an army takes up to 10 Special and 5 Rare."], ["Tabletop Caps", "When ticked, armies follow the mod exactly: Special and Rare units cost 1 to 3 points, and the limits count points. When not, the limits count units, and some of a lord's signature units move down a section, such as Throgg's Trolls to Core."], ["Caps", "Melee infantry units have double odds, and their minimum applies only to a full army of 20."], ["Repeats and guests", "A unit already in the army is likelier to come up again. Units that don't suit the lord are rarer, but can still turn up."], ["Starting units", "They ignore the tier setting and stay until you reroll or ban them."], ["New tiers", "Up to about a third of the army changes, only to newly unlocked units. Units marked Keep stay."], ["Heroes", "None at tier 1, one at tier 2 and up to two from tier 3. Ban any you can't recruit yet."], ["Later armies", "Generic and unlockable lords use the starting Legendary Lord's odds and caps. Each Legendary Lord leads one army at a time."], ["Tags in the odds table", "Favoured units come up more often for this lord than for one with no favourites. The odds and maximums for units tagged New are newer suggestions."]];
+const NOTES=[["Core, Special and Rare", "The first five units come from Core. After that, an army takes up to 10 Special and 5 Rare."], ["Tabletop Caps", "When ticked under Mods, armies follow the mod exactly: Special and Rare units cost 1 to 3 points, and the limits count points. When not, the limits count units, and some of a lord's signature units move down a section, such as Throgg's Trolls to Core."], ["Caps", "Melee infantry units have double odds, and their minimum applies only to a full army of 20."], ["Repeats and guests", "A unit already in the army is likelier to come up again. Units that don't suit the lord are rarer, but can still turn up."], ["Starting units", "They ignore the tier setting and stay until you reroll or ban them."], ["New tiers", "Up to about a third of the army changes, only to newly unlocked units. Units marked Keep stay."], ["Heroes", "None at tier 1, one at tier 2 and up to two from tier 3. Ban any you can't recruit yet."], ["Later armies", "Generic and unlockable lords use the starting Legendary Lord's odds and caps. Each Legendary Lord leads one army at a time."], ["Tags in the odds table", "Favoured units come up more often for this lord than for one with no favourites. The odds and maximums for units tagged New are newer suggestions."]];
 const DIE='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 90 27v46L50 96 10 73V27z" fill="#e8b923"/><path d="M50 4 90 27 74 66z" fill="#ffd95a"/><path d="M50 4 10 27l16 39z" fill="#f3c83a"/><path d="M50 4 74 66H26z" fill="#ffe894"/><path d="M26 66h48L50 96z" fill="#c9971a"/><path d="M90 27v46L74 66zM10 27v46l16-7z" fill="#b38212"/><path d="M74 66l16 7-40 23zM26 66l-16 7 40 23z" fill="#96690b"/><text x="50" y="58" text-anchor="middle" font-family="Protest Strike,Impact,sans-serif" font-size="25" fill="#3a0d0d">20</text></svg>';
 const G={M:'M6 34 24 12l-4-6 14 4 0 12-7-4L10 38z',R:'M10 4q24 16 0 32M10 4v32M4 20h30m-7-6 7 6-7 6',C:'M4 28q2-14 16-14l4-8 4 6 8 8-3 5-8-2-3 6v7M12 26v10M20 27v9M4 28v6',RC:'M4 32q2-12 14-12l4-6 7 9-3 4-6-1v10M9 30v6M22 3q14 6 12 18M22 3l12 18',A:'M4 34h32M8 34 20 16l12 18M6 22 30 8M30 8a4 4 0 1 0 5-3',Mo:'M6 12q14-10 28 0v14q-14 12-28 0zM10 22l4 7 3-6 3 7 3-7 3 6 4-7M13 14h4M23 14h4',H:'M6 32h28M7 28 4 10l9 8 7-12 7 12 9-8-3 18z'};
 const icon=t=>`<svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${G[t]}"/></svg>`;
 // The game's unit card, or the type icon where there is no card.
-const PTS=c=>[1,2].map(k=>`<li class="${spent(c,s)[k]>SECMAX[SECS[k]]?'over':''}">${SECS[k]}${s.useTTC?' points':''} <b>${spent(c,s)[k]}</b> of ${SECMAX[SECS[k]]}</li>`).join('');
+const PTS=c=>[1,2].map(k=>`<li class="${spent(c,s)[k]>SECMAX[SECS[k]]?'over':''}">${SECS[k]}${modOn(s,'ttc')?' points':''} <b>${spent(c,s)[k]}</b> of ${SECMAX[SECS[k]]}</li>`).join('');
 const has=t=>UNITS.some(u=>u.t===t);
 const keyOf=f=>Object.keys(FACTIONS).find(k=>FACTIONS[k]===f);
 const pic=(n,t,k=keyOf(F))=>{const c=CARDS[k];return c&&n in c.at?`<div class="cd ${k}" style="background-position:${100*c.at[n]/(c.n-1)}% 0"></div>`:icon(t)};
@@ -471,7 +477,7 @@ const banner=k=>`<img src="art/${BANNERS[k]}" alt="">`;
 const uid=()=>Date.now().toString(36)+Math.floor(rand()*1e9).toString(36);
 let camps=[],armies=[],store=null,panel='',sel='',used=false,state='Loading your saved armies.',busy=false,sure='';
 const FIRST=Object.keys(FACTIONS)[0],facOf=o=>o.faction||FIRST;
-let homeFaction=FIRST,s={faction:FIRST,campId:uid(),armyId:uid(),campName:'',start:LORDS[0][0],lord:LORDS[0][0],leader:'ll:'+LORDS[0][0],size:20,tier:5,built:5,useTTC:true,useCaps:true,useMax:true,useRace:true,hasCamp:true,builtCamp:true,peaks:false,builtPeaks:true,useStart:true,given:[],caps:capsOf(LORDS[0][0]),ban:[],army:[],keep:[],view:'type',mode:'home'},past=[],fresh=[],note='';
+let homeFaction=FIRST,s={faction:FIRST,campId:uid(),armyId:uid(),campName:'',start:LORDS[0][0],lord:LORDS[0][0],leader:'ll:'+LORDS[0][0],size:20,tier:5,built:5,mods:['ttc'],useCaps:true,useMax:true,useRace:true,hasCamp:true,builtCamp:true,peaks:false,builtPeaks:true,useStart:true,given:[],caps:capsOf(LORDS[0][0]),ban:[],army:[],keep:[],view:'type',mode:'home'},past=[],fresh=[],note='';
 const full=(k,f=F)=>k==='Default'?'Your lord':f.lords.find(l=>l[0]===k)[1];
 $('size').innerHTML=Array.from({length:15},(_,i)=>`<option>${20-i}</option>`).join('');
 $('caps').innerHTML=Object.keys(CAPS).map(t=>`<label>${TYPES[t]}, ${t==='M'?'minimum':'maximum'}<input type="number" id="cap-${t}" min="0" max="19"></label>`).join('');
@@ -480,14 +486,16 @@ const nameOf=l=>l.startsWith('g:')?GENERIC[+l.slice(2)][0]:full(l.slice(3));
 const leadName=()=>nameOf(s.leader);
 const setLead=v=>{s.leader=v==='g:r'?'g:'+Math.floor(rand()*COMMON):v;s.lord=s.leader.startsWith('ll:')?s.leader.slice(3):s.start};
 const camp=()=>camps.find(c=>c.id===s.campId),mine=()=>armies.filter(a=>a.camp===s.campId).sort((a,b)=>a.made-b.made),saved=()=>armies.find(a=>a.id===s.armyId);
-const FIELDS=['leader','size','tier','built','useTTC','useCaps','useMax','useRace','hasCamp','builtCamp','peaks','builtPeaks','useStart','given','caps','ban','army','keep'];
+const FIELDS=['leader','size','tier','built','mods','useCaps','useMax','useRace','hasCamp','builtCamp','peaks','builtPeaks','useStart','given','caps','ban','army','keep'];
 // Armies saved before these settings existed lack the fields.
-const OLD={useTTC:true,peaks:false,builtPeaks:true,useStart:false,given:[]};
-const pack=o=>JSON.stringify(FIELDS.map(f=>f==='caps'?Object.keys(CAPS).map(k=>o.caps[k]):o[f]??OLD[f]));
+const OLD={peaks:false,builtPeaks:true,useStart:false,given:[]};
+// Armies saved before there was a list of mods had one switch for Tabletop Caps, or none.
+const field=(o,f)=>f==='mods'?o.mods??(o.useTTC===false?[]:['ttc']):o[f]??OLD[f];
+const pack=o=>JSON.stringify(FIELDS.map(f=>f==='caps'?Object.keys(CAPS).map(k=>o.caps[k]):field(o,f)));
 const dirty=()=>{const a=saved();return!a||pack(a)!==pack(s)};
 // Several armies can share a generic lord, so repeats get a number.
 const label=a=>{const same=mine().filter(x=>x.leader===a.leader),i=same.findIndex(x=>x.id===a.id);return nameOf(a.leader)+(i>0?' '+(i+1):'')};
-const open=a=>{for(const f of FIELDS)s[f]=JSON.parse(JSON.stringify(a[f]??OLD[f]??s[f]));s.armyId=a.id;setLead(s.leader)};
+const open=a=>{for(const f of FIELDS)s[f]=JSON.parse(JSON.stringify(field(a,f)??s[f]));s.armyId=a.id;setLead(s.leader)};
 // Only a campaign's first army, led by its starting Legendary Lord, gets the starting units.
 const isFirst=()=>{const m=mine();return(!m.length||m[0].id===s.armyId)&&s.leader==='ll:'+s.start&&!!START[s.start]};
 function roll(){note='';fresh=[];const f=rollFirst(s,s.useStart&&isFirst());s.army=f.army;s.keep=f.keep;s.given=f.given;s.built=s.tier;F.mark(s);s.keep=s.army.map((_,i)=>!!s.keep[i])}
@@ -513,10 +521,10 @@ function show(){
   for(const i of['home','lead'])$(i).hidden=!home;for(const i of['page','head','goHome'])$(i).hidden=home;
   if(home){try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}return}
   for(const i of['rules','more']){$(i).hidden=panel!==i;$(i+'Btn').setAttribute('aria-expanded',panel===i)}
-  $('capBox').hidden=!s.useCaps;for(const[i,row]of[['hasCamp','campRow'],['peaks','peaksRow']]){$(i).checked=s[i];$(row).hidden=!F.switches[i]?.(s)}$('raceRow').hidden=!F.ruleName;$('raceName').textContent=F.ruleName||'';$('tip').hidden=used;$('face').innerHTML=pic(leadName(),'H');
-  for(const i of['size','tier'])$(i).value=s[i];for(const i of['useTTC','useCaps','useMax','useRace'])$(i).checked=s[i];$('useStart').checked=s.useStart;$('startRow').hidden=!isFirst();$('style').hidden=!STYLE[s.lord];$('style').textContent=(s.leader[0]==='g'?`Rolls with ${full(s.start)}'s odds. `:'')+(STYLE[s.lord]||'');const own=capsOf(s.lord);$('capsReset').hidden=Object.keys(CAPS).every(t=>own[t]===s.caps[t]);$('capsReset').textContent=s.lord==='Default'?'Reset caps':`Use ${full(s.lord)}'s caps`;for(const t in CAPS)if(document.activeElement!==$('cap-'+t))$('cap-'+t).value=s.caps[t];
+  $('capBox').hidden=!s.useCaps;$('mods').innerHTML=Object.entries(MODS).filter(([,m])=>!m.factions||m.factions.includes(s.faction)).map(([k,m])=>`<label><input type="checkbox" data-mod="${k}" ${modOn(s,k)?'checked':''}><span>${m.name}<small>${m.about}</small></span></label>`).join('');for(const[i,row]of[['hasCamp','campRow'],['peaks','peaksRow']]){$(i).checked=s[i];$(row).hidden=!F.switches[i]?.(s)}$('raceRow').hidden=!F.ruleName;$('raceName').textContent=F.ruleName||'';$('tip').hidden=used;$('face').innerHTML=pic(leadName(),'H');
+  for(const i of['size','tier'])$(i).value=s[i];for(const i of['useCaps','useMax','useRace'])$(i).checked=s[i];$('useStart').checked=s.useStart;$('startRow').hidden=!isFirst();$('style').hidden=!STYLE[s.lord];$('style').textContent=(s.leader[0]==='g'?`Rolls with ${full(s.start)}'s odds. `:'')+(STYLE[s.lord]||'');const own=capsOf(s.lord);$('capsReset').hidden=Object.keys(CAPS).every(t=>own[t]===s.caps[t]);$('capsReset').textContent=s.lord==='Default'?'Reset caps':`Use ${full(s.lord)}'s caps`;for(const t in CAPS)if(document.activeElement!==$('cap-'+t))$('cap-'+t).value=s.caps[t];
   for(const t in CAPS)$('cap-'+t).parentElement.hidden=!has(t);$('who').textContent=leadName()+"'s army";$('undo').hidden=!past.length;
-  const c=count(s.army,s),w=odds(s),d=weights('Default',u=>F.plain(u,s)),whole=s.size===20;
+  const c=count(s.army,s),w=odds(s),d=weights('Default',u=>(!u.mod||modOn(s,u.mod))&&F.plain(u,s)),whole=s.size===20;
   const byType=s.view==='type';$('view').textContent=byType?'Show in recruit order':'Group by type';$('groups').hidden=!byType;$('army').hidden=byType;$('note').textContent=note;
   $('tally').innerHTML=byType?`<li>Core <b>${c.sec[0]}</b></li>${PTS(c)}`:Object.keys(CAPS).filter(has).map(t=>{const m=t==='M',bad=s.useCaps&&(m?whole&&c.M<s.caps.M:c[t]>s.caps[t]);return`<li class="${bad?'over':''}">${TYPES[t]} <b>${c[t]}</b>${!s.useCaps?'':m?(whole?` (min ${s.caps.M})`:''):` of ${s.caps[t]}`}</li>`}).join('')+`<li>Heroes <b>${c.H}</b> of ${heroMax(s.tier)}</li>${PTS(c)}`;
   const gap=s.army.filter(x=>!x).length,out=[];
@@ -538,7 +546,7 @@ function show(){
   $('bans').innerHTML=s.ban.length?'<span>Banned:</span>'+s.ban.map(n=>`<button data-un="${esc(n)}">${esc(n)}, allow again</button>`).join(''):'';
   $('notes').innerHTML=[...NOTES,...F.notes].map(([a,b])=>`<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join('');$('oddsh').textContent=s.lord==='Default'?'Odds with no favoured units':'Odds for '+full(s.lord);
   const live=UNITS.filter(u=>w[u.n]>0),T=live.reduce((a,u)=>a+w[u.n],0),top=Math.max(...live.map(u=>w[u.n])),D=Object.values(d).reduce((a,b)=>a+b,0),fav=u=>favoured(w[u.n]/T,d[u.n]/D);
-  $('ptsHead').hidden=!s.useTTC;$('odds').innerHTML=SECS.map((S,k)=>`<tr><th colspan="6">${S}</th></tr>`+live.filter(u=>secOf(u,s)===k).map(u=>`<tr><td>${esc(u.n)}${u.f==='new'?'<span class="tag">New</span>':''}${fav(u)?'<span class="tag fav">Favoured</span>':''}</td><td title="${TYPES[u.t]}">${u.t}</td>${s.useTTC?`<td>${k===3?'':k?u.p:'Free'}</td>`:''}<td>${maxOf(u,s.lord)<99?maxOf(u,s.lord):'Any'}</td><td>${u.k||'Any'}</td><td><div class="pc">${(100*w[u.n]/T).toFixed(1)}%<i style="width:${70*w[u.n]/top}px"></i></div></td></tr>`).join('')).join('');
+  $('ptsHead').hidden=!modOn(s,'ttc');$('odds').innerHTML=SECS.map((S,k)=>`<tr><th colspan="6">${S}</th></tr>`+live.filter(u=>secOf(u,s)===k).map(u=>`<tr><td>${esc(u.n)}${u.f==='new'?'<span class="tag">New</span>':''}${fav(u)?'<span class="tag fav">Favoured</span>':''}</td><td title="${TYPES[u.t]}">${u.t}</td>${modOn(s,'ttc')?`<td>${k===3?'':k?u.p:'Free'}</td>`:''}<td>${maxOf(u,s.lord)<99?maxOf(u,s.lord):'Any'}</td><td>${u.k||'Any'}</td><td><div class="pc">${(100*w[u.n]/T).toFixed(1)}%<i style="width:${70*w[u.n]/top}px"></i></div></td></tr>`).join('')).join('');
   try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}}
 $('roll').onclick=()=>{push();sel='';roll();show()};
 $('undo').onclick=()=>{if(past.length){const v=s.view;s=JSON.parse(past.pop());s.view=v;s.mode='army';setFaction(facOf(s));sel='';sure='';note='';fresh=[];show()}};
@@ -570,7 +578,8 @@ $('size').onchange=e=>{push();s.size=+e.target.value;note='';fresh=[];s.army=res
 $('up').onclick=e=>{if(e.target.id!=='update')return;push();const u=updateArmy(s);s.army=u.army;for(const x of u.swaps)s.keep[x[2]]=false;s.built=s.tier;F.mark(s);fresh=u.swaps.map(x=>x[1]);
   note=u.swaps.length?`Updated for tier ${s.tier}, ${u.swaps.length} of ${s.army.length} units changed: ${u.swaps.map(x=>`${x[0]} became ${x[1]}`).join(', ')}.`:'No new unit fits this army within its caps, so nothing changed.';show()};
 for(const i of['hasCamp','peaks'])$(i).onchange=e=>{push();s[i]=e.target.checked;note='';fresh=[];show()};
-for(const i of['useTTC','useCaps','useMax','useRace','useStart'])$(i).onchange=e=>{push();s[i]=e.target.checked;roll();show()};
+$('mods').onchange=e=>{push();const m=e.target.dataset.mod;s.mods=Object.keys(MODS).filter(k=>k===m?e.target.checked:modOn(s,k));roll();show();document.querySelector(`[data-mod="${m}"]`)?.focus()};
+for(const i of['useCaps','useMax','useRace','useStart'])$(i).onchange=e=>{push();s[i]=e.target.checked;roll();show()};
 $('capsReset').onclick=()=>{push();s.caps=capsOf(s.lord);note='Caps reset. Roll again to use them.';show()};
 for(const t in CAPS)$('cap-'+t).onchange=e=>{push();s.caps[t]=Math.max(0,Math.min(19,Math.round(+e.target.value)||0));e.target.value=s.caps[t];show()};
 const act=(a,idx,n)=>{const w=odds(s);push();used=true;note='';fresh=[];
@@ -615,7 +624,7 @@ const start=d=>{let v=d&&d.army?d:null;if(!v)try{v=JSON.parse(localStorage.getIt
   const f=v&&FACTIONS[facOf(v)];
   if(f&&okUnits(v.army,f)&&okLord(v.lord,f)){setFaction(facOf(v));homeFaction=facOf(v);
     if(!okLead(v.leader,f)){v.leader='ll:'+v.lord;v.start=v.lord}
-    s={...s,...OLD,...v,caps:{...capsOf(v.lord),...v.caps}}}
+    s={...s,...OLD,...v,mods:field(v,'mods'),caps:{...capsOf(v.lord),...v.caps}}}
   if(!(s.built>0))s.built=s.tier;s.mode=s.army.length?'army':'home';show();connect()};
 const h=window.claude?.hot;h?.snapshot?.(()=>s);h?.ready?h.ready(start):start(h?.data);
 // Website only: the site owner's sign-in keeps campaigns in their account. build_site.py adds this to the end of the page script.
