@@ -4,17 +4,15 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif}
 .wrap{max-width:880px;margin:0 auto;padding:20px 16px 24px}
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px}
 h1,.group,.card h3{font-family:'Barlow Condensed',sans-serif;font-weight:700;line-height:1.1;text-transform:uppercase;margin:0}
 h1{font-size:2rem}
-header p{color:var(--muted);margin:0}
 .group{font-size:1.25rem;margin:18px 0 8px}
 .sub{font:600 .9rem/1.3 'IBM Plex Sans',sans-serif;color:var(--muted);margin:12px 0 6px}
 .card,.tool{background:var(--surface);border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none}
-.card{display:block;border:2px solid var(--accent);padding:12px 14px}
-.card h3{font-size:1.6rem}
-.card p{margin:2px 0 6px;color:var(--muted);line-height:1.4}
-.card .go{font-weight:600;color:var(--accent)}
+.card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 16px;border:2px solid var(--accent);padding:10px 14px}
+.card h3{font-size:1.35rem}
+.card p{grid-column:1;margin:0;color:var(--muted);font-size:.875rem;line-height:1.3}
+.card .go{grid-area:1/2/3/3;font-weight:600;color:var(--accent)}
 .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tool{padding:9px 12px;line-height:1.3}
 .tool b,.tool span{display:block}
