@@ -66,6 +66,7 @@ button:disabled{opacity:.45;cursor:default}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}th[colspan]{font:400 20px "Protest Strike",Impact,sans-serif;padding-top:20px}
 td:nth-child(n+3){white-space:nowrap}.pc{display:flex;gap:8px;align-items:center}.pc i{height:10px;background:color-mix(in srgb,var(--head) 65%,var(--ink));border-radius:2px}
 .tag{font-size:13px;font-weight:700;background:var(--sun);color:#18200d;border-radius:4px;padding:1px 6px;margin-left:6px;white-space:nowrap}.fav{background:color-mix(in srgb,var(--head) 24%,var(--card));color:var(--ink)}
+#modsNew{border:0;margin:0 0 20px;padding:0}#modsNew legend{padding:0;font-weight:700}#modsNew div{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:8px}#modsNew label{display:flex;gap:10px;align-items:flex-start;font-weight:500;cursor:pointer}#modsNew input{flex:none;width:22px;height:22px;margin:1px 0 0}#modsNew small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
 li{margin-bottom:6px}.note{max-width:75ch}
 @media(max-width:600px){#blds,#blds details>div{grid-template-columns:1fr 1fr!important;align-items:start}.r{grid-template-columns:54px 30px minmax(0,1fr)}.r .act{grid-column:1/-1;display:grid}#army{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ctl>label:not(.ck){flex:1 1 140px}.gap{display:none}.ctl>button{flex:1 1 auto}#more button{flex:1 1 40%}table{font-size:14px}td,th{padding-right:6px}.tag{display:table;margin:3px 0 0}.pc i{display:none}.art{font-size:13px;padding:6px 10px}.act button{font-size:13px}}
 .home{color:#fff;padding:10px 0}.inarmy .home,.inarmy #account{display:none}#account{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}#account span:empty{display:none}
@@ -76,7 +77,7 @@ li{margin-bottom:6px}.note{max-width:75ch}
 <p id="lead">Pick a Legendary Lord to start a campaign and roll their first army.</p>
 <div id="head" hidden>
 <nav id="fleet" aria-label="Armies in this campaign"></nav>
-<div class="hero"><div id="face"></div><div><h2 id="who" tabindex="-1"></h2><p id="style"></p></div></div>
+<div class="hero"><div id="face"></div><div><h2 id="who" tabindex="-1"></h2><p id="style"></p><p id="modsOn"></p></div></div>
 <div class="ctl"><label id="leadRow">Army led by<select id="leader"></select></label><label id="nickRow" hidden>Lord's name<input type="text" id="nick" maxlength="40" autocomplete="off"></label>
 <label id="tierRow">Highest settlement tier<select id="tier"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select></label>
 <label id="peaksRow" class="ck" hidden><input type="checkbox" id="peaks">Karak Eight Peaks captured</label>
@@ -90,7 +91,7 @@ li{margin-bottom:6px}.note{max-width:75ch}
 <div id="more" class="panel" hidden><label>Campaign name<input type="text" id="campName" maxlength="60" autocomplete="off"></label><button id="view"></button><button id="copy">Copy list</button><button id="del">Delete army</button><button id="drop">Delete campaign</button></div>
 </div></header>
 <main>
-<div id="home" hidden><div id="going"></div><h2 id="newh">Start a new campaign</h2><div id="factions" hidden></div><h3 id="facName"></h3><div id="lords"></div><button id="plain" data-start="Default">Roll with no favoured units</button></div>
+<div id="home" hidden><div id="going"></div><h2 id="newh">Start a new campaign</h2><fieldset id="modsNew"><legend>Mods</legend><div></div></fieldset><div id="factions" hidden></div><h3 id="facName"></h3><div id="lords"></div><button id="plain" data-start="Default">Roll with no favoured units</button></div>
 <div id="page" hidden>
 <p id="msg" role="status"></p><div id="up"></div><p id="note" role="status"></p><p id="tip">Pick a unit to keep, reroll or ban it.</p>
 <div id="groups"></div><div id="army"></div><div id="bans"></div><ul id="tally"></ul>
@@ -2848,7 +2849,7 @@ const pic=(n,t,k=keyOf(F))=>{let c=CARDS[k];if(!(c&&n in c.at)&&CARDS[k+'-mods']
 const BANNERS={beastmen:"beastmen-banner-76c683ee.webp",bretonnia:"bretonnia-banner-6a1aaaa6.webp",cathay:"cathay-banner-92f2b6f9.webp",chaosdwarfs:"chaosdwarfs-banner-5e22006a.webp",daemons:"daemons-banner-99617584.webp",darkelves:"darkelves-banner-e845378f.webp",dwarfs:"dwarfs-banner-245898af.webp",empire:"empire-banner-321e251e.webp",greenskins:"greenskins-banner-b446039a.webp",highelves:"highelves-banner-3d1c633d.webp",khorne:"khorne-banner-f4e5e249.webp",kislev:"kislev-banner-f8a2db2a.webp",lizardmen:"lizardmen-banner-bfb8d2c3.webp",nagash:"nagash-banner-9fe8fe34.webp",norsca:"norsca-banner-af1f252f.webp",nurgle:"nurgle-banner-c250096d.webp",ogres:"ogres-banner-f056d911.webp",skaven:"skaven-banner-13222c95.webp",slaanesh:"slaanesh-banner-37c74319.webp",tombkings:"tombkings-banner-b19f0b46.webp",tzeentch:"tzeentch-banner-530e768b.webp",vampirecoast:"vampirecoast-banner-1ca65b85.webp",vampires:"vampires-banner-316af612.webp",warriorschaos:"warriorschaos-banner-728d71c2.webp",woodelves:"woodelves-banner-c57c10b1.webp"};
 const banner=k=>`<img src="art/${BANNERS[k]}" alt="">`;
 const uid=()=>Date.now().toString(36)+Math.floor(rand()*1e9).toString(36);
-let camps=[],armies=[],store=null,panel='',sel='',used=false,state='Loading your saved armies.',busy=false,sure='';
+let camps=[],armies=[],prefs=[],store=null,panel='',sel='',used=false,state='Loading your saved armies.',busy=false,sure='';
 // Buttons run in alphabetical order, with "The" ignored. FIRST stays the oldest faction, which old saves leave out.
 const BYNAME=Object.keys(FACTIONS).sort((a,b)=>FACTIONS[a].name.replace(/^The /,'').localeCompare(FACTIONS[b].name.replace(/^The /,'')));
 const FIRST=Object.keys(FACTIONS)[0],facOf=o=>o.faction||FIRST;
@@ -2856,6 +2857,11 @@ let homeFaction=FIRST,s={faction:FIRST,nick:'',bld:null,builtBld:null,campId:uid
 const full=(k,f=F)=>k==='Default'?'Your lord':f.lords.find(l=>l[0]===k)[1];
 $('size').innerHTML=Array.from({length:15},(_,i)=>`<option>${20-i}</option>`).join('');
 $('caps').innerHTML=Object.keys(CAPS).map(t=>`<label>${TYPES[t]}, ${t==='M'?'minimum':'maximum'}<input type="number" id="cap-${t}" min="0" max="19"></label>`).join('');
+// The mods ticked last, kept with the saved armies so that new campaigns start with them. Before any were kept, the newest saved army tells.
+try{const v=JSON.parse(localStorage.getItem('gsMods'));if(Array.isArray(v))prefs=[{id:'mods',mods:v}]}catch{}
+const modsFor=f=>Object.keys(MODS).filter(m=>!MODS[m].factions||MODS[m].factions.includes(f)),lastMods=()=>prefs[0]?.mods??armies.reduce((a,b)=>b.made>(a?.made||0)?b:a,null)?.mods??[];
+const newMods=f=>modsFor(f).filter(m=>lastMods().includes(m)),modNames=l=>l.map(m=>MODS[m].name).join(', ');
+const rememberMod=(m,on)=>{const d={id:'mods',mods:Object.keys(MODS).filter(k=>k===m?on:lastMods().includes(k))};put('prefs',[d]);store?.set('prefs',d).then(fleet,()=>{})};
 const push=()=>{past.push(JSON.stringify(s));if(past.length>40)past.shift()};
 const nameOf=l=>l.startsWith('g:')?GENERIC[+l.slice(2)][0]:full(l.slice(3));
 // Generic lords can be given a name of their own (nick). Lords who come with a name keep it.
@@ -2896,6 +2902,8 @@ function fleet(){
   const many=Object.keys(FACTIONS).length>1,N=FACTIONS[homeFaction],go=(at,k,b,t,f)=>`<button class="lord" ${at}><i>${pic(k,'H',f)}</i><span><b>${esc(b)}</b>${esc(t)}</span></button>`,draft=!c&&s.army.length;
   $('going').innerHTML=!draft&&!camps.length?'':'<h2>Carry on</h2>'+(draft?go('data-camp=""',full(s.start),leadName()+"'s army",'New campaign, not saved',s.faction):'')+camps.slice().sort((a,b)=>b.made-a.made).map(x=>{const k=armies.filter(a=>a.camp===x.id).length;return go(`data-camp="${esc(x.id)}"`,full(x.start,FACTIONS[facOf(x)]),x.name,`${many?FACTIONS[facOf(x)].name+', ':''}${k} ${k===1?'army':'armies'}${x.id===s.campId&&dirty()?', with changes not saved':''}`,facOf(x))}).join('');
   $('factions').hidden=!many;$('factions').innerHTML=BYNAME.map(k=>`<button data-faction="${k}" aria-pressed="${k===homeFaction}">${banner(k)}${FACTIONS[k].name}</button>`).join('');$('facName').hidden=many;$('facName').innerHTML=banner(homeFaction)+N.name;
+  if(!$('modsNew').lastChild.firstChild)$('modsNew').lastChild.innerHTML=Object.entries(MODS).map(([k,m])=>`<label><input type="checkbox" data-new="${k}"><span>${m.name}<small></small></span></label>`).join('');
+  for(const x of document.querySelectorAll('[data-new]')){const k=x.dataset.new;x.checked=lastMods().includes(k);x.parentElement.querySelector('small').textContent=modsFor(homeFaction).includes(k)?MODS[k].about:`Has nothing for ${N.name}.`}
   $('lords').innerHTML=N.lords.filter(l=>N.style[l[0]]).map(l=>go(`data-start="${l[0]}"`,l[1],l[1],N.style[l[0]],homeFaction)).join('')}
 // Shares the unit groups between two columns of about the same height. Lords stay top left, and groups keep their order unless swapping them clearly narrows the gap.
 const twoCols=h=>{let best,low=1/0;for(let b=0;b<2**(h.length-1);b++){const L=[0],R=[];for(let i=1;i<h.length;i++)(b>>(i-1)&1?R:L).push(i);
@@ -2909,9 +2917,9 @@ function show(){
   const blds=F.buildings?chains(s).filter(b=>mine(b[3].flatMap(l=>l[2])).length):[],wide=[...$('blds').querySelectorAll('details[open]')].map(d=>d.dataset.group),free=mine(UNITS.filter(u=>can(u,s,5,{on:true})).map(u=>u.n));
   $('bldNote').textContent=`Shared by every army in this campaign. A building above your highest settlement tier can't be picked. ${F.free||''} ${byBld&&free.length?`No building needed: ${free.join(', ')}.`:''}`;$('useBld').checked=byBld;
   $('blds').innerHTML=!byBld?'':blds.filter(b=>!b[4]).map(box).join('')+[...new Set(blds.map(b=>b[4]).filter(Boolean))].map(g=>{const l=blds.filter(b=>b[4]===g),n=l.filter(built).length;return`<details data-group="${esc(g)}" ${wide.includes(g)?'open':''}><summary>${esc(g)}<small>${n?`${n} built`:'none built'}</small></summary><div>${l.map(box).join('')}</div></details>`}).join('');
-  $('capBox').hidden=!s.useCaps;$('mods').innerHTML=Object.entries(MODS).filter(([,m])=>!m.factions||m.factions.includes(s.faction)).map(([k,m])=>`<label><input type="checkbox" data-mod="${k}" ${modOn(s,k)?'checked':''}><span>${m.name}<small>${m.about}</small></span></label>`).join('');for(const[i,row]of[['hasCamp','campRow'],['peaks','peaksRow']]){$(i).checked=s[i];$(row).hidden=!F.switches[i]?.(s)}$('raceRow').hidden=!F.ruleName;$('raceName').textContent=F.ruleName||'';$('tip').hidden=used;$('face').innerHTML=pic(nameOf(s.leader),'H');
+  $('capBox').hidden=!s.useCaps;$('mods').innerHTML=modsFor(s.faction).map(k=>[k,MODS[k]]).map(([k,m])=>`<label><input type="checkbox" data-mod="${k}" ${modOn(s,k)?'checked':''}><span>${m.name}<small>${m.about}</small></span></label>`).join('');for(const[i,row]of[['hasCamp','campRow'],['peaks','peaksRow']]){$(i).checked=s[i];$(row).hidden=!F.switches[i]?.(s)}$('raceRow').hidden=!F.ruleName;$('raceName').textContent=F.ruleName||'';$('tip').hidden=used;$('face').innerHTML=pic(nameOf(s.leader),'H');
   for(const i of['size','tier'])$(i).value=s[i];for(const i of['useCaps','useMax','useRace'])$(i).checked=s[i];$('useStart').checked=s.useStart;$('startRow').hidden=!isFirst();$('style').hidden=!STYLE[s.lord];$('style').textContent=(s.leader[0]==='g'?`Rolls with ${full(s.start)}'s odds${leadOf(s)?`, changed to suit this lord`:''}. `:'')+(leadOf(s)?.style||STYLE[s.lord]||'');const own=capsOf(s.lord);$('capsReset').hidden=Object.keys(CAPS).every(t=>own[t]===s.caps[t]);$('capsReset').textContent=s.lord==='Default'?'Reset caps':`Use ${full(s.lord)}'s caps`;for(const t in CAPS)if(document.activeElement!==$('cap-'+t))$('cap-'+t).value=s.caps[t];
-  for(const t in CAPS)$('cap-'+t).parentElement.hidden=!has(t);$('who').textContent=leadName()+"'s army";$('undo').hidden=!past.length;
+  for(const t in CAPS)$('cap-'+t).parentElement.hidden=!has(t);$('who').textContent=leadName()+"'s army";$('undo').hidden=!past.length;$('modsOn').hidden=!s.mods.length;$('modsOn').textContent=`Mods on: ${modNames(s.mods)}`;
   const c=count(s.army,s),w=odds(s),d=weights('Default',u=>inPlay(u,s)&&!(u.as&&u.only)&&F.plain(byName[u.as]||u,s),{},u=>can(u,s)),whole=s.size===20;
   const byType=s.view==='type';$('view').textContent=byType?'Show in recruit order':'Group by type';$('groups').hidden=!byType;$('army').hidden=byType;$('note').textContent=note;
   $('tally').innerHTML=byType?`<li>${sym(0)}Core <b>${c.sec[0]}</b></li>${PTS(c)}`:Object.keys(CAPS).filter(has).map(t=>{const m=t==='M',bad=s.useCaps&&(m?whole&&c.M<s.caps.M:c[t]>s.caps[t]);return`<li class="${bad?'over':''}">${TYPES[t]} <b>${c[t]}</b>${!s.useCaps?'':m?(whole?` (min ${s.caps.M})`:''):` of ${s.caps[t]}`}</li>`}).join('')+`<li>Heroes <b>${c.H}</b> of ${heroMax(s.tier)}</li>${PTS(c)}`;
@@ -2948,8 +2956,8 @@ const go=m=>{s.mode=m;panel='';sel='';sure='';show();scrollTo(0,0);if(m==='army'
 $('goHome').onclick=()=>go('home');
 $('home').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.start,v=b.dataset.camp;
   if(b.dataset.faction){homeFaction=b.dataset.faction;show();document.querySelector(`[data-faction="${homeFaction}"]`).focus();return}
-  if(k){if(s.army.length)push();setFaction(homeFaction);s.faction=homeFaction;s.campId=uid();s.campName='';s.ban=[];s.mods=[];s.peaks=false;s.bld=null;s.start=k;fresh1('ll:'+k)}
-  else if(v&&v!==s.campId){const c=camps.find(x=>x.id===v);if(!c)return show();if(s.army.length)push();setFaction(facOf(c));s.faction=facOf(c);s.campId=v;s.start=c.start;s.mods=[];s.bld=c.bld?{...c.bld}:null;const a=mine()[0];note='';fresh=[];a?open(a):fresh1('ll:'+c.start)}
+  if(k){if(s.army.length)push();setFaction(homeFaction);s.faction=homeFaction;s.campId=uid();s.campName='';s.ban=[];s.mods=newMods(s.faction);s.peaks=false;s.bld=null;s.start=k;fresh1('ll:'+k)}
+  else if(v&&v!==s.campId){const c=camps.find(x=>x.id===v);if(!c)return show();if(s.army.length)push();setFaction(facOf(c));s.faction=facOf(c);s.campId=v;s.start=c.start;s.mods=newMods(s.faction);s.bld=c.bld?{...c.bld}:null;const a=mine()[0];note='';fresh=[];a?open(a):fresh1('ll:'+c.start)}
   go('army')};
 for(const i of['build','rules','more'])$(i+'Btn').onclick=()=>{panel=panel===i?'':i;sure='';show()};
 const pick=(e,k)=>{used=true;sel=sel===k?'':k;show();[...document.querySelectorAll('.sel .nm,[data-k] .nm')].find(b=>b.closest('[data-k]').dataset.k===String(k))?.focus({preventScroll:true})};
@@ -2973,7 +2981,8 @@ $('up').onclick=e=>{if(e.target.id!=='update')return;push();const u=updateArmy(s
 $('useBld').onchange=e=>{push();s.bld={...s.bld,on:e.target.checked};note='';fresh=[];show()};
 $('blds').onchange=e=>{const k=e.target.dataset.bld;push();s.bld={...s.bld,[k]:+e.target.value};note='';fresh=[];show();document.querySelector(`[data-bld="${k}"]`).focus()};
 for(const i of['hasCamp','peaks'])$(i).onchange=e=>{push();s[i]=e.target.checked;note='';fresh=[];show()};
-$('mods').onchange=e=>{push();const m=e.target.dataset.mod;s.mods=Object.keys(MODS).filter(k=>k===m?e.target.checked:modOn(s,k));if(s.leader[0]==='g'&&!genOn(GENERIC[+s.leader.slice(2)],s)){setLead('g:r');s.nick=''}roll();show();document.querySelector(`[data-mod="${m}"]`)?.focus()};
+$('modsNew').onchange=e=>{const m=e.target.dataset.new;rememberMod(m,e.target.checked);fleet()};
+$('mods').onchange=e=>{push();const m=e.target.dataset.mod;s.mods=Object.keys(MODS).filter(k=>k===m?e.target.checked:modOn(s,k));rememberMod(m,e.target.checked);if(s.leader[0]==='g'&&!genOn(GENERIC[+s.leader.slice(2)],s)){setLead('g:r');s.nick=''}roll();show();document.querySelector(`[data-mod="${m}"]`)?.focus()};
 for(const i of['useCaps','useMax','useRace','useStart'])$(i).onchange=e=>{push();s[i]=e.target.checked;roll();show()};
 $('capsReset').onclick=()=>{push();s.caps=capsOf(s.lord);note='Caps reset. Roll again to use them.';show()};
 for(const t in CAPS)$('cap-'+t).onchange=e=>{push();s.caps[t]=Math.max(0,Math.min(19,Math.round(+e.target.value)||0));e.target.value=s.caps[t];show()};
@@ -2992,9 +3001,9 @@ const okLord=(k,f)=>!!f&&f.lords.some(l=>l[0]===k),okLead=(v,f)=>typeof v==='str
 const okUnits=(a,f)=>Array.isArray(a)&&a.every(n=>!n||f.units.some(u=>u.n===n));
 const okArmy=a=>a&&a.camp&&a.caps&&Array.isArray(a.ban)&&Array.isArray(a.keep)&&Object.values(FACTIONS).some(f=>okLead(a.leader,f)&&okUnits(a.army,f));
 const okCamp=c=>c&&okLord(c.start,FACTIONS[facOf(c)])&&typeof c.name==='string';
-const put=(k,v)=>{if(k==='camps')camps=v.filter(okCamp);else armies=v.filter(okArmy)};
+const put=(k,v)=>{if(k==='camps')camps=v.filter(okCamp);else if(k==='armies')armies=v.filter(okArmy);else{prefs=v.filter(x=>Array.isArray(x?.mods));try{prefs[0]?localStorage.setItem('gsMods',JSON.stringify(prefs[0].mods)):localStorage.removeItem('gsMods')}catch{}}};
 // Where armies are kept. The owner's go to the page's database. Anyone else who opens a shared link keeps theirs in their own browser.
-const KINDS=['camps','armies'],listOf=k=>k==='camps'?camps:armies,without=(k,id)=>listOf(k).filter(x=>x.id!==id);
+const KINDS=['camps','armies','prefs'],listOf=k=>k==='camps'?camps:k==='armies'?armies:prefs,without=(k,id)=>listOf(k).filter(x=>x.id!==id);
 let made=[],where='';
 const keep=(k,v)=>{put(k,v);try{localStorage.setItem('gsSaved-'+k,JSON.stringify(v))}catch{where=state='This browser is blocking storage, so armies last only until you close the page.'}};
 const inBrowser={set:async(k,d)=>{made.push([k,d.id]);keep(k,[...without(k,d.id),d])},del:async(k,id)=>keep(k,without(k,id))};
@@ -3007,13 +3016,13 @@ async function connect(){
   const use=n=>window.claude?.use?window.claude.use(n):null;
   try{const [db,user]=await Promise.all([use('db'),use('user')]),id=db&&user&&await user.id();
     if(!id||!(await user.isOwner()||await user.can('data.write')===true)){clearTimeout(slow);if(!store)useBrowser();return}
-    const col={camps:db.collection('data/users/'+id),armies:db.collection('data/users/'+id+'/lists/armies')},got={};
+    const col={camps:db.collection('data/users/'+id),armies:db.collection('data/users/'+id+'/lists/armies'),prefs:db.collection('data/users/'+id+'/lists/prefs')},got={};
     const api={set:async(k,d)=>{await col[k].doc(d.id).set(d);put(k,[...without(k,d.id),d])},del:async(k,i)=>{await col[k].doc(i).delete();put(k,without(k,i))}};
     // Anything saved in the browser while the database was still loading moves into it.
     const ready=()=>{const late=made.flatMap(([k,i])=>listOf(k).filter(x=>x.id===i).map(x=>[k,x]));store=api;where=state='';clearTimeout(slow);for(const k of KINDS)put(k,got[k]);show();
       if(late.length)write(async()=>{for(const[k,d]of new Map(late.map(x=>[x[1].id,x])).values())await api.set(k,d)}).then(show)};
     for(const k in col)col[k].onSnapshot(q=>{got[k]=q.docs.map(d=>JSON.parse(JSON.stringify({...d.data(),id:d.id})));
-      if(store===api){put(k,got[k]);if(!busy)fleet()}else if(got.camps&&got.armies)ready()},()=>{clearTimeout(slow);if(store===inBrowser)return;store=null;state='Saved armies could not be loaded. Reload the page to try again.';show()});
+      if(store===api){put(k,got[k]);if(!busy)fleet()}else if(got.camps&&got.armies&&got.prefs)ready()},()=>{clearTimeout(slow);if(store===inBrowser)return;store=null;state='Saved armies could not be loaded. Reload the page to try again.';show()});
   }catch{clearTimeout(slow);if(!store){state='Saved armies could not be loaded. Reload the page to try again.';show()}}}
 const start=d=>{let v=d&&d.army?d:null;if(!v)try{v=JSON.parse(localStorage.getItem(KEY))}catch{}
   const f=v&&FACTIONS[facOf(v)];
@@ -3023,7 +3032,7 @@ const start=d=>{let v=d&&d.army?d:null;if(!v)try{v=JSON.parse(localStorage.getIt
   if(!(s.built>0))s.built=s.tier;s.mode=s.army.length?'army':'home';show();connect()};
 const h=window.claude?.hot;h?.snapshot?.(()=>s);h?.ready?h.ready(start):start(h?.data);
 // Website only: the site owner's sign-in keeps campaigns in their account. build_site.py adds this to the end of the page script.
-// Everything is in one collection, 'armyroller', as camps-<id> and armies-<id>. Everyone else stays with this browser's storage.
+// Everything is in one collection, 'armyroller', as camps-<id>, armies-<id> and prefs-mods. Everyone else stays with this browser's storage.
 {
   const HINT='gsAccount',LATER='Saved on this device. It reaches your account when you are back online.',flag=v=>{try{v?localStorage.setItem(HINT,1):localStorage.removeItem(HINT)}catch{}};
   const read=k=>{try{return JSON.parse(localStorage.getItem('gsSaved-'+k))||[]}catch{return[]}},same=(a,b)=>JSON.stringify(Object.entries(a).sort())===JSON.stringify(Object.entries(b).sort());
@@ -3039,12 +3048,12 @@ const h=window.claude?.hot;h?.snapshot?.(()=>s);h?.ready?h.ready(start):start(h?
     const mineApi={set:(k,d)=>sent(c.setDoc(ref(k,d.id),{kind:k,...plain(d)}),()=>put(k,[...without(k,d.id),d])),del:(k,id)=>sent(c.deleteDoc(ref(k,id)),()=>put(k,without(k,id)))};
     // Armies saved in this browser before signing in move to the account. Each leaves the browser only once the account has it.
     async function move(got){
-      const old={camps:read('camps'),armies:read('armies')};if(!old.camps.length&&!old.armies.length)return;
+      const old=Object.fromEntries(KINDS.map(k=>[k,read(k)]));if(!KINDS.some(k=>old[k].length))return;
       try{localStorage.setItem('gsSaved-before-login',JSON.stringify(old))}catch{}
       let bad=false;
       for(const k of KINDS)for(const d of old[k]){
         const there=got[k].find(x=>x.id===d.id);let to=d;
-        if(there){if(k==='camps'||same(there,d))to=null;else to={...d,id:uid(),made:Date.now()}}
+        if(there){if(k!=='armies'||same(there,d))to=null;else to={...d,id:uid(),made:Date.now()}}
         try{if(to)await c.setDoc(ref(k,to.id),{kind:k,...plain(to)});localStorage.setItem('gsSaved-'+k,JSON.stringify(read(k).filter(x=>!same(x,d))))}catch{bad=true}
       }
       if(bad&&api===mineApi)tell('Some armies saved in this browser could not be moved to your account. They are still in this browser.');
@@ -3052,12 +3061,12 @@ const h=window.claude?.hot;h?.snapshot?.(()=>s);h?.ready?h.ready(start):start(h?
     api=mineApi;
     stop=c.onSnapshot(c.collection(c.db,'armyroller'),{includeMetadataChanges:true},q=>{
       if(q.metadata.fromCache&&q.empty&&store!==api)return; // not read from the account yet
-      const got={camps:[],armies:[]};q.docs.forEach(d=>{const{kind,...v}=d.data();got[kind]?.push(plain(v))});
+      const got=Object.fromEntries(KINDS.map(k=>[k,[]]));q.docs.forEach(d=>{const{kind,...v}=d.data();got[kind]?.push(plain(v))});
       const first=store!==api;if(busy&&first)return void setTimeout(()=>{if(api===mineApi&&store!==api){stop();join(c)}},500);
       const later=!merged&&!q.metadata.fromCache;
       if(first){store=api;flag(true);where=state='Armies are saved to your account.'}
       if(!merged)for(const k of KINDS)for(const d of read(k))if(!got[k].some(x=>x.id===d.id))got[k].push(d); // on screen while they move
-      if(later){merged=true;move({camps:q.docs.filter(d=>d.data().kind==='camps').map(d=>plain({...d.data(),kind:undefined})),armies:q.docs.filter(d=>d.data().kind==='armies').map(d=>plain({...d.data(),kind:undefined}))})}
+      if(later){merged=true;move(Object.fromEntries(KINDS.map(k=>[k,q.docs.filter(d=>d.data().kind===k).map(d=>plain({...d.data(),kind:undefined}))])))}
       for(const k of KINDS)put(k,got[k]);
       if(first||s.mode==='home')show();else if(!busy)fleet();
     },e=>{if(api!==mineApi)return;api=null;flag(false);const was=store!==inBrowser;if(was)useBrowser();tell(e.code==='permission-denied'?'You are signed in, but your account does not allow the army roller yet. Armies are saved in this browser only.':'Your account could not be read. Armies are saved in this browser only.');if(was)show()});
