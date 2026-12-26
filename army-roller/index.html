@@ -252,11 +252,12 @@ Black Orc Big Boss|3|H|O||2|30 44 67-69 49 43`,n=>n.startsWith('Black Orcs')?'bo
 // Extra weight on top of the draft, from each lord's bonuses and starting army in the game files.
 // Grom and Gorbad have no draft column, so theirs is added to the Default one.
 extra:{Grimgor:{'Black Orc Big Boss':1},Azhag:{'Giant River Troll Hag':.5},
+Wurrzag:{'Orc Boar Boyz':.3,"Orc Boar Boy Big 'Uns":.3,'Trolls':.6,'Stone Trolls':.6,'River Trolls':.6,'Arachnarok Spider':.25,'Arachnarok Spider (Flinger)':.25},
 Skarsnik:{'Squig Herd':2,'Colossal Squig':1,'Orc Shaman':-2,'Black Orc Big Boss':-2},
 Grom:{'Goblins':1,'Goblins (Spears)':1,'Nasty Skulkers':.5,'Goblin Archers':.75,'Orc Arrer Boyz':.5,'Goblin Wolf Chariots':2,'Orc Boar Chariots':1.5,'Snotling Pump Wagons':1.33,'Snotling Pump Wagons (Flappas)':1.33,'Snotling Pump Wagons (Spiky Rollers)':1.33,'Stone Trolls':.75,'River Trolls':.75,'Goblin Rock Lobbers':.75,'Goblin Big Boss':1},
 Gorbad:{'Orc Boyz':1.5,'Orc Boyz (Spears)':1.5,'Orc Arrer Boyz':1.5,"Orc Big 'Uns":2,'Orc Boar Boyz':1.5,"Orc Boar Boy Big 'Uns":1.5,'Squig Herd':.75,'Goblin Bolt Throwa':1}},
 // Goblins annoy Grimgor, Black Orcs keep away from Savage Orcs, and Grom's horde is Goblin, Forest Goblin and Night Goblin.
-fit:{Grimgor:{G:.3,N:.25,S:.3,'Rogue Idol':.4,'Doom Diver Catapults':1,'Goblin Bolt Throwa':1,'Goblin Rock Lobbers':1},
+fit:{Grimgor:{G:.3,N:.25,S:.3,"Savage Orc Big 'Uns":1,"Savage Orc Boar Boy Big 'Uns":1,'Rogue Idol':.4,'Doom Diver Catapults':1,'Goblin Bolt Throwa':1,'Goblin Rock Lobbers':1},
 Azhag:{G:.6,N:.35,'Night Goblin Shaman':1},
 Skarsnik:{N:1.4,'Night Goblin Big Boss':1.5,'Rogue Idol':.3},
 Wurrzag:{O:.35,G:.6,N:.4,'Black Orcs':.2,'Black Orcs (Great Weapons)':.2,'Black Orc Big Boss':.2,'Orc Shaman':1,Giant:1.5},
@@ -342,7 +343,7 @@ Engineer|3|H|E||2|=.5|new
 Priest of Ulric|3|H|U||2|=.25|new`,n=>n.startsWith('Steam Tank')?'st':n),
 // Extra weight for each lord, from their bonuses and starting army in the game files.
 extra:{Karl:{'Greatswords':1,'Reiksguard':2,'Halberdiers':.5,'Swordsmen':.5,'Handgunners':.5,'Empire Knights':.5,'Knights of the Blazing Sun':.25,'Knights of the Black Rose':.25,'Mortar':.25,'Empire Captain':1},
-Gelt:{'Luminark of Hysh':.9,'Celestial Hurricanum':.9,'Wizard':3,'Helstorm Rocket Battery':.75,'Empire Knights':.5,'Crossbowmen':.5,'Swordsmen':.5,'Greatswords':.4},
+Gelt:{'Luminark of Hysh':.9,'Celestial Hurricanum':.9,'Wizard':3,'Helstorm Rocket Battery':.75,'Empire Knights':.5,'Crossbowmen':.5,'Handgunners':.5,'Nuln Ironsides':.25,'Swordsmen':.5,'Greatswords':.4},
 Volkmar:{'Flagellants':2.5,'Empire Knights':1,'Free Company Militia':1.5,'Warrior Priest':2,'Witch Hunter':1.5},
 Wulfhart:{'Huntsmen':3.5,'Archers':2.5,'War Wagon':.8,'War Wagon (Mortar)':.4,'Spearmen':.25},
 Elspeth:{'Handgunners':1.5,'Nuln Ironsides':2.5,'Hochland Long Rifles':1,'Great Cannon':1,'Mortar':.5,'Helblaster Volley Gun':1,'Helstorm Rocket Battery':1,'Marienburg Land Ship':.4,'Steam Tank':.4,'Steam Tank (Volley Gun)':.4,'Outriders':.5,'Outriders (Grenade Launchers)':.25,'Pistoliers':.25,'War Wagon':.4,'War Wagon (Mortar)':.4,'Engineer':2,'Free Company Militia':.25},
@@ -429,7 +430,7 @@ Skin Wolf Werekin|3|H|V||2|=.75
 Fimir Balefiend|3|H|I||2|=.75
 Fimir Noble|3|H|I||2|=.5|new`,n=>n.startsWith("Curs'd Ettin")?'et':n),
 // Extra weight for each lord, from their bonuses and starting army in the game files.
-extra:{Wulfrik:{'Marauders':.5,'Marauders (Great Weapons)':1,'Marauder Berserkers':1,'Marauder Champions':.5,'Marauder Champions (Great Weapons)':.5,'Marauder Chariots':1,'Marauder Horsemen':.3,'Marauder Horsemen (Throwing Axes)':.75,'Marauder Horsemasters':.3,'Feral Mammoth':.9,'War Mammoth':.6,'Skin Wolves':.25,'Skin Wolf Werekin':.75},
+extra:{Wulfrik:{'Marauders':.5,'Marauders (Great Weapons)':1,'Marauder Berserkers':1,'Marauder Champions':.5,'Marauder Champions (Great Weapons)':.5,'Marauder Chariots':1,'Marauder Horsemen':.3,'Marauder Horsemen (Throwing Axes)':.75,'Marauder Horsemasters':.3,'Marauder Hunters (Javelins)':.6,'Feral Mammoth':.9,'War Mammoth':.6,'Skin Wolves':.25,'Skin Wolf Werekin':.75},
 Throgg:{'Norscan Trolls':3,'Norscan Ice Trolls':3,'Fimir Warriors':.5,'Fimir Warriors (Great Weapons)':.5,'Skin Wolves':.75,'Skin Wolves (Armoured)':.5,'Norscan Ice Wolves':.25,'Norscan Giant':.2,'Fimir Balefiend':1.5},
 Sayl:{'Kurgan Horsemen (Dual Weapons)':1.75,'Kurgan Horsemen (Great Weapons)':1.75,'Marauder Bearmen':1.25,'Marauder Bearmen (Great Weapons)':1,"Curs'd Ettin":.4,"Curs'd Ettin (Runecaller)":.6,'Chaos Warriors':.5,'Chaos Spawn':.5,'Shaman-Sorcerer':3,'Fimir Noble':.75}},
 // Wulfrik raids with Marauders, Throgg leads monsters with few men, and Sayl's Kurgan come from the steppes.
