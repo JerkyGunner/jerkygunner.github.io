@@ -66,11 +66,11 @@ td:nth-child(n+3){white-space:nowrap}.pc{display:flex;gap:8px;align-items:center
 .tag{font-size:13px;font-weight:700;background:var(--sun);color:#18200d;border-radius:4px;padding:1px 6px;margin-left:6px;white-space:nowrap}.fav{background:color-mix(in srgb,var(--head) 24%,var(--card));color:var(--ink)}
 li{margin-bottom:6px}.note{max-width:75ch}
 @media(max-width:600px){.r{grid-template-columns:54px 30px minmax(0,1fr)}.r .act{grid-column:1/-1;display:grid}#army{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ctl>label:not(.ck){flex:1 1 140px}.gap{display:none}.ctl>button{flex:1 1 auto}#more button{flex:1 1 40%}table{font-size:14px}.pc i{display:none}.art{font-size:13px;padding:6px 10px}.act button{font-size:13px}}
-.home{color:#fff;padding:10px 0}.inarmy .home{display:none}
+.home{color:#fff;padding:10px 0}.inarmy .home,.inarmy #account{display:none}#account{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}#account span:empty{display:none}
 </style></head><body>
 <header><div class="top"><span id="logo" aria-hidden="true"></span>
 <h1>TWW army roller</h1><a class="home" href="/">All tools</a><button id="goHome" hidden>All campaigns</button></div>
-<p id="state" role="status"></p>
+<p id="state" role="status"></p><div id="account" hidden></div>
 <p id="lead">Pick a Legendary Lord to start a campaign and roll their first army.</p>
 <div id="head" hidden>
 <nav id="fleet" aria-label="Armies in this campaign"></nav>
@@ -592,4 +592,50 @@ const start=d=>{let v=d&&d.army?d:null;if(!v)try{v=JSON.parse(localStorage.getIt
     s={...s,...OLD,...v,caps:{...capsOf(v.lord),...v.caps}}}
   if(!(s.built>0))s.built=s.tier;s.mode=s.army.length?'army':'home';show();connect()};
 const h=window.claude?.hot;h?.snapshot?.(()=>s);h?.ready?h.ready(start):start(h?.data);
+// Website only: the site owner's sign-in keeps campaigns in their account. build_site.py adds this to the end of the page script.
+// Everything is in one collection, 'armyroller', as camps-<id> and armies-<id>. Everyone else stays with this browser's storage.
+{
+  const HINT='gsAccount',LATER='Saved on this device. It reaches your account when you are back online.',flag=v=>{try{v?localStorage.setItem(HINT,1):localStorage.removeItem(HINT)}catch{}};
+  const read=k=>{try{return JSON.parse(localStorage.getItem('gsSaved-'+k))||[]}catch{return[]}},same=(a,b)=>JSON.stringify(Object.entries(a).sort())===JSON.stringify(Object.entries(b).sort());
+  const only='Armies are saved in this browser only.',tell=t=>{where=state=t;fleet()};
+  let hinted=false,stop=null,api=null;
+  try{hinted=!!localStorage.getItem(HINT)}catch{}
+  if(hinted&&where===only){tell('Loading the armies in your account.');setTimeout(()=>{if(store===inBrowser&&where.startsWith('Loading'))tell('Your account could not be reached. New saves stay in this browser until it can.')},10000)}
+  function join(c){
+    const ref=(k,id)=>c.doc(c.db,'armyroller',k+'-'+id),plain=o=>JSON.parse(JSON.stringify(o));let merged=false;
+    // Without a connection the save is kept on the device and sent later, so it must not hold up the page.
+    const sent=(p,redo)=>{let late=false;return Promise.race([p.then(()=>{if(late&&state===LATER){state=where;fleet()}},e=>{if(!late)throw e;state='That could not be saved to your account.';show()}),
+      new Promise(r=>setTimeout(r,4000)).then(()=>{late=true})]).then(()=>{redo();if(late)state=LATER})};
+    const mineApi={set:(k,d)=>sent(c.setDoc(ref(k,d.id),{kind:k,...plain(d)}),()=>put(k,[...without(k,d.id),d])),del:(k,id)=>sent(c.deleteDoc(ref(k,id)),()=>put(k,without(k,id)))};
+    // Armies saved in this browser before signing in move to the account. Each leaves the browser only once the account has it.
+    async function move(got){
+      const old={camps:read('camps'),armies:read('armies')};if(!old.camps.length&&!old.armies.length)return;
+      try{localStorage.setItem('gsSaved-before-login',JSON.stringify(old))}catch{}
+      let bad=false;
+      for(const k of KINDS)for(const d of old[k]){
+        const there=got[k].find(x=>x.id===d.id);let to=d;
+        if(there){if(k==='camps'||same(there,d))to=null;else to={...d,id:uid(),made:Date.now()}}
+        try{if(to)await c.setDoc(ref(k,to.id),{kind:k,...plain(to)});localStorage.setItem('gsSaved-'+k,JSON.stringify(read(k).filter(x=>!same(x,d))))}catch{bad=true}
+      }
+      if(bad&&api===mineApi)tell('Some armies saved in this browser could not be moved to your account. They are still in this browser.');
+    }
+    api=mineApi;
+    stop=c.onSnapshot(c.collection(c.db,'armyroller'),{includeMetadataChanges:true},q=>{
+      if(q.metadata.fromCache&&q.empty&&store!==api)return; // not read from the account yet
+      const got={camps:[],armies:[]};q.docs.forEach(d=>{const{kind,...v}=d.data();got[kind]?.push(plain(v))});
+      const first=store!==api;if(busy&&first)return void setTimeout(()=>{if(api===mineApi&&store!==api){stop();join(c)}},500);
+      const later=!merged&&!q.metadata.fromCache;
+      if(first){store=api;flag(true);where=state='Armies are saved to your account.'}
+      if(!merged)for(const k of KINDS)for(const d of read(k))if(!got[k].some(x=>x.id===d.id))got[k].push(d); // on screen while they move
+      if(later){merged=true;move({camps:q.docs.filter(d=>d.data().kind==='camps').map(d=>plain({...d.data(),kind:undefined})),armies:q.docs.filter(d=>d.data().kind==='armies').map(d=>plain({...d.data(),kind:undefined}))})}
+      for(const k of KINDS)put(k,got[k]);
+      if(first||s.mode==='home')show();else if(!busy)fleet();
+    },e=>{if(api!==mineApi)return;api=null;flag(false);const was=store!==inBrowser;if(was)useBrowser();tell(e.code==='permission-denied'?'You are signed in, but your account does not allow the army roller yet. Armies are saved in this browser only.':'Your account could not be read. Armies are saved in this browser only.');if(was)show()});
+  }
+  import('/js/cloud.js').then(m=>m.account($('account'),(c,who)=>{
+    if(stop)stop();stop=null;api=null;
+    if(who==='in')return join(c);
+    flag(false);if(store!==inBrowser||where!==only)useBrowser();
+  })).catch(()=>{if(where.startsWith('Loading'))tell(only)});
+}
 }</script></body></html>
