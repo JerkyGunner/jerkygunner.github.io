@@ -477,7 +477,7 @@ const banner=k=>`<img src="art/${BANNERS[k]}" alt="">`;
 const uid=()=>Date.now().toString(36)+Math.floor(rand()*1e9).toString(36);
 let camps=[],armies=[],store=null,panel='',sel='',used=false,state='Loading your saved armies.',busy=false,sure='';
 const FIRST=Object.keys(FACTIONS)[0],facOf=o=>o.faction||FIRST;
-let homeFaction=FIRST,s={faction:FIRST,campId:uid(),armyId:uid(),campName:'',start:LORDS[0][0],lord:LORDS[0][0],leader:'ll:'+LORDS[0][0],size:20,tier:5,built:5,mods:['ttc'],useCaps:true,useMax:true,useRace:true,hasCamp:true,builtCamp:true,peaks:false,builtPeaks:true,useStart:true,given:[],caps:capsOf(LORDS[0][0]),ban:[],army:[],keep:[],view:'type',mode:'home'},past=[],fresh=[],note='';
+let homeFaction=FIRST,s={faction:FIRST,campId:uid(),armyId:uid(),campName:'',start:LORDS[0][0],lord:LORDS[0][0],leader:'ll:'+LORDS[0][0],size:20,tier:5,built:5,mods:[],useCaps:true,useMax:true,useRace:true,hasCamp:true,builtCamp:true,peaks:false,builtPeaks:true,useStart:true,given:[],caps:capsOf(LORDS[0][0]),ban:[],army:[],keep:[],view:'type',mode:'home'},past=[],fresh=[],note='';
 const full=(k,f=F)=>k==='Default'?'Your lord':f.lords.find(l=>l[0]===k)[1];
 $('size').innerHTML=Array.from({length:15},(_,i)=>`<option>${20-i}</option>`).join('');
 $('caps').innerHTML=Object.keys(CAPS).map(t=>`<label>${TYPES[t]}, ${t==='M'?'minimum':'maximum'}<input type="number" id="cap-${t}" min="0" max="19"></label>`).join('');
@@ -555,8 +555,8 @@ const go=m=>{s.mode=m;panel='';sel='';sure='';show();scrollTo(0,0);if(m==='army'
 $('goHome').onclick=()=>go('home');
 $('home').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.start,v=b.dataset.camp;
   if(b.dataset.faction){homeFaction=b.dataset.faction;show();document.querySelector(`[data-faction="${homeFaction}"]`).focus();return}
-  if(k){if(s.army.length)push();setFaction(homeFaction);s.faction=homeFaction;s.campId=uid();s.campName='';s.ban=[];s.peaks=false;s.start=k;fresh1('ll:'+k)}
-  else if(v&&v!==s.campId){const c=camps.find(x=>x.id===v);if(!c)return show();if(s.army.length)push();setFaction(facOf(c));s.faction=facOf(c);s.campId=v;s.start=c.start;const a=mine()[0];note='';fresh=[];a?open(a):fresh1('ll:'+c.start)}
+  if(k){if(s.army.length)push();setFaction(homeFaction);s.faction=homeFaction;s.campId=uid();s.campName='';s.ban=[];s.mods=[];s.peaks=false;s.start=k;fresh1('ll:'+k)}
+  else if(v&&v!==s.campId){const c=camps.find(x=>x.id===v);if(!c)return show();if(s.army.length)push();setFaction(facOf(c));s.faction=facOf(c);s.campId=v;s.start=c.start;s.mods=[];const a=mine()[0];note='';fresh=[];a?open(a):fresh1('ll:'+c.start)}
   go('army')};
 for(const i of['rules','more'])$(i+'Btn').onclick=()=>{panel=panel===i?'':i;sure='';show()};
 const pick=(e,k)=>{used=true;sel=sel===k?'':k;show();[...document.querySelectorAll('.sel .nm,[data-k] .nm')].find(b=>b.closest('[data-k]').dataset.k===String(k))?.focus({preventScroll:true})};
