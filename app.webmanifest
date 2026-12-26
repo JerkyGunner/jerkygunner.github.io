@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Tabletop Tools",
   "short_name": "Tabletop Tools",
-  "description": "Marvel Crisis Protocol tools, plus card and board game collections.",
+  "description": "Marvel Crisis Protocol and Pathfinder 2E tools, plus card and board game collections.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

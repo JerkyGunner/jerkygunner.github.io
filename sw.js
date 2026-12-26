@@ -3,9 +3,10 @@
 // A new tool needs its page adding to PAGES. The copy is refreshed as pages are used, so nothing needs a version number.
 const CACHE = 'tools', WAIT = 3000;
 let slowUntil = 0; // after one slow answer, use the copies straight away for a minute
-const PAGES = ['/', '/mcp-game-day/', '/board-games/', '/marvel-binder/'];
+const PAGES = ['/', '/mcp-game-day/', '/pf2e-generator/', '/board-games/', '/marvel-binder/'];
 const FILES = ['/css/site.css', '/app.webmanifest', '/icons/app-180.png', '/js/app.js', '/js/cloud.js', '/js/firebase-config.js',
   ...['app', 'auth', 'firestore'].map(m => `/js/firebase-13.5.1/firebase-${m}.js`),
+  ...['css/style.css', 'js/script.js', 'vendor/xlsx.full.min.js', 'data/generatordata.xlsx'].map(f => `/pf2e-generator/assets/${f}`),
   '/mcp-game-day/my-rosters.json', '/board-games/games.json', '/board-games/names.json',
   ...['ff', 'goblin', 'msh', 'spidey'].map(c => `/marvel-binder/covers/${c}.webp`)];
 const EXTRA = ['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];
