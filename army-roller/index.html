@@ -37,7 +37,7 @@ button:disabled{opacity:.45;cursor:default}
 #fleet{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#fleet:empty{display:none}#fleet [aria-current=true]{background:#fff;color:#18200d;border-color:#fff;opacity:1}
 #save:not(:disabled){background:#fff;color:#18200d;border-color:#fff}#save:disabled{border-color:transparent;opacity:.8}
 #modBox{border:0;border-top:1px solid #ffffff50;margin:16px 0 0;padding:14px 0 0}#modBox legend{float:left;width:100%;padding:0;font:400 20px "Protest Strike",Impact,sans-serif}#mods{clear:both;margin-top:4px;padding-top:4px}#mods small{display:block;font-weight:400}
-.checks{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:10px}.checks label{display:flex;gap:8px;align-items:center;min-height:44px}.checks input{width:20px;height:20px;accent-color:var(--sun)}
+.checks{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:10px}.checks label{display:flex;gap:8px;align-items:center;min-height:44px}.checks input{flex:none;width:20px;height:20px;accent-color:var(--sun)}
 #tally{display:flex;flex-wrap:wrap;gap:6px 22px;padding:0;margin:18px 0 0;list-style:none;font-size:15px}#tally b{font-weight:700}#tally .over{color:var(--bad);font-weight:700}
 #msg{color:var(--bad);margin:0 0 12px}#msg:empty{display:none}
 #army{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -98,11 +98,11 @@ li{margin-bottom:6px}.note{max-width:75ch}
 <ul class="note" id="notes"></ul></details></div>
 </main>
 <style id="cardart">
-.cd.greenskins{background-image:url(art/greenskins-c4c9f0bb.webp);background-size:6000% 100%}
-.cd.empire{background-image:url(art/empire-a294e1dc.webp);background-size:5700% 100%}
-.cd.norsca{background-image:url(art/norsca-7fabff2e.webp);background-size:5400% 100%}
+.cd.greenskins{background-image:url(art/greenskins-1f3bbb25.webp);background-size:8400% 100%}
+.cd.empire{background-image:url(art/empire-5135c239.webp);background-size:5700% 100%}
+.cd.norsca{background-image:url(art/norsca-d0a06b7b.webp);background-size:5400% 100%}
 </style>
-<script id="cardmap">const CARDS={"greenskins":{"n":60,"at":{"Orc Boyz":53,"Orc Boyz (Spears)":30,"Orc Arrer Boyz":52,"Orc Big 'Uns":51,"Savage Orcs":58,"Savage Orc Arrer Boyz":57,"Savage Orc Big 'Uns":56,"Goblins":29,"Goblins (Spears)":48,"Nasty Skulkers":31,"Goblin Archers":47,"Goblin Wolf Riders":46,"Goblin Wolf Rider Archers":45,"Night Goblins":50,"Night Goblins (Fanatics)":50,"Night Goblin Archers":49,"Night Goblin Archers (Fanatics)":49,"Forest Goblin Spider Riders":43,"Forest Goblin Spider Rider Archers":42,"Black Orcs":27,"Black Orcs (Great Weapons)":35,"Orc Boar Boyz":36,"Orc Boar Boy Big 'Uns":37,"Savage Orc Boar Boyz":54,"Savage Orc Boar Boy Big 'Uns":55,"Orc Boar Chariots":38,"Goblin Wolf Chariots":44,"Squig Herd":32,"Night Goblin Squig Hoppers":33,"Trolls":59,"Goblin Bolt Throwa":25,"Giant":40,"Goblin Rock Lobbers":41,"Doom Diver Catapults":39,"Arachnarok Spider":34,"Arachnarok Spider (Flinger)":24,"Stone Trolls":20,"River Trolls":18,"Mangler Squigs":26,"Colossal Squig":28,"Rogue Idol":19,"Snotling Pump Wagons":21,"Snotling Pump Wagons (Flappas)":22,"Snotling Pump Wagons (Spiky Rollers)":23,"Grimgor Ironhide":2,"Azhag the Slaughterer":1,"Skarsnik":3,"Wurrzag":4,"Grom the Paunch":9,"Gorbad Ironclaw":8,"Orc Warboss":14,"Night Goblin Warboss":12,"Goblin Great Shaman":6,"Savage Orc Great Shaman":16,"Orc Shaman":13,"Night Goblin Shaman":11,"Black Orc Big Boss":0,"Night Goblin Big Boss":10,"Goblin Big Boss":5,"Giant River Troll Hag":17,"Oglok the 'Orrible":15,"Raknik Spiderclaw":7}},"empire":{"n":57,"at":{"Halberdiers":43,"Spearmen":53,"Spearmen (Shields)":54,"Swordsmen":56,"Handgunners":44,"Crossbowmen":38,"Free Company Militia":35,"Archers":18,"Empire Knights":41,"Greatswords":42,"Flagellants":34,"Warriors of Ulric":31,"Wolf-kin":32,"Teutogen Guard":30,"Huntsmen":19,"Nuln Ironsides":24,"Hochland Long Rifles":23,"Reiksguard":52,"Knights of the Blazing Sun":36,"Knights of the Black Rose":22,"Knights Panther":28,"Knights of the White Wolf":27,"Demigryph Knights":39,"Demigryph Knights (Halberds)":40,"Pistoliers":51,"Outriders":49,"Outriders (Grenade Launchers)":50,"Great Cannon":37,"Mortar":48,"Hunting Hounds":29,"War Wagon":20,"War Wagon (Mortar)":21,"Helblaster Volley Gun":45,"Helstorm Rocket Battery":46,"Luminark of Hysh":47,"Celestial Hurricanum":33,"Steam Tank":55,"Steam Tank (Volley Gun)":26,"Marienburg Land Ship":25,"Karl Franz":4,"Balthasar Gelt":2,"Volkmar the Grim":5,"Markus Wulfhart":10,"Elspeth von Draken":6,"Boris Todbringer":3,"General of the Empire":8,"Huntsman General":9,"Arch Lector":0,"Master Engineer":11,"Seneschal of the White Wolf":13,"Wizard Lord":17,"Empire Captain":1,"Witch Hunter":15,"Warrior Priest":14,"Wizard":16,"Engineer":7,"Priest of Ulric":12}},"norsca":{"n":54,"at":{"Marauders":46,"Marauders (Great Weapons)":47,"Marauder Spearmen":38,"Marauder Hunters":35,"Marauder Hunters (Javelins)":36,"Marauder Bearmen":16,"Marauder Bearmen (Great Weapons)":17,"Marauder Berserkers":32,"Marauder Champions":33,"Marauder Champions (Great Weapons)":34,"Flayerkin":22,"Chaos Warriors":53,"Marauder Horsemen":48,"Marauder Horsemen (Throwing Axes)":49,"Marauder Horsemasters":25,"Kurgan Horsemen (Dual Weapons)":14,"Kurgan Horsemen (Great Weapons)":15,"Marauder Chariots":45,"Marauder Ice Wolf Chariots":37,"Norscan Warhounds":44,"Norscan Warhounds (Poison)":52,"Norscan Ice Wolves":31,"Norscan Trolls":51,"Norscan Ice Trolls":30,"Skin Wolves":39,"Skin Wolves (Armoured)":40,"Fimir Warriors":26,"Fimir Warriors (Great Weapons)":27,"Norscan Giant":29,"Curs'd Ettin":19,"Curs'd Ettin (Runecaller)":20,"Feral Manticore":24,"Chimera":18,"Dread Maw":21,"Chaos Frost Dragon":28,"Feral Mammoth":41,"War Mammoth":42,"War Mammoth (Warshrine)":43,"Chaos Spawn":50,"Bile Trolls":13,"Chaos Trolls":51,"Chaos Trolls (Armoured)":23,"River Trolls":11,"Stone Trolls":12,"Wulfrik the Wanderer":6,"Throgg":5,"Sayl the Faithless":10,"Marauder Chieftain":9,"Great Shaman-Sorcerer":8,"Azrik the Maze Keeper":0,"Burplesmirk Spewpit":1,"Shaman-Sorcerer":3,"Skin Wolf Werekin":4,"Fimir Balefiend":2,"Fimir Noble":7}}};</script>
+<script id="cardmap">const CARDS={"greenskins":{"n":84,"at":{"Orc Boyz":77,"Orc Boyz (Spears)":54,"Orc Arrer Boyz":76,"Orc Big 'Uns":75,"Savage Orcs":82,"Savage Orc Arrer Boyz":81,"Savage Orc Big 'Uns":80,"Goblins":53,"Goblins (Spears)":72,"Nasty Skulkers":55,"Goblin Archers":71,"Goblin Wolf Riders":70,"Goblin Wolf Rider Archers":69,"Night Goblins":74,"Night Goblins (Fanatics)":74,"Night Goblin Archers":73,"Night Goblin Archers (Fanatics)":73,"Forest Goblin Spider Riders":67,"Forest Goblin Spider Rider Archers":66,"Black Orcs":51,"Black Orcs (Great Weapons)":59,"Orc Boar Boyz":60,"Orc Boar Boy Big 'Uns":61,"Savage Orc Boar Boyz":78,"Savage Orc Boar Boy Big 'Uns":79,"Orc Boar Chariots":62,"Goblin Wolf Chariots":68,"Squig Herd":56,"Night Goblin Squig Hoppers":57,"Trolls":83,"Goblin Bolt Throwa":49,"Giant":64,"Goblin Rock Lobbers":65,"Doom Diver Catapults":63,"Arachnarok Spider":58,"Arachnarok Spider (Flinger)":48,"Stone Trolls":44,"River Trolls":42,"Mangler Squigs":50,"Colossal Squig":52,"Rogue Idol":43,"Snotling Pump Wagons":45,"Snotling Pump Wagons (Flappas)":46,"Snotling Pump Wagons (Spiky Rollers)":47,"Grimgor Ironhide":2,"Azhag the Slaughterer":1,"Skarsnik":3,"Wurrzag":4,"Grom the Paunch":9,"Gorbad Ironclaw":8,"Orc Warboss":14,"Night Goblin Warboss":12,"Goblin Great Shaman":6,"Savage Orc Great Shaman":16,"Orc Shaman":13,"Night Goblin Shaman":11,"Black Orc Big Boss":0,"Night Goblin Big Boss":10,"Goblin Big Boss":5,"Giant River Troll Hag":17,"Oglok the 'Orrible":15,"Raknik Spiderclaw":7,"Snotlings":29,"Forest Goblins":23,"Forest Goblins (Spears)":22,"Forest Goblins (Bows)":21,"Hill Goblins":24,"Night Goblins (Spears)":25,"Orc Big 'Uns (Shields)":19,"Savage Orcs (Spears)":28,"Savage Orc Big 'Uns (Great Weapons)":26,"Black Orcs (Dual Weapons)":20,"Goblin Triple Wolf Chariots":37,"Savage Giant":27,"Armored Colossal Squig":18,"Orc Big Boss":39,"Savage Orc Big Boss":40,"Savage Orc War Boss":41,"Forest Goblin War Boss":38,"Savage Orc Warboss (SFO)":31,"Forest Goblins (SFO)":32,"Taktikul Boyz":34,"Boneklubber Tribe Savage Orcs":35,"Savage Rogue Idol":36,"Squig Big Bursta":33,"Da Immortulz":30}},"empire":{"n":57,"at":{"Halberdiers":43,"Spearmen":53,"Spearmen (Shields)":54,"Swordsmen":56,"Handgunners":44,"Crossbowmen":38,"Free Company Militia":35,"Archers":18,"Empire Knights":41,"Greatswords":42,"Flagellants":34,"Warriors of Ulric":31,"Wolf-kin":32,"Teutogen Guard":30,"Huntsmen":19,"Nuln Ironsides":24,"Hochland Long Rifles":23,"Reiksguard":52,"Knights of the Blazing Sun":36,"Knights of the Black Rose":22,"Knights Panther":28,"Knights of the White Wolf":27,"Demigryph Knights":39,"Demigryph Knights (Halberds)":40,"Pistoliers":51,"Outriders":49,"Outriders (Grenade Launchers)":50,"Great Cannon":37,"Mortar":48,"Hunting Hounds":29,"War Wagon":20,"War Wagon (Mortar)":21,"Helblaster Volley Gun":45,"Helstorm Rocket Battery":46,"Luminark of Hysh":47,"Celestial Hurricanum":33,"Steam Tank":55,"Steam Tank (Volley Gun)":26,"Marienburg Land Ship":25,"Karl Franz":4,"Balthasar Gelt":2,"Volkmar the Grim":5,"Markus Wulfhart":10,"Elspeth von Draken":6,"Boris Todbringer":3,"General of the Empire":8,"Huntsman General":9,"Arch Lector":0,"Master Engineer":11,"Seneschal of the White Wolf":13,"Wizard Lord":17,"Empire Captain":1,"Witch Hunter":15,"Warrior Priest":14,"Wizard":16,"Engineer":7,"Priest of Ulric":12}},"norsca":{"n":54,"at":{"Marauders":46,"Marauders (Great Weapons)":47,"Marauder Spearmen":38,"Marauder Hunters":35,"Marauder Hunters (Javelins)":36,"Marauder Bearmen":16,"Marauder Bearmen (Great Weapons)":17,"Marauder Berserkers":32,"Marauder Champions":33,"Marauder Champions (Great Weapons)":34,"Flayerkin":22,"Chaos Warriors":53,"Marauder Horsemen":48,"Marauder Horsemen (Throwing Axes)":49,"Marauder Horsemasters":25,"Kurgan Horsemen (Dual Weapons)":14,"Kurgan Horsemen (Great Weapons)":15,"Marauder Chariots":45,"Marauder Ice Wolf Chariots":37,"Norscan Warhounds":44,"Norscan Warhounds (Poison)":52,"Norscan Ice Wolves":31,"Norscan Trolls":51,"Norscan Ice Trolls":30,"Skin Wolves":39,"Skin Wolves (Armoured)":40,"Fimir Warriors":26,"Fimir Warriors (Great Weapons)":27,"Norscan Giant":29,"Curs'd Ettin":19,"Curs'd Ettin (Runecaller)":20,"Feral Manticore":24,"Chimera":18,"Dread Maw":21,"Chaos Frost Dragon":28,"Feral Mammoth":41,"War Mammoth":42,"War Mammoth (Warshrine)":43,"Chaos Spawn":50,"Bile Trolls":13,"Chaos Trolls":51,"Chaos Trolls (Armoured)":23,"River Trolls":11,"Stone Trolls":12,"Wulfrik the Wanderer":6,"Throgg":5,"Sayl the Faithless":10,"Marauder Chieftain":9,"Great Shaman-Sorcerer":8,"Azrik the Maze Keeper":0,"Burplesmirk Spewpit":1,"Shaman-Sorcerer":3,"Skin Wolf Werekin":4,"Fimir Balefiend":2,"Fimir Noble":7}}};</script>
 <script id="logic">
 // The roller itself knows no faction. Each one adds an entry to FACTIONS, and setFaction loads it.
 // lords, generic: who can lead. cols: the draft columns in units, in order. caps, extra, maxup, style, start: per lord.
@@ -111,25 +111,32 @@ li{margin-bottom:6px}.note{max-width:75ch}
 // mark: remembers the switches an army was built with. rule: a majority rule, or null. switches: when to show each one.
 const FACTIONS={};
 // Game mods a player can tick, saved with each army as s.mods. A mod that adds units lists its factions here,
-// and its units go in the faction's list with the flag mod:<id>, so they roll only when it is ticked.
-const MODS={ttc:{name:'Tabletop Caps',about:'Special and Rare units cost points, just as in the mod.'}};
+// and its units and generic lords go in the faction's lists with mod:<id>, so they roll only when it is ticked.
+// only:<lord> keeps a unit to that Legendary Lord's campaign. over, per faction: vanilla units a mod gives another section, points or tier.
+const MODS={ttc:{name:'Tabletop Caps',about:'Special and Rare units cost points, just as in the mod.'},
+sfo:{name:'SFO: Grimhammer III',about:"Adds SFO's own Greenskin units, and uses its points and tiers.",factions:['greenskins']},
+er:{name:'Expanded Roster Compilation',about:'Adds 13 Greenskin units, two heroes and two lords.',factions:['greenskins']}};
 const modOn=(s,m)=>s.mods.includes(m);
-let F,COLS,LORDS,GENERIC,COMMON,LCAPS,STYLE,UNITS,EXTRA,MAXUP,START,byName;
-const setFaction=k=>{F=FACTIONS[k];({cols:COLS,lords:LORDS,generic:GENERIC,caps:LCAPS,style:STYLE,units:UNITS,extra:EXTRA,maxup:MAXUP,start:START}=F);COMMON=GENERIC.filter(g=>!g[2]).length;byName=Object.fromEntries(UNITS.map(u=>[u.n,u]))};
+const inPlay=(x,s)=>(!x.mod||modOn(s,x.mod))&&(!x.only||x.only===s.start);
+// A unit's section, points (p) or tier (k) under the ticked mods.
+const stat=(u,k,s)=>{for(const m of s.mods){const o=F.over?.[m]?.[u.n];if(o&&k in o)return o[k]}return u[k]};
+const tierOf=(u,s)=>stat(u,'k',s);
+let F,COLS,LORDS,GENERIC,LCAPS,STYLE,UNITS,EXTRA,MAXUP,START,byName;
+const setFaction=k=>{F=FACTIONS[k];({cols:COLS,lords:LORDS,generic:GENERIC,caps:LCAPS,style:STYLE,units:UNITS,extra:EXTRA,maxup:MAXUP,start:START}=F);byName=Object.fromEntries(UNITS.map(u=>[u.n,u]))};
 // Sections and points follow the Tabletop Caps mod (github.com/chadvandy/groovy_ttc), so 1:2 is Special for 2 points.
 // name | section:points | type | race | max | tier | slots or =weights | flags. A number or range is a dice slot; units sharing a slot split it.
-const readUnits=(t,group=n=>n)=>t.split('\n').map(l=>{const [n,s,t,r,m,k,d,f]=l.split('|');return{n,s:+s[0],p:+s.slice(2),t,r,m:m?+m:99,k:+k,d,f:f||'',mod:/mod:(\w+)/.exec(f)?.[1],g:group(n)}});
+const readUnits=(t,group=n=>n)=>t.split('\n').map(l=>{const [n,s,t,r,m,k,d,f]=l.split('|');return{n,s:+s[0],p:+s.slice(2),t,r,m:m?+m:99,k:+k,d,f:f||'',mod:/mod:(\w+)/.exec(f)?.[1],only:/only:(\w+)/.exec(f)?.[1],g:group(n)}});
 const TYPES={M:'Melee infantry',R:'Ranged infantry',C:'Cavalry',RC:'Ranged cavalry',A:'Artillery',Mo:'Monsters & beasts',H:'Hero'};
 const CAPS={M:7,R:4,C:4,RC:2,A:3,Mo:4},SECS=['Core','Special','Rare','Heroes'],SECMAX={Special:10,Rare:5};
 // No heroes at tier 1 (their own tier is 2), one at tier 2 and two from tier 3.
 const heroMax=t=>t<2?0:t<3?1:2;
 const capsOf=l=>({...(LCAPS[l]||CAPS)});
 // With Tabletop Caps on, only the mod's own exceptions apply. Without it, a lord's signature units move down a section.
-const secOf=(u,s)=>(modOn(s,'ttc')?F.ttc?.(u,s):F.sec(u,s.lord))??u.s;
+const secOf=(u,s)=>(modOn(s,'ttc')?F.ttc?.(u,s):F.sec(u,s.lord))??stat(u,'s',s);
 const maxOf=(u,l)=>(MAXUP[l]||{})[u.g]||u.m;
 // With Tabletop Caps on, signature units that are not Core only have the later slots, so they get better odds there.
 const SIGNATURE=2.5;
-const odds=s=>{const w=weights(s.lord,u=>(!u.mod||modOn(s,u.mod))&&F.allow(u,s),F.fit[s.lord]);if(modOn(s,'ttc'))for(const n in w)if(F.sec(byName[n],s.lord)===0&&secOf(byName[n],s))w[n]*=SIGNATURE;return w};
+const odds=s=>{const w=weights(s.lord,u=>inPlay(u,s)&&F.allow(u,s),F.fit[s.lord]);if(modOn(s,'ttc'))for(const n in w)if(F.sec(byName[n],s.lord)===0&&secOf(byName[n],s))w[n]*=SIGNATURE;return w};
 // Melee infantry counts double, so that the dice reach most minimums before the minimum has to force it.
 function weights(l,ok,fit={}){
   const c=Math.max(0,COLS.indexOf(l)),share={},w={},us=UNITS.filter(ok);
@@ -140,7 +147,7 @@ function weights(l,ok,fit={}){
 // Favoured means the final chance is at least a tenth higher than with no favourites.
 const favoured=(p,q)=>p>q*1.1;
 function count(a,s){const c={M:0,R:0,C:0,RC:0,A:0,Mo:0,H:0,r:{},sec:[0,0,0,0],pts:[0,0,0,0],g:{}};
-  for(const n of a){if(!n)continue;const u=byName[n],r=F.side[u.r]||u.r;c[u.t]++;if(u.t!=='H')c.r[r]=(c.r[r]||0)+1;const k=secOf(u,s);c.sec[k]++;c.pts[k]+=u.p;c.g[u.g]=(c.g[u.g]||0)+1}return c}
+  for(const n of a){if(!n)continue;const u=byName[n],r=F.side[u.r]||u.r;c[u.t]++;if(u.t!=='H')c.r[r]=(c.r[r]||0)+1;const k=secOf(u,s);c.sec[k]++;c.pts[k]+=stat(u,'p',s);c.g[u.g]=(c.g[u.g]||0)+1}return c}
 // Tabletop Caps limits points. Otherwise the same limits count units.
 const spent=(c,s)=>modOn(s,'ttc')?c.pts:c.sec;
 function deficits(c,s){const R=s.useRace&&F.rule(s);return[s.useCaps&&s.size===20?Math.max(0,s.caps.M-c.M):0,R?Math.max(0,R.short(c)):0]}
@@ -149,8 +156,8 @@ const PACK=1;
 const rand=()=>{const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]/2**32};
 // "Roll again" is done by drawing only from the units that are still allowed.
 function draw(a,i,s,w,avoid,only){
-  a=a.slice();const had=a[i],was=deficits(count(a,s),s);a[i]=null;const free=a.filter(x=>!x).length-1,core=i<5,R0=F.rule(s),race=!!R0&&UNITS.some(u=>w[u.n]&&u.k<=s.tier&&!s.ban.includes(u.n)&&u.s===0&&u.t==='M'&&R0.core(u));
-  const base=UNITS.filter(u=>w[u.n]>0&&u.k<=s.tier&&!s.ban.includes(u.n)&&(!core||secOf(u,s)===0)&&(!only||only(u)));
+  a=a.slice();const had=a[i],was=deficits(count(a,s),s);a[i]=null;const free=a.filter(x=>!x).length-1,core=i<5,R0=F.rule(s),race=!!R0&&UNITS.some(u=>w[u.n]&&tierOf(u,s)<=s.tier&&!s.ban.includes(u.n)&&stat(u,'s',s)===0&&u.t==='M'&&R0.core(u));
+  const base=UNITS.filter(u=>w[u.n]>0&&tierOf(u,s)<=s.tier&&!s.ban.includes(u.n)&&(!core||secOf(u,s)===0)&&(!only||only(u)));
   const ok=(u,loose)=>{const b=a.slice();b[i]=u.n;const c=count(b,s),sec=secOf(u,s);
     if(s.useMax&&c.g[u.g]>maxOf(u,s.lord))return false;
     if(sec===3?c.H>heroMax(s.tier):spent(c,s)[sec]>(SECMAX[SECS[sec]]||99))return false;
@@ -172,16 +179,16 @@ function rollFirst(s,on){
   const kept=s.army.filter((n,i)=>n&&s.keep[i]&&!s.given[i]),mark=st.map(n=>{const i=s.army.findIndex((x,j)=>x===n&&s.given[j]&&s.keep[j]);return i>=0&&s.keep[i]}),a=[...st,...kept].slice(0,s.size-1);
   return{army:rollArmy({...s,army:a,keep:a.map(()=>true)}),keep:a.map((_,i)=>i<st.length?mark[i]:true),given:st.map(()=>true)}}
 // New tier: every slot rolls on the new list. Only a newly unlocked result replaces the unit already there.
-const unlocked=s=>{const w=odds(s);return UNITS.filter(u=>w[u.n]>0&&(u.k>s.built||F.opened(u,s)||u.t==='H'&&heroMax(s.tier)>heroMax(s.built))&&u.k<=s.tier&&!s.ban.includes(u.n))};
+const unlocked=s=>{const w=odds(s);return UNITS.filter(u=>w[u.n]>0&&(tierOf(u,s)>s.built||F.opened(u,s)||u.t==='H'&&heroMax(s.tier)>heroMax(s.built))&&tierOf(u,s)<=s.tier&&!s.ban.includes(u.n))};
 // Slots whose unit these settings no longer allow, plus heroes over the tier's limit.
-const gone=s=>{const w=odds(s),free=s.army.map((_,i)=>i).filter(i=>s.army[i]&&!s.given[i]),bad=free.filter(i=>byName[s.army[i]].k>s.tier||!w[s.army[i]]),hs=free.filter(i=>byName[s.army[i]].t==='H'&&!bad.includes(i)).sort((a,b)=>!!s.keep[b]-!!s.keep[a]);return[...bad,...hs.slice(heroMax(s.tier))]};
+const gone=s=>{const w=odds(s),free=s.army.map((_,i)=>i).filter(i=>s.army[i]&&!s.given[i]),bad=free.filter(i=>tierOf(byName[s.army[i]],s)>s.tier||!w[s.army[i]]),hs=free.filter(i=>byName[s.army[i]].t==='H'&&!bad.includes(i)).sort((a,b)=>!!s.keep[b]-!!s.keep[a]);return[...bad,...hs.slice(heroMax(s.tier))]};
 function updateArmy(s){
   const w=odds(s),a=s.army.slice(),news=unlocked(s).map(u=>u.n),isNew=u=>news.includes(u.n),swaps=[];
   const swap=(i,only)=>{const x=draw(a,i,s,w,a[i],only);if(!x||x===a[i])return false;swaps.push([a[i],x,i]);a[i]=x;return true};
   const slots=a.map((_,i)=>i).filter(i=>!s.keep[i]&&!s.given[i]);for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}
   const out=gone(s);for(const i of slots)if(out.includes(i))swap(i);
   if(news.length){
-    const share=i=>{const p=UNITS.filter(u=>w[u.n]>0&&u.k<=s.tier&&!s.ban.includes(u.n)&&(i>4||secOf(u,s)===0)),t=f=>p.filter(f).reduce((x,u)=>x+w[u.n],0);return t(isNew)/(t(()=>1)||1)};
+    const share=i=>{const p=UNITS.filter(u=>w[u.n]>0&&tierOf(u,s)<=s.tier&&!s.ban.includes(u.n)&&(i>4||secOf(u,s)===0)),t=f=>p.filter(f).reduce((x,u)=>x+w[u.n],0);return t(isNew)/(t(()=>1)||1)};
     const most=swaps.length+Math.ceil(a.length/3);for(const i of slots)if(swaps.length<most&&rand()<share(i))swap(i,isNew);
     if(!swaps.length)for(const i of slots)if(swap(i,isNew))break;
   }
@@ -202,7 +209,10 @@ const SAVAGE={core:u=>u.r==='S',side:u=>u.r==='S',short:c=>Math.max(n(c,'O'),n(c
 return{name:'Greenskins',color:'light-dark(#4b7a1c,#2c4a12)',
 cols:['Default','Grimgor','Skarsnik','Wurrzag','Azhag'],
 lords:[['Grimgor','Grimgor Ironhide'],['Azhag','Azhag the Slaughterer'],['Skarsnik','Skarsnik'],['Wurrzag','Wurrzag'],['Grom','Grom the Paunch'],['Gorbad','Gorbad Ironclaw'],['Default','No favoured units']],
-generic:[['Orc Warboss','O'],['Night Goblin Warboss','N'],['Goblin Great Shaman','G'],['Savage Orc Great Shaman','S'],["Oglok the 'Orrible",'O',1],['Raknik Spiderclaw','G',1]],
+generic:[['Orc Warboss','O'],['Night Goblin Warboss','N'],['Goblin Great Shaman','G'],['Savage Orc Great Shaman','S'],["Oglok the 'Orrible",'O',1],['Raknik Spiderclaw','G',1],
+['Savage Orc War Boss','S',0,'er'],['Forest Goblin War Boss','G',0,'er'],['Savage Orc Warboss (SFO)','S',0,'sfo','Wurrzag']],
+over:{sfo:{"Orc Boar Boy Big 'Uns":{p:1},"Savage Orc Boar Boy Big 'Uns":{p:1},'Night Goblin Squig Hoppers':{p:1},'Snotling Pump Wagons':{s:1},'Snotling Pump Wagons (Flappas)':{s:1},'Snotling Pump Wagons (Spiky Rollers)':{s:1},'Doom Diver Catapults':{p:1},'Arachnarok Spider':{p:2},'Arachnarok Spider (Flinger)':{p:2},Giant:{p:1},'Goblin Bolt Throwa':{s:2,p:1},'Colossal Squig':{p:1},
+'Forest Goblin Spider Riders':{k:1},'Forest Goblin Spider Rider Archers':{k:1},'Forest Goblins':{k:1},'Forest Goblins (Spears)':{k:1},'Forest Goblins (Bows)':{k:1}}},
 caps:{Grimgor:{M:9,R:3,C:4,RC:1,A:2,Mo:3},Azhag:{M:8,R:4,C:4,RC:1,A:2,Mo:4},Skarsnik:{M:8,R:4,C:4,RC:3,A:3,Mo:4},Wurrzag:{M:8,R:5,C:4,RC:1,A:1,Mo:3},Grom:{M:6,R:3,C:3,RC:3,A:5,Mo:4},Gorbad:{M:8,R:4,C:5,RC:1,A:3,Mo:2}},
 style:{Grimgor:"A wall of heavy infantry. Black Orcs and Big 'Uns hold the line while boar riders hit the flanks.",
 Azhag:"A classic Orc mob of Boyz and Big 'Uns, with boar riders, Trolls and plenty of Shamans.",
@@ -260,20 +270,41 @@ Night Goblin Big Boss|3|H|N||2|=1 1 3 1 1|new
 Night Goblin Shaman|3|H|N||2|28 42 61-63 44-45 39-40
 Orc Shaman|3|H|O||2|29 43 64-66 46-48 41-42
 Giant River Troll Hag|3|H|X||2|=1 1 1 1 1
-Black Orc Big Boss|3|H|O||2|30 44 67-69 49 43`,n=>n.startsWith('Black Orcs')?'bo':n.startsWith('Arachnarok')?'ar':n),
+Black Orc Big Boss|3|H|O||2|30 44 67-69 49 43
+Snotlings|0|M|G|3|1|6-7 9-10 6-10 14-15 12-13|mod:er
+Forest Goblins|0|M|G||2|6-7 9-10 6-10 14-15 12-13|mod:er
+Forest Goblins (Spears)|0|M|G||2|6-7 9-10 6-10 14-15 12-13|mod:er
+Forest Goblins (Bows)|0|R|G||2|6-7 9-10 6-10 14-15 12-13|mod:er
+Hill Goblins|0|M|G|3|3|6-7 9-10 6-10 14-15 12-13|mod:er
+Night Goblins (Spears)|0|M|N||3|9-11 12-14 15-22 17-19 15-17|mod:er
+Orc Big 'Uns (Shields)|0|M|O|2|2|3 3-5 3 3 6-7|mod:er
+Savage Orcs (Spears)|0|M|S||1|4-5 6 4-5 4-13 8|mod:er
+Savage Orc Big 'Uns (Great Weapons)|0|M|S|2|3|4-5 7-8 4-5 4-13 11|mod:er
+Black Orcs (Dual Weapons)|1:2|M|O|2|3|13 16-21 27 21 19|mod:er
+Goblin Triple Wolf Chariots|1:1|RC|G|2|3|17 30 31-34 32 27|mod:er
+Savage Giant|2:2|Mo|X|2|3|21 34 46 36 32|mod:er
+Armored Colossal Squig|2:2|Mo|X|1|4|=.6 .6 1.5 .6 .6|mod:er
+Orc Big Boss|3|H|O||2|=.7 1 .4 .4 1|mod:er
+Savage Orc Big Boss|3|H|S||2|=.6 .6 .4 2 .6|mod:er
+Forest Goblins (SFO)|0|M|G||1|6-7 9-10 6-10 14-15 12-13|mod:sfo
+Taktikul Boyz|0|R|O|3|1|2 2 2 2 4-5|mod:sfo only:Gorbad
+Boneklubber Tribe Savage Orcs|1:1|M|S|2|3|4-5 7-8 4-5 4-13 11|mod:sfo
+Savage Rogue Idol|2:1|Mo|X|1|3|=1 1 1 2 1|mod:sfo only:Wurrzag
+Squig Big Bursta|2:1|Mo|X|1|4|=1 1 2 1 1|mod:sfo only:Skarsnik
+Da Immortulz|2:1|M|O|1|5|=1 1.5 1 1 1|mod:sfo only:Grimgor`,n=>n.startsWith('Black Orcs')?'bo':n.startsWith('Arachnarok')?'ar':n.replace(/^((Savage )?Orc Big 'Uns) \(.*/,'$1')),
 // Extra weight on top of the draft, from each lord's bonuses and starting army in the game files.
 // Grom and Gorbad have no draft column, so theirs is added to the Default one.
 extra:{Grimgor:{'Black Orc Big Boss':1},Azhag:{'Giant River Troll Hag':.5},
-Wurrzag:{'Orc Boar Boyz':.3,"Orc Boar Boy Big 'Uns":.3,'Trolls':.6,'Stone Trolls':.6,'River Trolls':.6,'Arachnarok Spider':.25,'Arachnarok Spider (Flinger)':.25},
-Skarsnik:{'Squig Herd':2,'Colossal Squig':1,'Orc Shaman':-2,'Black Orc Big Boss':-2},
-Grom:{'Goblins':1,'Goblins (Spears)':1,'Nasty Skulkers':.5,'Goblin Archers':.75,'Orc Arrer Boyz':.5,'Goblin Wolf Chariots':2,'Orc Boar Chariots':1.5,'Snotling Pump Wagons':1.33,'Snotling Pump Wagons (Flappas)':1.33,'Snotling Pump Wagons (Spiky Rollers)':1.33,'Stone Trolls':.75,'River Trolls':.75,'Goblin Rock Lobbers':.75,'Goblin Big Boss':1},
-Gorbad:{'Orc Boyz':1.5,'Orc Boyz (Spears)':1.5,'Orc Arrer Boyz':1.5,"Orc Big 'Uns":2,'Orc Boar Boyz':1.5,"Orc Boar Boy Big 'Uns":1.5,'Squig Herd':.75,'Goblin Bolt Throwa':1}},
+Wurrzag:{'Orc Boar Boyz':.3,"Orc Boar Boy Big 'Uns":.3,'Trolls':.6,'Stone Trolls':.6,'River Trolls':.6,'Savage Giant':.5,'Arachnarok Spider':.25,'Arachnarok Spider (Flinger)':.25},
+Skarsnik:{'Squig Herd':2,'Colossal Squig':1,'Armored Colossal Squig':.5,'Orc Shaman':-2,'Black Orc Big Boss':-2},
+Grom:{'Goblins':1,'Goblins (Spears)':1,'Nasty Skulkers':.5,'Goblin Archers':.75,'Orc Arrer Boyz':.5,'Goblin Wolf Chariots':2,'Orc Boar Chariots':1.5,'Snotling Pump Wagons':1.33,'Snotling Pump Wagons (Flappas)':1.33,'Snotling Pump Wagons (Spiky Rollers)':1.33,'Stone Trolls':.75,'River Trolls':.75,'Goblin Rock Lobbers':.75,'Goblin Big Boss':1,Snotlings:.75,'Forest Goblins':.75,'Forest Goblins (Spears)':.75,'Forest Goblins (SFO)':.75,'Forest Goblins (Bows)':.5,'Hill Goblins':.5,'Goblin Triple Wolf Chariots':1.5},
+Gorbad:{'Taktikul Boyz':1.5,"Orc Big 'Uns (Shields)":1,'Orc Boyz':1.5,'Orc Boyz (Spears)':1.5,'Orc Arrer Boyz':1.5,"Orc Big 'Uns":2,'Orc Boar Boyz':1.5,"Orc Boar Boy Big 'Uns":1.5,'Squig Herd':.75,'Goblin Bolt Throwa':1}},
 // Goblins annoy Grimgor, Black Orcs keep away from Savage Orcs, and Grom's horde is Goblin, Forest Goblin and Night Goblin.
-fit:{Grimgor:{G:.3,N:.25,S:.3,"Savage Orc Big 'Uns":1,"Savage Orc Boar Boy Big 'Uns":1,'Rogue Idol':.4,'Doom Diver Catapults':1,'Goblin Bolt Throwa':1,'Goblin Rock Lobbers':1},
+fit:{Grimgor:{G:.3,N:.25,S:.3,"Savage Orc Big 'Uns":1,"Savage Orc Big 'Uns (Great Weapons)":1,'Boneklubber Tribe Savage Orcs':1,"Savage Orc Boar Boy Big 'Uns":1,'Rogue Idol':.4,'Doom Diver Catapults':1,'Goblin Bolt Throwa':1,'Goblin Rock Lobbers':1},
 Azhag:{G:.6,N:.35,'Night Goblin Shaman':1},
 Skarsnik:{N:1.4,'Night Goblin Big Boss':1.5,'Rogue Idol':.3},
-Wurrzag:{O:.35,G:.6,N:.4,'Black Orcs':.2,'Black Orcs (Great Weapons)':.2,'Black Orc Big Boss':.2,'Orc Shaman':1,Giant:1.5},
-Grom:{O:.5,S:.2,'Black Orcs':.3,'Black Orcs (Great Weapons)':.3,'Black Orc Big Boss':.3,'Rogue Idol':.4},
+Wurrzag:{O:.35,G:.6,N:.4,'Black Orcs':.2,'Black Orcs (Great Weapons)':.2,'Black Orcs (Dual Weapons)':.2,'Orc Big Boss':.3,'Black Orc Big Boss':.2,'Orc Shaman':1,Giant:1.5},
+Grom:{O:.5,S:.2,'Black Orcs':.3,'Black Orcs (Great Weapons)':.3,'Black Orcs (Dual Weapons)':.3,'Black Orc Big Boss':.3,'Rogue Idol':.4},
 Gorbad:{G:.7,N:.5,S:.2,'Goblin Rock Lobbers':1.5,'Rogue Idol':.3}},
 maxup:{Grimgor:{bo:5},Azhag:{"Orc Big 'Uns":4},Wurrzag:{'Rogue Idol':2,"Savage Orc Big 'Uns":4},Gorbad:{"Orc Big 'Uns":4}},
 sec:(u,l)=>l==='Azhag'&&u.n==='Orc Boar Boyz'?0:l==='Grom'&&u.n.startsWith('Snotling')?1:undefined,
@@ -290,7 +321,7 @@ Skarsnik:["Goblins (Spears)","Night Goblins","Night Goblins","Night Goblins (Fan
 Wurrzag:["Savage Orcs","Savage Orcs","Savage Orcs","Savage Orc Big 'Uns","Savage Orc Big 'Uns","Savage Orc Arrer Boyz","Savage Orc Arrer Boyz","Savage Orc Boar Boyz","Savage Orc Boar Boyz","Giant"],
 Grom:["Goblins (Spears)","Goblins (Spears)","Goblins","Orc Arrer Boyz","Orc Arrer Boyz","Stone Trolls","River Trolls","Snotling Pump Wagons (Spiky Rollers)","Goblin Rock Lobbers"],
 Gorbad:["Orc Boyz (Spears)","Orc Boyz","Orc Boyz","Orc Big 'Uns","Orc Arrer Boyz","Orc Arrer Boyz","Orc Boar Boyz","Squig Herd","Goblin Bolt Throwa"]},
-notes:[["Shared maximums", "Black Orc variants share one maximum, and so do the two Arachnaroks."], ["Orc and Goblin balance", "Orcs, Savage Orcs included, must outnumber Goblins, except for Skarsnik and Grom. Wurrzag needs more Savage Orcs than either. Monsters, squig herds and Pump Wagons count for neither side."], ["Pump Wagons", "They count as artillery."], ["Savage Orcs", "They need a Savage Orc camp, except in Wurrzag's campaign. In Skarsnik's, they also wait for Karak Eight Peaks."], ["Wurrzag's tier updates", "More of his army can change, to keep Savage Orcs in the majority."]]}})();
+notes:[["Shared maximums", "Black Orc variants share one maximum. So do the two Arachnaroks, and each kind of Big 'Uns on foot with its Expanded Roster version."], ["Orc and Goblin balance", "Orcs, Savage Orcs included, must outnumber Goblins, except for Skarsnik and Grom. Wurrzag needs more Savage Orcs than either. Monsters, squig herds and Pump Wagons count for neither side."], ["Pump Wagons", "They count as artillery."], ["Savage Orcs", "They need a Savage Orc camp, except in Wurrzag's campaign. In Skarsnik's, they also wait for Karak Eight Peaks."], ["SFO", "Da Immortulz come only in Grimgor's campaign, Taktikul Boyz in Gorbad's, the Squig Big Bursta in Skarsnik's, and the Savage Rogue Idol and Savage Orc Warboss in Wurrzag's. Sections and points come from SFO's own Tabletop Caps list."], ["Expanded Roster", "Snotroom Riders are left out, as they are recruited like a Regiment of Renown. Sections and points come from a community Tabletop Caps list, as the mod has none."], ["Wurrzag's tier updates", "More of his army can change, to keep Savage Orcs in the majority."]]}})();
 </script>
 <script id="empire">
 FACTIONS.empire=(()=>{
@@ -472,7 +503,7 @@ const PTS=c=>[1,2].map(k=>`<li class="${spent(c,s)[k]>SECMAX[SECS[k]]?'over':''}
 const has=t=>UNITS.some(u=>u.t===t);
 const keyOf=f=>Object.keys(FACTIONS).find(k=>FACTIONS[k]===f);
 const pic=(n,t,k=keyOf(F))=>{const c=CARDS[k];return c&&n in c.at?`<div class="cd ${k}" style="background-position:${100*c.at[n]/(c.n-1)}% 0"></div>`:icon(t)};
-const BANNERS={empire:"empire-banner-6c111d79.webp",greenskins:"greenskins-banner-535eddeb.webp",norsca:"norsca-banner-933c3515.webp"};
+const BANNERS={empire:"empire-banner-47988685.webp",greenskins:"greenskins-banner-46378628.webp",norsca:"norsca-banner-42933584.webp"};
 const banner=k=>`<img src="art/${BANNERS[k]}" alt="">`;
 const uid=()=>Date.now().toString(36)+Math.floor(rand()*1e9).toString(36);
 let camps=[],armies=[],store=null,panel='',sel='',used=false,state='Loading your saved armies.',busy=false,sure='';
@@ -484,7 +515,8 @@ $('caps').innerHTML=Object.keys(CAPS).map(t=>`<label>${TYPES[t]}, ${t==='M'?'min
 const push=()=>{past.push(JSON.stringify(s));if(past.length>40)past.shift()};
 const nameOf=l=>l.startsWith('g:')?GENERIC[+l.slice(2)][0]:full(l.slice(3));
 const leadName=()=>nameOf(s.leader);
-const setLead=v=>{s.leader=v==='g:r'?'g:'+Math.floor(rand()*COMMON):v;s.lord=s.leader.startsWith('ll:')?s.leader.slice(3):s.start};
+const genOn=(g,s)=>inPlay({mod:g[3],only:g[4]},s);
+const setLead=v=>{const c=GENERIC.map((_,i)=>i).filter(i=>!GENERIC[i][2]&&genOn(GENERIC[i],s));s.leader=v==='g:r'?'g:'+c[Math.floor(rand()*c.length)]:v;s.lord=s.leader.startsWith('ll:')?s.leader.slice(3):s.start};
 const camp=()=>camps.find(c=>c.id===s.campId),mine=()=>armies.filter(a=>a.camp===s.campId).sort((a,b)=>a.made-b.made),saved=()=>armies.find(a=>a.id===s.armyId);
 const FIELDS=['leader','size','tier','built','mods','useCaps','useMax','useRace','hasCamp','builtCamp','peaks','builtPeaks','useStart','given','caps','ban','army','keep'];
 // Armies saved before these settings existed lack the fields.
@@ -504,7 +536,7 @@ function fleet(){
   const c=camp(),m=mine(),first=!m.some(a=>a.id!==s.armyId),taken=m.filter(a=>a.id!==s.armyId).map(a=>a.leader);
   if(document.activeElement!==$('campName'))$('campName').value=c?c.name:s.campName;$('campName').placeholder=full(s.start)+' campaign';
   const o=l=>`<option value="ll:${l[0]}" ${taken.includes('ll:'+l[0])?'disabled':''}>${l[1]}${taken.includes('ll:'+l[0])?', leads another army':''}</option>`;
-  $('leader').innerHTML=`<optgroup label="Starting Legendary Lord">${o([s.start,full(s.start)])}</optgroup>`+(first?'':`<optgroup label="Generic lords"><option value="g:r">Roll a generic lord</option>${GENERIC.map((g,i)=>g[2]?'':`<option value="g:${i}">${g[0]}</option>`).join('')}</optgroup><optgroup label="Other Legendary Lords">${LORDS.filter(l=>l[0]!==s.start&&l[0]!=='Default').map(o).join('')}</optgroup>${!GENERIC.some(g=>g[2])?'':`<optgroup label="Unlockable lords">${GENERIC.map((g,i)=>g[2]?`<option value="g:${i}" ${taken.includes('g:'+i)?'disabled':''}>${esc(g[0])}${taken.includes('g:'+i)?', leads another army':''}</option>`:'').join('')}</optgroup>`}`);
+  $('leader').innerHTML=`<optgroup label="Starting Legendary Lord">${o([s.start,full(s.start)])}</optgroup>`+(first?'':`<optgroup label="Generic lords"><option value="g:r">Roll a generic lord</option>${GENERIC.map((g,i)=>g[2]||!genOn(g,s)?'':`<option value="g:${i}">${g[0]}</option>`).join('')}</optgroup><optgroup label="Other Legendary Lords">${LORDS.filter(l=>l[0]!==s.start&&l[0]!=='Default').map(o).join('')}</optgroup>${!GENERIC.some(g=>g[2])?'':`<optgroup label="Unlockable lords">${GENERIC.map((g,i)=>g[2]?`<option value="g:${i}" ${taken.includes('g:'+i)?'disabled':''}>${esc(g[0])}${taken.includes('g:'+i)?', leads another army':''}</option>`:'').join('')}</optgroup>`}`);
   $('leader').value=s.leader;$('leadRow').hidden=first&&s.leader==='ll:'+s.start;
   const un=!saved();
   $('fleet').innerHTML=!m.length?'':m.map(a=>`<button data-id="${esc(a.id)}" aria-current="${a.id===s.armyId}">${esc(label(a))}${a.id===s.armyId&&dirty()?', changed':''}</button>`).join('')+(un?`<button aria-current="true" disabled>${esc(leadName())}, not saved</button>`:'<button id="add">Add army</button>');
@@ -524,7 +556,7 @@ function show(){
   $('capBox').hidden=!s.useCaps;$('mods').innerHTML=Object.entries(MODS).filter(([,m])=>!m.factions||m.factions.includes(s.faction)).map(([k,m])=>`<label><input type="checkbox" data-mod="${k}" ${modOn(s,k)?'checked':''}><span>${m.name}<small>${m.about}</small></span></label>`).join('');for(const[i,row]of[['hasCamp','campRow'],['peaks','peaksRow']]){$(i).checked=s[i];$(row).hidden=!F.switches[i]?.(s)}$('raceRow').hidden=!F.ruleName;$('raceName').textContent=F.ruleName||'';$('tip').hidden=used;$('face').innerHTML=pic(leadName(),'H');
   for(const i of['size','tier'])$(i).value=s[i];for(const i of['useCaps','useMax','useRace'])$(i).checked=s[i];$('useStart').checked=s.useStart;$('startRow').hidden=!isFirst();$('style').hidden=!STYLE[s.lord];$('style').textContent=(s.leader[0]==='g'?`Rolls with ${full(s.start)}'s odds. `:'')+(STYLE[s.lord]||'');const own=capsOf(s.lord);$('capsReset').hidden=Object.keys(CAPS).every(t=>own[t]===s.caps[t]);$('capsReset').textContent=s.lord==='Default'?'Reset caps':`Use ${full(s.lord)}'s caps`;for(const t in CAPS)if(document.activeElement!==$('cap-'+t))$('cap-'+t).value=s.caps[t];
   for(const t in CAPS)$('cap-'+t).parentElement.hidden=!has(t);$('who').textContent=leadName()+"'s army";$('undo').hidden=!past.length;
-  const c=count(s.army,s),w=odds(s),d=weights('Default',u=>(!u.mod||modOn(s,u.mod))&&F.plain(u,s)),whole=s.size===20;
+  const c=count(s.army,s),w=odds(s),d=weights('Default',u=>inPlay(u,s)&&F.plain(u,s)),whole=s.size===20;
   const byType=s.view==='type';$('view').textContent=byType?'Show in recruit order':'Group by type';$('groups').hidden=!byType;$('army').hidden=byType;$('note').textContent=note;
   $('tally').innerHTML=byType?`<li>Core <b>${c.sec[0]}</b></li>${PTS(c)}`:Object.keys(CAPS).filter(has).map(t=>{const m=t==='M',bad=s.useCaps&&(m?whole&&c.M<s.caps.M:c[t]>s.caps[t]);return`<li class="${bad?'over':''}">${TYPES[t]} <b>${c[t]}</b>${!s.useCaps?'':m?(whole?` (min ${s.caps.M})`:''):` of ${s.caps[t]}`}</li>`}).join('')+`<li>Heroes <b>${c.H}</b> of ${heroMax(s.tier)}</li>${PTS(c)}`;
   const gap=s.army.filter(x=>!x).length,out=[];
@@ -546,7 +578,7 @@ function show(){
   $('bans').innerHTML=s.ban.length?'<span>Banned:</span>'+s.ban.map(n=>`<button data-un="${esc(n)}">${esc(n)}, allow again</button>`).join(''):'';
   $('notes').innerHTML=[...NOTES,...F.notes].map(([a,b])=>`<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join('');$('oddsh').textContent=s.lord==='Default'?'Odds with no favoured units':'Odds for '+full(s.lord);
   const live=UNITS.filter(u=>w[u.n]>0),T=live.reduce((a,u)=>a+w[u.n],0),top=Math.max(...live.map(u=>w[u.n])),D=Object.values(d).reduce((a,b)=>a+b,0),fav=u=>favoured(w[u.n]/T,d[u.n]/D);
-  $('ptsHead').hidden=!modOn(s,'ttc');$('odds').innerHTML=SECS.map((S,k)=>`<tr><th colspan="6">${S}</th></tr>`+live.filter(u=>secOf(u,s)===k).map(u=>`<tr><td>${esc(u.n)}${u.f==='new'?'<span class="tag">New</span>':''}${fav(u)?'<span class="tag fav">Favoured</span>':''}</td><td title="${TYPES[u.t]}">${u.t}</td>${modOn(s,'ttc')?`<td>${k===3?'':k?u.p:'Free'}</td>`:''}<td>${maxOf(u,s.lord)<99?maxOf(u,s.lord):'Any'}</td><td>${u.k||'Any'}</td><td><div class="pc">${(100*w[u.n]/T).toFixed(1)}%<i style="width:${70*w[u.n]/top}px"></i></div></td></tr>`).join('')).join('');
+  $('ptsHead').hidden=!modOn(s,'ttc');$('odds').innerHTML=SECS.map((S,k)=>`<tr><th colspan="6">${S}</th></tr>`+live.filter(u=>secOf(u,s)===k).map(u=>`<tr><td>${esc(u.n)}${u.f==='new'?'<span class="tag">New</span>':''}${fav(u)?'<span class="tag fav">Favoured</span>':''}</td><td title="${TYPES[u.t]}">${u.t}</td>${modOn(s,'ttc')?`<td>${k===3?'':k?stat(u,'p',s):'Free'}</td>`:''}<td>${maxOf(u,s.lord)<99?maxOf(u,s.lord):'Any'}</td><td>${tierOf(u,s)||'Any'}</td><td><div class="pc">${(100*w[u.n]/T).toFixed(1)}%<i style="width:${70*w[u.n]/top}px"></i></div></td></tr>`).join('')).join('');
   try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}}
 $('roll').onclick=()=>{push();sel='';roll();show()};
 $('undo').onclick=()=>{if(past.length){const v=s.view;s=JSON.parse(past.pop());s.view=v;s.mode='army';setFaction(facOf(s));sel='';sure='';note='';fresh=[];show()}};
@@ -578,7 +610,7 @@ $('size').onchange=e=>{push();s.size=+e.target.value;note='';fresh=[];s.army=res
 $('up').onclick=e=>{if(e.target.id!=='update')return;push();const u=updateArmy(s);s.army=u.army;for(const x of u.swaps)s.keep[x[2]]=false;s.built=s.tier;F.mark(s);fresh=u.swaps.map(x=>x[1]);
   note=u.swaps.length?`Updated for tier ${s.tier}, ${u.swaps.length} of ${s.army.length} units changed: ${u.swaps.map(x=>`${x[0]} became ${x[1]}`).join(', ')}.`:'No new unit fits this army within its caps, so nothing changed.';show()};
 for(const i of['hasCamp','peaks'])$(i).onchange=e=>{push();s[i]=e.target.checked;note='';fresh=[];show()};
-$('mods').onchange=e=>{push();const m=e.target.dataset.mod;s.mods=Object.keys(MODS).filter(k=>k===m?e.target.checked:modOn(s,k));roll();show();document.querySelector(`[data-mod="${m}"]`)?.focus()};
+$('mods').onchange=e=>{push();const m=e.target.dataset.mod;s.mods=Object.keys(MODS).filter(k=>k===m?e.target.checked:modOn(s,k));if(s.leader[0]==='g'&&!genOn(GENERIC[+s.leader.slice(2)],s))setLead('g:r');roll();show();document.querySelector(`[data-mod="${m}"]`)?.focus()};
 for(const i of['useCaps','useMax','useRace','useStart'])$(i).onchange=e=>{push();s[i]=e.target.checked;roll();show()};
 $('capsReset').onclick=()=>{push();s.caps=capsOf(s.lord);note='Caps reset. Roll again to use them.';show()};
 for(const t in CAPS)$('cap-'+t).onchange=e=>{push();s.caps[t]=Math.max(0,Math.min(19,Math.round(+e.target.value)||0));e.target.value=s.caps[t];show()};
