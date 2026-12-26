@@ -2897,9 +2897,9 @@ function fleet(){
   $('going').innerHTML=!draft&&!camps.length?'':'<h2>Carry on</h2>'+(draft?go('data-camp=""',full(s.start),leadName()+"'s army",'New campaign, not saved',s.faction):'')+camps.slice().sort((a,b)=>b.made-a.made).map(x=>{const k=armies.filter(a=>a.camp===x.id).length;return go(`data-camp="${esc(x.id)}"`,full(x.start,FACTIONS[facOf(x)]),x.name,`${many?FACTIONS[facOf(x)].name+', ':''}${k} ${k===1?'army':'armies'}${x.id===s.campId&&dirty()?', with changes not saved':''}`,facOf(x))}).join('');
   $('factions').hidden=!many;$('factions').innerHTML=BYNAME.map(k=>`<button data-faction="${k}" aria-pressed="${k===homeFaction}">${banner(k)}${FACTIONS[k].name}</button>`).join('');$('facName').hidden=many;$('facName').innerHTML=banner(homeFaction)+N.name;
   $('lords').innerHTML=N.lords.filter(l=>N.style[l[0]]).map(l=>go(`data-start="${l[0]}"`,l[1],l[1],N.style[l[0]],homeFaction)).join('')}
-// Shares the unit groups between two columns of about the same height. Lords stay top left, and groups keep their order unless swapping them saves at least one row.
+// Shares the unit groups between two columns of about the same height. Lords stay top left, and groups keep their order unless swapping them clearly narrows the gap.
 const twoCols=h=>{let best,low=1/0;for(let b=0;b<2**(h.length-1);b++){const L=[0],R=[];for(let i=1;i<h.length;i++)(b>>(i-1)&1?R:L).push(i);
-  const sum=a=>a.reduce((x,i)=>x+h[i],0),cost=Math.abs(sum(L)-sum(R))+(R.length&&L.at(-1)>R[0]?1:0);if(cost<low){low=cost;best=[L,R]}}return best};
+  const sum=a=>a.reduce((x,i)=>x+h[i],0),cost=Math.abs(sum(L)-sum(R))+(R.length&&L.at(-1)>R[0]?.4:0);if(cost<low){low=cost;best=[L,R]}}return best};
 function show(){
   fleet();const home=s.mode==='home';document.body.className=home?'':'inarmy';document.documentElement.style.setProperty('--head',home?'':F.color);$('logo').innerHTML=home?DIE:banner(s.faction);
   for(const i of['home','lead'])$(i).hidden=!home;for(const i of['page','head','goHome'])$(i).hidden=home;
