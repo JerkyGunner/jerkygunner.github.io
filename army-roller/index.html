@@ -655,7 +655,7 @@ extra:{Mannfred:{'Grave Guard':.9,'Grave Guard (Halberds)':.7,'Grave Guard (Grea
 Vlad:{'Sylvanian Crossbowmen':1.25,'Sylvanian Handgunners':1.25,'Grave Guard':.4,'Grave Guard (Halberds)':.3,'Blood Knights':.4,'Blood Knights (Lances)':.5,'Drakenhof Templars':.4,'Vargheists':.3,'Vampire':1},
 Isabella:{'Fell Bats':2,'Dire Wolves':2,'Vargheists':1.5,'Varghulf':1,'Terrorgheist':.5,'Zombie Dragon':.4,'Vampire':2.5},
 Kemmler:{'Skeleton Warriors':.5,'Skeleton Spearmen':.6,'Cairn Wraiths':1.2,'Hexwraiths':1.2,'Mortis Engine':.25,'Wight King':2,'Necromancer':.5},
-Ghorst:{'Zombies':3,'Crypt Ghouls':1.2,'Crypt Horrors':.4,'Corpse Cart':1.2,'Corpse Cart (Balefire)':.6,'Corpse Cart (Unholy Lodestone)':.7,'Mortis Engine':.5,'Necromancer':2},
+Ghorst:{'Zombies':3,'Skeleton Warriors':.6,'Skeleton Spearmen':.6,'Crypt Ghouls':1.2,'Crypt Horrors':.4,'Corpse Cart':1.2,'Corpse Cart (Balefire)':.6,'Corpse Cart (Unholy Lodestone)':.7,'Mortis Engine':.5,'Necromancer':2},
 Neferata:{'Lahmian Handmaidens (Death)':1.5,'Lahmian Handmaidens (Shadows)':1.5,'Coven Throne':.6,'Skeleton Warriors':.4,'Grave Guard (Halberds)':.6,'Black Knights (Lances & Barding)':.4,'Vampire':1.5}},
 // Necromancers have few Vampires to call on, and Ghouls suit neither Lahmia's court nor Mannfred's ranks.
 fit:{Mannfred:{G:.6,'Zombies':.7},Vlad:{G:.6},Isabella:{'Grave Guard (Halberds)':.7,G:.8},Kemmler:{V:.4,'Blood Knights':.3,'Blood Knights (Lances)':.3},Ghorst:{V:.4,'Grave Guard':.6,'Grave Guard (Halberds)':.6,'Grave Guard (Great Weapons)':.6},Neferata:{G:.4,'Zombies':.5}},
@@ -1104,7 +1104,7 @@ Tehenhauin:{'Red Crested Skinks':2.6,'Skink Cohort':.8,'Skink Cohort (Javelins)'
 Tiktaqto:{'Terradon Riders':1.8,'Terradon Riders (Fireleech Bolas)':1.8,'Ripperdactyl Riders':2,'Coatl':1.3,'Skink Cohort':.5,'Skink Skirmishers':.5,'Horned Ones':.3,'Skink Chief':2.5},
 Gorrok:{'Saurus Spears':.4,'Saurus Warriors':.4,'Saurus Spears (Shields)':1.1,'Saurus Warriors (Shields)':1.1,'Temple Guard':1.3,'Bastiladon (Revivification Crystal)':1,'Saurus Scar-Veteran':1.5},
 Nakai:{'Kroxigor':3,'Sacred Kroxigor':2.4,'Stegadon':.7,'Saurus Warriors (Shields)':.4},
-Oxyotl:{'Chameleon Skinks':2.2,'Chameleon Stalkers':1.8,'Skink Cohort (Javelins)':.9,'Skink Skirmishers':.7,'Feral Bastiladon':.5,'Feral Troglodon':1,'Coatl':.8,'Skink Oracle':3}},
+Oxyotl:{'Chameleon Skinks':2.2,'Chameleon Stalkers':1.8,'Skink Cohort':.5,'Red Crested Skinks':.4,'Skink Cohort (Javelins)':.9,'Skink Skirmishers':.7,'Feral Bastiladon':.5,'Feral Troglodon':1,'Coatl':.8,'Skink Oracle':3}},
 // Tehenhauin pays triple for Saurus at first, and Skinks do the work in the armies built on stealth or flight.
 fit:{Mazdamundi:{N:.6,I:.7},Kroqgar:{N:.5,I:.6,L:.7,'Skink Cohort':.6},Tehenhauin:{G:.35,P:.3,K:.7},Tiktaqto:{G:.6,K:.6,J:.6,L:.6},Gorrok:{U:.6,N:.5,I:.6,P:.8},Nakai:{I:.6,N:.6,P:.6,L:.7},Oxyotl:{G:.45,P:.4,K:.6,L:.7}},
 maxup:{Mazdamundi:{'Temple Guard':5},Kroqgar:{'Cold One Riders':4,'Cold One Spear-Riders':4},Tehenhauin:{'Bastiladon (Ark of Sotek)':3,'Salamander Hunting Pack':4},Tiktaqto:{'Terradon Riders':4,'Terradon Riders (Fireleech Bolas)':4,'Ripperdactyl Riders':4,'Coatl':3},Gorrok:{'Temple Guard':4,'Bastiladon (Revivification Crystal)':3},Nakai:{'Kroxigor':6,'Sacred Kroxigor':4,'Stegadon':3},Oxyotl:{'Chameleon Skinks':5,'Chameleon Stalkers':4,'Feral Bastiladon':4}},
@@ -1443,9 +1443,9 @@ Packmaster|3|H|P||3|=.7
 Chieftain|3|H|K||2|=.9
 Eshin Sorcerer|3|H|N||4|=.6`,n=>fiend(n)?'fiend':n),
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
-extra:{Queek:{'Stormvermin (Halberds)':1.7,'Stormvermin (Swords & Shields)':1.7,'Clanrats':.7,'Clanrats (Shields)':1,'Clanrat Spears (Shields)':.5,'Plagueclaw Catapults':.3,'Chieftain':3},
+extra:{Queek:{'Stormvermin (Halberds)':1.7,'Stormvermin (Swords & Shields)':1.7,'Clanrats':.7,'Clanrats (Shields)':1,'Clanrat Spears':.4,'Clanrat Spears (Shields)':.5,'Plagueclaw Catapults':.3,'Chieftain':3},
 Skrolk:{'Plague Monks':2.6,'Plague Monk Censer Bearers':1.6,'Pusbags':.9,'Plagueclaw Catapults':1.6,'Cauldron of a Thousand Poxes':.8,'Clanrats (Shields)':.5,'Plague Priest':4},
-Tretch:{'Stormvermin (Halberds)':1.5,'Stormvermin (Swords & Shields)':1.8,'Skavenslaves':1,'Skavenslave Spears':1.2,'Clanrats (Shields)':.6,'Clanrats':.4,'Skavenslave Slingers':.6,'Death Runners':.4,'Doomwheel':.3},
+Tretch:{'Stormvermin (Halberds)':1.5,'Stormvermin (Swords & Shields)':1.8,'Skavenslaves':1,'Skavenslave Spears':1.2,'Clanrats (Shields)':.6,'Clanrats':.4,'Clanrat Spears':.4,'Clanrat Spears (Shields)':.4,'Skavenslave Slingers':.6,'Death Runners':.4,'Doomwheel':.3},
 Ikit:{'Ratling Guns':2,'Warpfire Throwers':1.5,'Warplock Jezzails':1.7,'Poisoned Wind Globadiers':.6,'Poisoned Wind Mortars':.7,'Death Globe Bombardiers':.7,'Doom-Flayers':1.6,'Doomwheel':1.4,'Warp Lightning Cannons':.8,'Warlock Engineer':4},
 Snikch:{'Eshin Triads':2.4,'Death Runners':1.7,'Night Runners':1.1,'Night Runners (Slings)':1,'Gutter Runners':1.3,'Gutter Runners (Poison)':1.2,'Gutter Runner Slingers':1,'Gutter Runner Slingers (Poison)':1,'Poisoned Wind Mortars':.2,'Warp-Grinders':.2,'Assassin':3,'Eshin Sorcerer':2.5},
 Throt:{'Rat Ogres':2.4,'Wolf Rats':1.7,'Wolf Rats (Poison)':1.5,'Mutant Rat Ogre':1.5,'Brood Horror':1.3,'Hell Pit Abomination':1.5,'Packmaster':4},
