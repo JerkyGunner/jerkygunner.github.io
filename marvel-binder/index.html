@@ -198,7 +198,19 @@ dialog.wide{max-width:1040px;max-height:calc(100vh - 32px);padding:16px 18px}
   <div class="mlist" id="cList"></div>
   <div class="mfoot">
     <span class="status" id="cCount" role="status"></span>
-    <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="cCopy">Copy list</button><button class="btn pri" id="cDone">Cardmarket is up to date</button><button class="btn" id="cClose">Close</button></span>
+    <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="cMake">Create wants lists</button><button class="btn" id="cCopy">Copy list</button><button class="btn pri" id="cDone">Cardmarket is up to date</button><button class="btn" id="cClose">Close</button></span>
+  </div>
+</dialog>
+
+<dialog id="dlgWl" class="wide" aria-labelledby="wTitle">
+  <h3 id="wTitle" style="margin-top:0">Create your Cardmarket wants lists</h3>
+  <p class="status">Every card you have not ticked, one set of lists per binder. Cardmarket allows 150 entries in a list, so each binder is split into parts. For each list: create a wants list on Cardmarket with the same name, press Copy here, paste into its deck list box and press Add. Cardmarket marks any line it doesn't recognise with a red cross.</p>
+  <label class="chk" style="margin-bottom:10px"><input type="checkbox" id="wSets" checked> Include set and version, so you get the exact printing</label>
+  <div class="mlist" id="wList"></div>
+  <p class="status">Tokens are sold on Cardmarket as double-sided pairs with their own names, so they can't be pasted. Their Copy button gives you a list to look up by hand.</p>
+  <div class="mfoot">
+    <span class="status" id="wCount" role="status"></span>
+    <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="wDone">All lists created</button><button class="btn" id="wClose">Close</button></span>
   </div>
 </dialog>
 
@@ -559,9 +571,53 @@ function cmChanges(){
   // Unticked cards only matter against the last update: they may need to go back on the list.
   return {off:l.filter(r=>owned.has(r.k)), on:v==='last'&&last?l.filter(r=>!owned.has(r.k)):[]};
 }
+// Wants lists: one per binder, in fixed parts of 150 pockets (Cardmarket's limit), so a card never moves to another list.
+const CM_MAX=150;
+const CM_SETS={spm:"Marvel's Spider-Man", spe:"Marvel's Spider-Man: Eternal", msh:'Marvel Super Heroes', msc:'Commander: Marvel Super Heroes'};
+// Scene, starter and Jumpstart cards are numbered after the Commander decks; Cardmarket files them under Extras.
+const cmSet = r => r.set==='msc'&&parseInt(r.cn,10)>290 ? CM_SETS.msc+': Extras' : CM_SETS[r.set];
+function cmLists(){
+  const all=searchIndex(), same={}, lists=[];
+  // Same name more than once in one Cardmarket set: versions are numbered in collector number order.
+  for(const r of all) if(CM_SETS[r.set]) (same[r.n+'|'+cmSet(r)]||=[]).push(r);
+  for(const g of Object.values(same)) if(g.length>1) g.sort((a,b)=>parseInt(a.cn,10)-parseInt(b.cn,10)).forEach((r,i)=>r.v=i+1);
+  BINDERS.forEach((b,bi)=>{
+    const mine=all.filter(r=>r.bi===bi), cardsIn=mine.filter(r=>CM_SETS[r.set]), tokens=mine.filter(r=>!CM_SETS[r.set]);
+    const base=b.holds.replace(/ \+ tokens$/,''), parts=Math.ceil(cardsIn.length/CM_MAX);
+    for(let i=0;i<parts;i++) lists.push({name:base+(parts>1?` ${i+1}`:''), rows:cardsIn.slice(i*CM_MAX,(i+1)*CM_MAX)});
+    if(tokens.length) lists.push({name:base+': tokens', tokens:true, rows:tokens});
+  });
+  return lists;
+}
+function wlText(l){
+  const need=l.rows.filter(r=>!owned.has(r.k));
+  if(l.tokens) return need.map(r=>`${r.n} token (${SETS[r.set]} ${r.cn})`).join('\n');
+  if($('wSets').checked) return need.map(r=>`1 ${r.n}${r.v?` (V.${r.v})`:''} (${cmSet(r)})`).join('\n');
+  const by=new Map(); for(const r of need) by.set(r.n,(by.get(r.n)||0)+1);
+  return [...by].map(([n,c])=>`${c} ${n}`).join('\n');
+}
+function wlRender(){
+  const ready=BINDERS.every(b=>b.sections.every(s=>s.cns.every(cn=>cards[key(s.set,cn)])));
+  const ls=ready?cmLists():[]; $('wList')._lists=ls;
+  $('wList').innerHTML = ready ? ls.map((l,i)=>{ const n=l.rows.filter(r=>!owned.has(r.k)).length;
+    return `<div class="mrow"><span><span class="nm">${esc(l.name)}</span><br><span class="wh">${n?`${n} missing${l.tokens?', add by hand':''}`:'Complete, no list needed'}</span></span><button class="btn" data-i="${i}"${n?'':' disabled'} aria-label="Copy ${esc(l.name)}">Copy</button></div>`; }).join('')
+    : '<p class="status" style="padding:12px;margin:0">Card names are still loading from Scryfall. Close this and try again in a moment.</p>';
+  $('wDone').disabled=!ready; wlShown=Date.now();
+  $('wCount').textContent = ready?`${ls.reduce((a,l)=>a+l.rows.filter(r=>!owned.has(r.k)).length,0)} cards missing`:'';
+}
+let wlShown=0;
+$('cMake').onclick=()=>{ $('dlgCm').close(); wlRender(); $('dlgWl').showModal(); };
+$('wList').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-i]'); if(!b) return;
+  try{ await navigator.clipboard.writeText(wlText($('wList')._lists[+b.dataset.i])); b.textContent='Copied ✓'; }catch(err){ b.textContent='Could not copy'; }
+});
+$('wSets').addEventListener('change',wlRender);
+$('wDone').onclick=()=>{ ticks[CM]=[0,wlShown]; saveOwned(); sync.later(); $('dlgWl').close(); $('cSince').value='last'; cmRender(); $('dlgCm').showModal(); };
+$('wClose').onclick=()=>$('dlgWl').close();
 function cmRender(){
   const {off,on}=cmChanges(), last=(ticks[CM]||[0,0])[1]; cmShown=Date.now();
-  const row=r=>`<div class="mrow"><button class="go" data-k="${esc(r.k)}" title="Show it in the binder"><span class="th"><img loading="lazy" src="${esc(imgUrl(r.set,r.cn,cards[r.k]))}" alt="" onerror="this.remove()"></span><span><span class="nm">${esc(r.n||r.k)}</span><br><span class="wh">${esc(SETS[r.set]||r.set)} · ${esc(r.set.toUpperCase())} ${esc(r.cn)}</span></span></button></div>`;
+  const inList={}; for(const l of cmLists()) for(const r of l.rows) inList[r.k]=l.name;
+  const row=r=>`<div class="mrow"><button class="go" data-k="${esc(r.k)}" title="Show it in the binder"><span class="th"><img loading="lazy" src="${esc(imgUrl(r.set,r.cn,cards[r.k]))}" alt="" onerror="this.remove()"></span><span><span class="nm">${esc(r.n||r.k)}</span><br><span class="wh">${esc(SETS[r.set]||r.set)} · ${esc(r.set.toUpperCase())} ${esc(r.cn)} · list: ${esc(inList[r.k])}</span></span></button></div>`;
   const head=t=>`<p class="status" style="padding:10px 10px 0;margin:0"><b>${t}</b></p>`;
   $('cList').innerHTML = (off.length?head('Take off your wants list')+off.map(row).join(''):'')+(on.length?head('Unticked since then: check they are on your wants list')+on.map(row).join(''):'')
     || '<p class="status" style="padding:12px;margin:0">No newly ticked cards. Your wants list needs no changes.</p>';
