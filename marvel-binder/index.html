@@ -122,6 +122,7 @@ dialog.wide{max-width:1040px;max-height:calc(100vh - 32px);padding:16px 18px}
     <span class="grow"></span>
     <span class="status" id="status">Loading card names from Scryfall…</span>
     <button class="btn pri" id="btnMiss">Missing cards</button>
+    <button class="btn" id="btnCm">Cardmarket update</button>
     <button class="btn" id="btnSync">Sync: off</button>
     <button class="btn" id="btnSave">Backup / restore</button>
   </div>
@@ -184,6 +185,20 @@ dialog.wide{max-width:1040px;max-height:calc(100vh - 32px);padding:16px 18px}
   <div class="mfoot">
     <span class="status" id="mCount"></span>
     <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="mCopy">Copy as shopping list</button><button class="btn pri" id="mClose">Close</button></span>
+  </div>
+</dialog>
+
+<dialog id="dlgCm" class="wide" aria-labelledby="cTitle">
+  <h3 id="cTitle" style="margin-top:0">Update your Cardmarket wants</h3>
+  <p class="status">Cards you ticked in the binder, ready to take off your wants list. On Cardmarket, open the list, check the boxes next to these cards and press Delete Selected under Bulk Modification. Then press the red button here, so next time you only see newer cards.</p>
+  <div class="mfil">
+    <select id="cSince" aria-label="Show ticks from"><option value="last">Since my last update</option><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all">All owned cards</option></select>
+    <span class="status" id="cLast"></span>
+  </div>
+  <div class="mlist" id="cList"></div>
+  <div class="mfoot">
+    <span class="status" id="cCount" role="status"></span>
+    <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="cCopy">Copy list</button><button class="btn pri" id="cDone">Cardmarket is up to date</button><button class="btn" id="cClose">Close</button></span>
   </div>
 </dialog>
 
@@ -532,6 +547,40 @@ $('optDim').onchange=e=>document.body.classList.toggle('dim',e.target.checked);
 $('optImg').onchange=e=>document.body.classList.toggle('hideimg',!e.target.checked);
 $('btnSave').onclick=()=>{$('saveText').value=JSON.stringify([...owned].sort());$('dlgSave').showModal();};
 $('btnClose').onclick=()=>$('dlgSave').close();
+// Cardmarket update: cards ticked since the wants list was last brought up to date.
+// The time of that update is kept among the ticks as a never-owned entry, so it syncs between devices like they do.
+const CM='cardmarket:updated';
+let cmShown=0;
+function cmChanges(){
+  const v=$('cSince').value, last=(ticks[CM]||[0,0])[1];
+  const from = v==='last' ? last : v==='all' ? 0 : Date.now()-v*864e5;
+  const l=searchIndex().filter(r=>ticks[r.k]&&ticks[r.k][1]>from);
+  l.sort((a,b)=>a.set.localeCompare(b.set)||(a.ln||'~').localeCompare(b.ln||'~')||parseInt(a.cn,10)-parseInt(b.cn,10));
+  // Unticked cards only matter against the last update: they may need to go back on the list.
+  return {off:l.filter(r=>owned.has(r.k)), on:v==='last'&&last?l.filter(r=>!owned.has(r.k)):[]};
+}
+function cmRender(){
+  const {off,on}=cmChanges(), last=(ticks[CM]||[0,0])[1]; cmShown=Date.now();
+  const row=r=>`<div class="mrow"><button class="go" data-k="${esc(r.k)}" title="Show it in the binder"><span class="th"><img loading="lazy" src="${esc(imgUrl(r.set,r.cn,cards[r.k]))}" alt="" onerror="this.remove()"></span><span><span class="nm">${esc(r.n||r.k)}</span><br><span class="wh">${esc(SETS[r.set]||r.set)} · ${esc(r.set.toUpperCase())} ${esc(r.cn)}</span></span></button></div>`;
+  const head=t=>`<p class="status" style="padding:10px 10px 0;margin:0"><b>${t}</b></p>`;
+  $('cList').innerHTML = (off.length?head('Take off your wants list')+off.map(row).join(''):'')+(on.length?head('Unticked since then: check they are on your wants list')+on.map(row).join(''):'')
+    || '<p class="status" style="padding:12px;margin:0">No newly ticked cards. Your wants list needs no changes.</p>';
+  $('cList')._rows=[...off,...on];
+  $('cLast').textContent = last ? 'Last update: '+new Date(last).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}) : 'No update recorded yet, so every owned card is listed.';
+  $('cCount').textContent = `${off.length} to take off${on.length?`, ${on.length} to check`:''}`;
+}
+$('btnCm').onclick=()=>{ $('cSince').value='last'; cmRender(); $('dlgCm').showModal(); };
+$('cSince').addEventListener('change',cmRender);
+$('cList').addEventListener('click',e=>{ const g=e.target.closest('.go'); if(g){ const r=$('cList')._rows.find(x=>x.k===g.dataset.k); $('dlgCm').close(); reveal(r); } });
+$('cCopy').onclick=async()=>{
+  const line=r=>`${r.n||'?'} (${SETS[r.set]||r.set}, ${r.set.toUpperCase()} ${r.cn})`, {off,on}=cmChanges();
+  const txt=[...off.map(line),...(on.length?['','Check these are on the list:',...on.map(line)]:[])].join('\n');
+  try{await navigator.clipboard.writeText(txt);$('cCopy').textContent='Copied';}catch(e){$('cCopy').textContent='Could not copy';}
+  setTimeout(()=>$('cCopy').textContent='Copy list',2000);
+};
+$('cDone').onclick=()=>{ ticks[CM]=[0,cmShown]; saveOwned(); sync.later(); $('cSince').value='last'; cmRender(); };
+$('cClose').onclick=()=>$('dlgCm').close();
+
 $('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('saveText').value);$('btnCopy').textContent='Copied';}catch(e){$('saveText').select();}};
 $('btnRestore').onclick=()=>{try{const a=JSON.parse($('saveText').value);if(!Array.isArray(a))throw 0;const want=new Set(a.map(String));for(const k of [...owned]) if(!want.has(k)) setTick(k,false);for(const k of want) if(!owned.has(k)) setTick(k,true);render();$('dlgSave').close();}catch(e){$('btnRestore').textContent='Not a valid backup';}};
 $('btnSync').onclick=()=>{sync.say($('btnSync').textContent.replace('Sync: ',''));$('syncToken').value='';$('dlgSync').showModal();};
