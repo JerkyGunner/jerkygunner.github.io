@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Collection Tracker</title>
+<meta name="description" content="Track which Marvel Crisis Protocol models you've built and painted, and get a pick for what to build or paint next.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/app-180.png">
+<meta name="apple-mobile-web-app-title" content="Tabletop Tools">
+<script src="/js/app.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#f3f2f7;--surface:#fff;--ink:#1d1b2e;--muted:#5f5b75;--line:#dbd8e5;--edge:#8d88a3;--accent:#7d5900;--soft:#f5ebd2;--gold:#e0b350;--none:#8d88a3;--built:#3b76c4;--painted:#7d5900}
+@media (prefers-color-scheme:dark){:root{--bg:#14121d;--surface:#1e1b2b;--ink:#ecebf4;--muted:#a6a2bd;--line:#35314a;--edge:#77718f;--accent:#e0b350;--soft:#3a2f17;--none:#77718f;--built:#6ea3ea;--painted:#e0b350}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1080px;margin:auto;padding:20px max(16px,env(safe-area-inset-right)) 90px max(16px,env(safe-area-inset-left))}
+h1,h2{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;line-height:1.05;text-transform:uppercase;margin:0}
+h1{font-size:2rem}h2{font-size:1.5rem}
+p{margin:0}
+button,select,input{font:inherit;font-size:16px;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--edge);background:var(--surface);padding:0 12px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+small,.note{color:var(--muted);font-size:14px;line-height:1.4}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:14px}
+#pick{--c:#35314a;background:color-mix(in srgb,var(--c) 55%,#14121d);color:#fff;border-radius:12px;overflow:hidden;display:grid;grid-template-rows:minmax(190px,1fr) auto;min-height:400px}
+#pick .face{display:grid;place-items:center;padding:16px}
+#pick svg{display:block;width:min(270px,80%);aspect-ratio:1;border-radius:50%;background:var(--c)}
+#pick .q{font:700 150px/1 'Barlow Condensed',sans-serif;align-self:center;opacity:.35}
+#say{background:#14121d;color:#ecebf4;padding:14px 16px 16px}
+#say h2{font-size:1.9rem;text-transform:none;overflow-wrap:anywhere}
+#say p{margin-top:4px;font-size:15px}
+#say .step{color:#f1d18a;font-weight:600;margin:0 0 4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button{background:none;color:#ecebf4;border-color:#8d88a3;flex:1 1 130px}
+.acts .main,.main{background:#e0b350;border-color:#e0b350;color:#1d1b2e;font-weight:600}
+form{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:16px;align-content:start}
+fieldset{border:0;margin:0;padding:0}
+legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;background:var(--line);border-radius:9px;padding:2px}
+.seg label{display:block;position:relative}
+.seg input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;margin:0}
+.seg span{display:grid;place-items:center;text-align:center;min-height:44px;padding:3px 6px;border-radius:7px;font-size:15px;line-height:1.2}
+.seg :checked+span{background:var(--accent);color:var(--surface);font-weight:600}
+.seg :focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+form select{width:100%}form .main{min-height:52px;font-size:18px}
+fieldset .note{margin-top:6px}
+.mine{margin-top:32px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 16px}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin:10px 0}
+.bar i{display:block;transition:width .3s}
+#filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+#bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+#bulk span{margin-right:auto}
+#tally{margin-bottom:12px}#to{padding:0 6px}
+.offer{background:var(--soft);border:1px solid var(--accent);border-radius:10px;padding:12px 14px;margin:12px 0}
+.offer div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+#list li{display:grid;grid-template-columns:44px minmax(0,1fr) 380px auto;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 60px}
+.chi{width:44px;height:44px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#35314a;color:#fff;font-weight:600;font-size:14px}
+.chi svg{width:100%;height:100%;display:block}
+.hide{border:0;background:none;color:var(--muted);font-size:14px;padding:0 8px;min-width:64px}.hide:hover{color:var(--ink);text-decoration:underline}
+#list b{display:block;font-weight:600;line-height:1.25}
+#list small{display:block}
+.st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--line);border-radius:9px;padding:2px}
+.st button{border:0;background:none;padding:0 2px;font-size:14px;line-height:1.15;border-radius:7px}
+.st [aria-pressed=true]{font-weight:600;color:#fff;background:#5f5b75}
+.st [data-s=b][aria-pressed=true]{background:#2f65ad}.st [data-s=p][aria-pressed=true]{background:#e0b350;color:#1d1b2e}
+#toast{position:fixed;inset:auto 0 calc(16px + env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#14121d;color:#ecebf4;border:1px solid #77718f;border-radius:10px;padding:6px 8px 6px 16px;display:flex;gap:10px;align-items:center;z-index:5}
+#toast button{background:none;border:0;color:#f1d18a;font-weight:600}
+@media (max-width:760px){.top{grid-template-columns:minmax(0,1fr)}#pick{min-height:0;grid-template-rows:auto auto}#pick .face{min-height:180px}#pick svg{width:176px}#filters{grid-template-columns:1fr 1fr}#filters input{grid-column:1/-1}
+#list li{grid-template-columns:44px minmax(0,1fr) auto;gap:6px 12px;contain-intrinsic-size:auto 108px}.st{grid-area:2/1/3/-1}.hide{grid-area:1/3}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><link rel="stylesheet" href="/css/bar.css">
+<meta name="theme-color" content="#14121d">
+</head><body>
+<nav class="sitebar" aria-label="Site"><a href="/" aria-label="Tabletop Tools, all tools"><span class="arrow" aria-hidden="true">&larr;</span><img src="/icons/favicon.svg" alt="" width="28" height="28"><span>Tabletop Tools</span></a><div id="account" hidden></div></nav>
+<main class="in">
+<h1>Collection Tracker</h1>
+<div class="offer" id="fill" hidden><p id="fillsay"></p><div><button type="button" class="main" id="fillyes">Fill it in</button><button type="button" id="fillno">No thanks</button></div></div>
+<div class="top">
+<section id="pick" aria-label="Your pick" aria-live="polite"><div class="face" id="face"><span class="q" aria-hidden="true">?</span></div><div id="say"><h2>What's next on the desk?</h2><p id="hello">Loading the models…</p></div></section>
+<form id="how">
+<fieldset><legend>Find me something to</legend><div class="seg"><label><input type="radio" name="job" value="any" checked><span>Build or paint</span></label><label><input type="radio" name="job" value="n"><span>Build</span></label><label><input type="radio" name="job" value="b"><span>Paint</span></label></div></fieldset>
+<fieldset><legend>How to choose</legend><div class="seg"><label><input type="radio" name="by" value="even" checked><span>Completely random</span></label><label><input type="radio" name="by" value="pop"><span>Popular more likely</span></label></div><p class="note" id="bynote"></p></fieldset>
+<fieldset><legend>If I've painted another version of them</legend><div class="seg"><label><input type="radio" name="dup" value="same" checked><span>Doesn't matter</span></label><label><input type="radio" name="dup" value="less"><span>Less likely</span></label><label><input type="radio" name="dup" value="skip"><span>Leave out</span></label></div><p class="note">Another version means the same person, such as Hawkeye and Ronin.</p></fieldset>
+<label><span class="lab">From</span><select id="from"><option value="">Every affiliation</option></select></label>
+<button class="main" id="go" disabled>Pick one</button>
+<p class="note" id="pool" role="status"></p>
+</form>
+</div>
+<section class="mine" aria-labelledby="mh">
+<div class="head"><h2 id="mh">Your models</h2><small id="where">Saved in this browser.</small></div>
+<div class="bar" aria-hidden="true"><i id="bp" style="background:var(--painted)"></i><i id="bb" style="background:var(--built)"></i></div>
+<p id="tally" class="note"></p>
+<div class="offer" id="start" hidden><p><b>Start with what most of them are.</b> Then change the exceptions in the list below.</p><div><button type="button" data-all="b">All built</button><button type="button" data-all="p">All painted</button><button type="button" data-all="x">I own only a few</button></div></div>
+<div id="filters"><input id="find" type="search" placeholder="Name or box" aria-label="Find a model by name or box" autocomplete="off"><select id="fs" aria-label="Show models that are"><option value="">Any state</option><option value="n">Not built</option><option value="b">Built</option><option value="p">Painted</option><option value="x">Don't have</option><option value="h">Hidden</option></select><select id="fa" aria-label="Show affiliation"><option value="">Every affiliation</option></select></div>
+<div id="bulk"><span id="shown" role="status"></span><label for="to">Mark all</label><select id="to"><option value="n">Not built</option><option value="b">Built</option><option value="p">Painted</option><option value="x">Don't have</option><option value="h">Hidden</option></select><button type="button" id="apply">Apply</button></div>
+<ul id="list"></ul>
+</section>
+</main>
+<div id="toast" hidden><span role="status" id="tsay"></span><button type="button" id="undo">Undo</button></div>
+<script type="module">
+// Marks: {model id: {s: state, t: time it was set}}. The newest mark wins, so this browser and the account can be merged either way.
+// States: n not built, b built, p painted, x don't have, h hidden for good; '' = never marked, which counts as not built (don't have, for alternate sculpts and models not out yet).
+const $=i=>document.getElementById(i),KEY='paint-shelf',OPT='paint-options',NAME={n:'Not built',b:'Built',p:'Painted',x:'Don’t have'},ALL={...NAME,h:'Hidden'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
+const clean=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([,m])=>m&&typeof m.s==='string'&&Number.isFinite(m.t)));
+let marks=clean(read(KEY,{})),models=[],by=new Map(),shown=[],lists=0,span='',avg=1,cloud=null,undo=null,timer=0,spin=0,blocked=false;
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const state=m=>ALL[marks[m.id]?.s]?marks[m.id].s:m.like?state(by.get(m.like)):m.alt||m.rel>today()?'x':'n';
+const key=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g,'');
+const head=m=>m.ic?`<svg viewBox="0 0 100 100" aria-hidden="true">${m.ic[1]}</svg>`:esc(m.n.replace(/^The /,'').slice(0,2));
+const when=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+
+/* Saving */
+function keep(changed){
+  try{localStorage.setItem(KEY,JSON.stringify(marks));blocked=false}catch{blocked=true}
+  if(cloud)send(changed);else tell();
+}
+function tell(t){$('where').textContent=t||(cloud?'Saved to your account.':blocked?'This browser is blocking storage, so marks last only until you close the page.':'Saved in this browser.')}
+function send(changed){
+  const c=cloud;c.setDoc(c.doc(c.db,'gameday','paint-shelf'),{marks:changed},{merge:true}).then(()=>{if(cloud===c)tell()},()=>{if(cloud===c)tell('That could not be saved to your account. It is still in this browser.')});
+  if(!navigator.onLine)tell('Saved on this device. It reaches your account when you are back online.');
+}
+function mark(pairs,say){
+  const old={},now=Date.now(),changed={};
+  for(const[id,s]of pairs){old[id]=marks[id]?.s||'';changed[id]={s,t:Math.max(now,(marks[id]?.t||0)+1)}}
+  Object.assign(marks,changed);keep(changed);draw();
+  if(say){undo=()=>mark(Object.entries(old));toast(say)}
+}
+function toast(t){$('tsay').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{$('toast').hidden=true},8000)}
+$('undo').onclick=()=>{undo?.();undo=null;$('toast').hidden=true};
+
+/* Choosing */
+const opt=()=>Object.fromEntries(['job','by','dup'].map(k=>[k,$('how').elements[k].value]).concat([['from',$('from').value]]));
+const others=m=>m.who?models.filter(o=>o!==m&&o.who===m.who):[];
+const painted=m=>others(m).filter(o=>state(o)==='p');
+function pool(o){
+  return models.filter(m=>m.rel<=today()&&(o.job==='any'?'nb':o.job).includes(state(m))&&(!o.from||m.aff.includes(o.from)))
+    .map(m=>({m,w:(o.by==='pop'?(m.u?m.u[1]:avg)+.5:1)*(o.dup!=='same'&&painted(m).length?o.dup==='skip'?0:.25:1)})).filter(x=>x.w>0);
+}
+let now=null; // {id, odds}
+function choose(){
+  const o=opt(),all=pool(o),sum=all.reduce((a,x)=>a+x.w,0);if(!all.length)return;
+  const list=all.length>1?all.filter(x=>x.m.id!==now?.id):all;
+  let r=Math.random()*list.reduce((a,x)=>a+x.w,0),hit=list.find(x=>(r-=x.w)<0)||list[list.length-1];
+  const done=()=>{now={id:hit.m.id,odds:hit.w/sum};try{localStorage.setItem('paint-now',JSON.stringify(now))}catch{}card()};
+  clearInterval(spin);
+  if(list.length<3||matchMedia('(prefers-reduced-motion:reduce)').matches)return done();
+  let n=0;$('go').disabled=true;$('pick').setAttribute('aria-busy','true');
+  spin=setInterval(()=>{if(++n>9){clearInterval(spin);$('pick').removeAttribute('aria-busy');done();count();return}face(list[Math.floor(Math.random()*list.length)].m)},75);
+  if(innerWidth<=760)$('pick').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function face(m){$('pick').style.setProperty('--c',m.ic?m.ic[0]:'#35314a');$('face').innerHTML=m.ic?head(m):`<span class="q" aria-hidden="true">${head(m)}</span>`}
+function card(){
+  const m=now&&by.get(now.id);if(!m)return;
+  const s=state(m),p=painted(m),rest=others(m).filter(o=>!p.includes(o)&&'nb'.includes(state(o)));face(m);
+  const names=l=>l.map(o=>esc(o.n)).join('; ');
+  const lines=[
+    m.u?`In ${m.u[1]<.1?'under 0.1':m.u[1]}% of tournament and league lists${m.with?` (counted from ${esc(m.with.join(' and '))})`:''}.`:'Too new to have tournament results.',
+    p.length?`You've already painted another version: ${names(p)}.`:rest.length?`Another version is waiting too: ${names(rest)}.`:'',
+    m.box.length?`Box: ${m.box.slice(0,3).map(esc).join('; or ')}.`:''];
+  $('say').innerHTML=`<p class="step">${s==='n'?'Build this next':s==='b'?'Paint this next':s==='p'?'Painted. Nice work.':s==='h'?'Hidden':'Marked as don’t have'}</p><h2>${esc(m.n)}</h2>${lines.filter(Boolean).map(l=>`<p>${l}</p>`).join('')}
+  <div class="acts">${s==='n'?'<button type="button" class="main" data-now="b">I’ve built it</button>':s==='b'?'<button type="button" class="main" data-now="p">I’ve painted it</button>':''}<button type="button" data-again>${s==='p'?'Pick the next one':'Pick again'}</button>${s==='n'?'<button type="button" data-now="x">Don’t have it</button><button type="button" data-now="h">Never pick it</button>':''}</div>`;
+}
+$('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=by.get(now.id);if('again'in b.dataset)return choose();mark([[m.id,b.dataset.now]],`${m.n}: ${ALL[b.dataset.now].toLowerCase()}`);$('pick').querySelector('button')?.focus({preventScroll:true})};
+$('how').onsubmit=e=>{e.preventDefault();choose()};
+$('how').onchange=()=>{try{localStorage.setItem(OPT,JSON.stringify(opt()))}catch{}count()};
+function count(){
+  const o=opt(),l=pool(o),what=o.job==='n'?'to build':o.job==='b'?'to paint':'to build or paint';
+  $('go').disabled=!l.length;
+  $('pool').textContent=l.length?`Choosing from ${l.length} model${l.length>1?'s':''} ${what}.`:o.job==='b'&&!models.some(m=>state(m)==='b')?'Nothing is marked as built yet. Mark your built models in the list below.':`Nothing left ${what} with these choices.`;
+  const top=o.by==='pop'&&l.length?l.reduce((a,x)=>x.w>a.w?x:a):null,sum=l.reduce((a,x)=>a+x.w,0);
+  $('bynote').textContent=top?`Weighted by share of ${lists.toLocaleString('en-GB')} event lists, ${span}. Likeliest now: ${top.m.n}, ${Math.max(1,Math.round(100*top.w/sum))}%.`:o.by==='pop'?'':'Every model has the same chance.';
+}
+
+/* The list */
+function build(){
+  $('list').innerHTML=models.map(m=>`<li data-id="${esc(m.id)}"><span class="chi" style="background:${m.ic?esc(m.ic[0]):'#35314a'}">${head(m)}</span><div><b>${esc(m.n)}</b><small>${[m.ego,m.with?`With ${m.with.join(' and ')}`:'',m.rel>today()?`Out ${when(m.rel)}`:''].filter(Boolean).map(esc).join(' · ')}</small></div><div class="st" role="group" aria-label="${esc(m.n)}">${Object.entries(NAME).map(([k,n])=>`<button type="button" data-s="${k}">${n}</button>`).join('')}</div><button type="button" class="hide">Hide</button></li>`).join('');
+  models.forEach((m,i)=>{m.li=$('list').children[i];m.bs=[...m.li.querySelectorAll('.st button')];m.hb=m.li.querySelector('.hide');m.key=key(m.n+' '+m.ego)+' '+m.box.map(key).join(' ')});
+  const a=[...new Set(models.flatMap(m=>m.aff))].sort().map(x=>`<option>${esc(x)}</option>`).join('');$('from').insertAdjacentHTML('beforeend',a);$('fa').insertAdjacentHTML('beforeend',a);
+}
+function filter(){
+  const q=key($('find').value),s=$('fs').value,a=$('fa').value;
+  shown=models.filter(m=>{const ok=(!q||m.key.includes(q))&&(s?state(m)===s:state(m)!=='h')&&(!a||m.aff.includes(a));m.li.hidden=!ok;return ok});
+  $('shown').textContent=shown.length?`${shown.length} shown`:'No models match.';$('apply').disabled=!shown.length;
+}
+function draw(keepRows){
+  if(!models.length)return;
+  const n={n:0,b:0,p:0,x:0,h:0};
+  for(const m of models){const s=state(m);n[s]++;for(const b of m.bs)b.setAttribute('aria-pressed',b.dataset.s===s);m.hb.textContent=s==='h'?'Unhide':'Hide';m.hb.setAttribute('aria-label',`${m.hb.textContent} ${m.n}`)}
+  const own=n.n+n.b+n.p||1;$('bp').style.width=100*n.p/own+'%';$('bb').style.width=100*n.b/own+'%';
+  $('tally').textContent=`${n.p} painted, ${n.b} built and waiting for paint, ${n.n} not built${n.x?`, ${n.x} you don’t have`:''}${n.h?`, ${n.h} hidden`:''}.`;
+  $('start').hidden=Object.values(marks).some(m=>m.s);
+  if(!keepRows)filter();count();card();
+}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,m=by.get(id);
+  if(b.className==='hide'){const h=state(m)==='h',next=shown[shown.indexOf(m)+1];mark([[id,h?'':'h']],h?`${m.n} is back in the list`:`${m.n} is hidden and won’t be picked`);(next?.hb||$('find')).focus({preventScroll:true});return}
+  if(state(m)===b.dataset.s&&marks[id]?.s)return;
+  const now=Date.now(),c={[id]:{s:b.dataset.s,t:Math.max(now,(marks[id]?.t||0)+1)}};Object.assign(marks,c);keep(c);draw(true)}; // the row stays until the filter changes, so a mis-tap is easy to fix
+for(const i of['find','fs','fa'])$(i).addEventListener('input',filter);
+const all=(l,s)=>mark(l.map(m=>[m.id,s]),`${l.length} model${l.length>1?'s':''} marked ${ALL[s].toLowerCase()}`);
+$('apply').onclick=()=>all(shown,$('to').value);
+$('start').onclick=e=>{const s=e.target.dataset.all;if(s)all(models.filter(m=>!m.alt&&m.rel<=today()),s)};
+
+/* A link can offer a starting point: #fill=b&not=id,id marks everything unmarked as built except those. Real marks always win. */
+function offer(){
+  const h=new URLSearchParams(location.hash.slice(1)),s=h.get('fill');if(!NAME[s])return;
+  const not=new Set((h.get('not')||'').split(',')),todo=models.filter(m=>!m.alt&&m.rel<=today()).map(m=>[m,not.has(m.id)?'n':s]);
+  const n=todo.filter(x=>x[1]==='n').length;
+  $('fillsay').textContent=`This link can fill in a starting point: ${todo.length-n} models as ${NAME[s].toLowerCase()} and ${n} as not built. Anything you have marked yourself stays as it is.`;$('fill').hidden=false;
+  const end=()=>{$('fill').hidden=true;history.replaceState(null,'',location.pathname)};
+  $('fillno').onclick=end;
+  $('fillyes').onclick=()=>{const c={};let k=0;for(const[m,x]of todo)if(!marks[m.id]?.s){c[m.id]={s:x,t:(marks[m.id]?.t||0)+1};k++}Object.assign(marks,c);keep(c);end();draw();toast(`${k} models filled in`);
+    undo=()=>mark(Object.keys(c).map(i=>[i,'']))};
+}
+
+/* Start */
+const o=read(OPT,{});
+fetch('models.json').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
+  models=d.models;lists=d.lists;span=d.window;by=new Map(models.map(m=>[m.id,m]));
+  const known=models.filter(m=>m.u);avg=known.reduce((a,m)=>a+m.u[1],0)/known.length;build();
+  for(const k of['job','by','dup'])for(const r of $('how').elements[k])if(r.value===o[k])r.checked=true;
+  if([...$('from').options].some(x=>x.value===o.from))$('from').value=o.from;
+  $('hello').textContent='Mark what you’ve built and painted, then pick one.';
+  now=read('paint-now',null);draw();offer();
+}).catch(e=>{console.error(e);$('hello').textContent='The model list didn’t load. Check your connection and reload the page.'});
+addEventListener('storage',e=>{if(e.key===KEY){merge(clean(read(KEY,{})));draw()}});
+function merge(m){let k=0;for(const i in m)if(!marks[i]||m[i].t>marks[i].t){marks[i]=m[i];k++}return k}
+import('/js/cloud.js').then(x=>{let stop=null;x.account($('account'),(c,who)=>{
+  stop?.();stop=null;cloud=null;tell();if(who!=='in')return;
+  let sent=false;tell('Loading your account…');
+  stop=c.onSnapshot(c.doc(c.db,'gameday','paint-shelf'),{includeMetadataChanges:true},q=>{
+    const theirs=clean(q.data()?.marks);if(q.metadata.fromCache&&!q.exists()&&!cloud)return;
+    const news=merge(theirs);cloud=c;
+    if(news){try{localStorage.setItem(KEY,JSON.stringify(marks))}catch{}draw()}
+    if(!q.metadata.fromCache&&!sent){sent=true;const mine=Object.fromEntries(Object.entries(marks).filter(([i,m])=>!theirs[i]||m.t>theirs[i].t));if(Object.keys(mine).length)return send(mine)}
+    if(!q.metadata.hasPendingWrites)tell();
+  },()=>{cloud=null;tell('Your account could not be read. Marks are saved in this browser.')});
+})}).catch(()=>{});
+</script></body></html>
