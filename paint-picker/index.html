@@ -61,9 +61,10 @@ fieldset .note{margin-top:6px}
 .offer{background:var(--soft);border:1px solid var(--accent);border-radius:10px;padding:12px 14px;margin:12px 0}
 .offer div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-#list li{display:grid;grid-template-columns:44px minmax(0,1fr) 380px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 60px}
+#list li{display:grid;grid-template-columns:44px minmax(0,1fr) 380px auto;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 60px}
 .chi{width:44px;height:44px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#35314a;color:#fff;font-weight:600;font-size:14px}
 .chi svg{width:100%;height:100%;display:block}
+.hide{border:0;background:none;color:var(--muted);font-size:14px;padding:0 8px;min-width:64px}.hide:hover{color:var(--ink);text-decoration:underline}
 #list b{display:block;font-weight:600;line-height:1.25}
 #list small{display:block}
 .st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--line);border-radius:9px;padding:2px}
@@ -73,7 +74,7 @@ fieldset .note{margin-top:6px}
 #toast{position:fixed;inset:auto 0 calc(16px + env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#14121d;color:#ecebf4;border:1px solid #77718f;border-radius:10px;padding:6px 8px 6px 16px;display:flex;gap:10px;align-items:center;z-index:5}
 #toast button{background:none;border:0;color:#f1d18a;font-weight:600}
 @media (max-width:760px){.top{grid-template-columns:minmax(0,1fr)}#pick{min-height:0;grid-template-rows:auto auto}#pick .face{min-height:180px}#pick svg{width:176px}#filters{grid-template-columns:1fr 1fr}#filters input{grid-column:1/-1}
-#list li{grid-template-columns:44px minmax(0,1fr);gap:6px 12px;contain-intrinsic-size:auto 108px}.st{grid-column:1/-1}}
+#list li{grid-template-columns:44px minmax(0,1fr) auto;gap:6px 12px;contain-intrinsic-size:auto 108px}.st{grid-area:2/1/3/-1}.hide{grid-area:1/3}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><link rel="stylesheet" href="/css/bar.css">
 <meta name="theme-color" content="#14121d">
@@ -98,21 +99,21 @@ fieldset .note{margin-top:6px}
 <div class="bar" aria-hidden="true"><i id="bp" style="background:var(--painted)"></i><i id="bb" style="background:var(--built)"></i></div>
 <p id="tally" class="note"></p>
 <div class="offer" id="start" hidden><p><b>Start with what most of them are.</b> Then change the exceptions in the list below.</p><div><button type="button" data-all="b">All built</button><button type="button" data-all="p">All painted</button><button type="button" data-all="x">I own only a few</button></div></div>
-<div id="filters"><input id="find" type="search" placeholder="Name or box" aria-label="Find a model by name or box" autocomplete="off"><select id="fs" aria-label="Show models that are"><option value="">Any state</option><option value="n">Not built</option><option value="b">Built</option><option value="p">Painted</option><option value="x">Don't have</option></select><select id="fa" aria-label="Show affiliation"><option value="">Every affiliation</option></select></div>
-<div id="bulk"><span id="shown" role="status"></span><label for="to">Mark all</label><select id="to"><option value="n">Not built</option><option value="b">Built</option><option value="p">Painted</option><option value="x">Don't have</option></select><button type="button" id="apply">Apply</button></div>
+<div id="filters"><input id="find" type="search" placeholder="Name or box" aria-label="Find a model by name or box" autocomplete="off"><select id="fs" aria-label="Show models that are"><option value="">Any state</option><option value="n">Not built</option><option value="b">Built</option><option value="p">Painted</option><option value="x">Don't have</option><option value="h">Hidden</option></select><select id="fa" aria-label="Show affiliation"><option value="">Every affiliation</option></select></div>
+<div id="bulk"><span id="shown" role="status"></span><label for="to">Mark all</label><select id="to"><option value="n">Not built</option><option value="b">Built</option><option value="p">Painted</option><option value="x">Don't have</option><option value="h">Hidden</option></select><button type="button" id="apply">Apply</button></div>
 <ul id="list"></ul>
 </section>
 </main>
 <div id="toast" hidden><span role="status" id="tsay"></span><button type="button" id="undo">Undo</button></div>
 <script type="module">
 // Marks: {model id: {s: state, t: time it was set}}. The newest mark wins, so this browser and the account can be merged either way.
-// States: n not built, b built, p painted, x don't have; '' = never marked, which counts as not built (don't have, for alternate sculpts and models not out yet).
-const $=i=>document.getElementById(i),KEY='paint-shelf',OPT='paint-options',NAME={n:'Not built',b:'Built',p:'Painted',x:'Don’t have'};
+// States: n not built, b built, p painted, x don't have, h hidden for good; '' = never marked, which counts as not built (don't have, for alternate sculpts and models not out yet).
+const $=i=>document.getElementById(i),KEY='paint-shelf',OPT='paint-options',NAME={n:'Not built',b:'Built',p:'Painted',x:'Don’t have'},ALL={...NAME,h:'Hidden'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
 const clean=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([,m])=>m&&typeof m.s==='string'&&Number.isFinite(m.t)));
 let marks=clean(read(KEY,{})),models=[],by=new Map(),shown=[],lists=0,span='',avg=1,cloud=null,undo=null,timer=0,spin=0,blocked=false;
 const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const state=m=>NAME[marks[m.id]?.s]?marks[m.id].s:m.alt||m.rel>today()?'x':'n';
+const state=m=>ALL[marks[m.id]?.s]?marks[m.id].s:m.alt||m.rel>today()?'x':'n';
 const key=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g,'');
 const head=m=>m.ic?`<svg viewBox="0 0 100 100" aria-hidden="true">${m.ic[1]}</svg>`:esc(m.n.replace(/^The /,'').slice(0,2));
 const when=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
@@ -165,10 +166,10 @@ function card(){
     m.u?`In ${m.u[1]<.1?'under 0.1':m.u[1]}% of tournament and league lists${m.with?` (counted from ${esc(m.with.join(' and '))})`:''}.`:'Too new to have tournament results.',
     p.length?`You've already painted another version: ${names(p)}.`:rest.length?`Another version is waiting too: ${names(rest)}.`:'',
     m.box.length?`Box: ${m.box.slice(0,3).map(esc).join('; or ')}.`:''];
-  $('say').innerHTML=`<p class="step">${s==='n'?'Build this next':s==='b'?'Paint this next':s==='p'?'Painted. Nice work.':'Marked as don’t have'}</p><h2>${esc(m.n)}</h2>${lines.filter(Boolean).map(l=>`<p>${l}</p>`).join('')}
-  <div class="acts">${s==='n'?'<button type="button" class="main" data-now="b">I’ve built it</button>':s==='b'?'<button type="button" class="main" data-now="p">I’ve painted it</button>':''}<button type="button" data-again>${s==='p'?'Pick the next one':'Pick again'}</button>${s==='n'?'<button type="button" data-now="x">Don’t have it</button>':''}</div>`;
+  $('say').innerHTML=`<p class="step">${s==='n'?'Build this next':s==='b'?'Paint this next':s==='p'?'Painted. Nice work.':s==='h'?'Hidden':'Marked as don’t have'}</p><h2>${esc(m.n)}</h2>${lines.filter(Boolean).map(l=>`<p>${l}</p>`).join('')}
+  <div class="acts">${s==='n'?'<button type="button" class="main" data-now="b">I’ve built it</button>':s==='b'?'<button type="button" class="main" data-now="p">I’ve painted it</button>':''}<button type="button" data-again>${s==='p'?'Pick the next one':'Pick again'}</button>${s==='n'?'<button type="button" data-now="x">Don’t have it</button><button type="button" data-now="h">Never pick it</button>':''}</div>`;
 }
-$('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=by.get(now.id);if('again'in b.dataset)return choose();mark([[m.id,b.dataset.now]],`${m.n}: ${NAME[b.dataset.now].toLowerCase()}`);$('pick').querySelector('button')?.focus({preventScroll:true})};
+$('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=by.get(now.id);if('again'in b.dataset)return choose();mark([[m.id,b.dataset.now]],`${m.n}: ${ALL[b.dataset.now].toLowerCase()}`);$('pick').querySelector('button')?.focus({preventScroll:true})};
 $('how').onsubmit=e=>{e.preventDefault();choose()};
 $('how').onchange=()=>{try{localStorage.setItem(OPT,JSON.stringify(opt()))}catch{}count()};
 function count(){
@@ -181,28 +182,30 @@ function count(){
 
 /* The list */
 function build(){
-  $('list').innerHTML=models.map(m=>`<li data-id="${esc(m.id)}"><span class="chi" style="background:${m.ic?esc(m.ic[0]):'#35314a'}">${head(m)}</span><div><b>${esc(m.n)}</b><small>${[m.ego,m.with?`With ${m.with.join(' and ')}`:'',m.rel>today()?`Out ${when(m.rel)}`:''].filter(Boolean).map(esc).join(' · ')}</small></div><div class="st" role="group" aria-label="${esc(m.n)}">${Object.entries(NAME).map(([k,n])=>`<button type="button" data-s="${k}">${n}</button>`).join('')}</div></li>`).join('');
-  models.forEach((m,i)=>{m.li=$('list').children[i];m.bs=[...m.li.querySelectorAll('button')];m.key=key(m.n+' '+m.ego)+' '+m.box.map(key).join(' ')});
+  $('list').innerHTML=models.map(m=>`<li data-id="${esc(m.id)}"><span class="chi" style="background:${m.ic?esc(m.ic[0]):'#35314a'}">${head(m)}</span><div><b>${esc(m.n)}</b><small>${[m.ego,m.with?`With ${m.with.join(' and ')}`:'',m.rel>today()?`Out ${when(m.rel)}`:''].filter(Boolean).map(esc).join(' · ')}</small></div><div class="st" role="group" aria-label="${esc(m.n)}">${Object.entries(NAME).map(([k,n])=>`<button type="button" data-s="${k}">${n}</button>`).join('')}</div><button type="button" class="hide">Hide</button></li>`).join('');
+  models.forEach((m,i)=>{m.li=$('list').children[i];m.bs=[...m.li.querySelectorAll('.st button')];m.hb=m.li.querySelector('.hide');m.key=key(m.n+' '+m.ego)+' '+m.box.map(key).join(' ')});
   const a=[...new Set(models.flatMap(m=>m.aff))].sort().map(x=>`<option>${esc(x)}</option>`).join('');$('from').insertAdjacentHTML('beforeend',a);$('fa').insertAdjacentHTML('beforeend',a);
 }
 function filter(){
   const q=key($('find').value),s=$('fs').value,a=$('fa').value;
-  shown=models.filter(m=>{const ok=(!q||m.key.includes(q))&&(!s||state(m)===s)&&(!a||m.aff.includes(a));m.li.hidden=!ok;return ok});
+  shown=models.filter(m=>{const ok=(!q||m.key.includes(q))&&(s?state(m)===s:state(m)!=='h')&&(!a||m.aff.includes(a));m.li.hidden=!ok;return ok});
   $('shown').textContent=shown.length?`${shown.length} shown`:'No models match.';$('apply').disabled=!shown.length;
 }
 function draw(keepRows){
   if(!models.length)return;
-  const n={n:0,b:0,p:0,x:0};
-  for(const m of models){const s=state(m);n[s]++;for(const b of m.bs)b.setAttribute('aria-pressed',b.dataset.s===s)}
+  const n={n:0,b:0,p:0,x:0,h:0};
+  for(const m of models){const s=state(m);n[s]++;for(const b of m.bs)b.setAttribute('aria-pressed',b.dataset.s===s);m.hb.textContent=s==='h'?'Unhide':'Hide';m.hb.setAttribute('aria-label',`${m.hb.textContent} ${m.n}`)}
   const own=n.n+n.b+n.p||1;$('bp').style.width=100*n.p/own+'%';$('bb').style.width=100*n.b/own+'%';
-  $('tally').textContent=`${n.p} painted, ${n.b} built and waiting for paint, ${n.n} not built${n.x?`, ${n.x} you don’t have`:''}.`;
+  $('tally').textContent=`${n.p} painted, ${n.b} built and waiting for paint, ${n.n} not built${n.x?`, ${n.x} you don’t have`:''}${n.h?`, ${n.h} hidden`:''}.`;
   $('start').hidden=Object.values(marks).some(m=>m.s);
   if(!keepRows)filter();count();card();
 }
-$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,m=by.get(id);if(state(m)===b.dataset.s&&marks[id]?.s)return;
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,m=by.get(id);
+  if(b.className==='hide'){const h=state(m)==='h',next=shown[shown.indexOf(m)+1];mark([[id,h?'':'h']],h?`${m.n} is back in the list`:`${m.n} is hidden and won’t be picked`);(next?.hb||$('find')).focus({preventScroll:true});return}
+  if(state(m)===b.dataset.s&&marks[id]?.s)return;
   const now=Date.now(),c={[id]:{s:b.dataset.s,t:Math.max(now,(marks[id]?.t||0)+1)}};Object.assign(marks,c);keep(c);draw(true)}; // the row stays until the filter changes, so a mis-tap is easy to fix
 for(const i of['find','fs','fa'])$(i).addEventListener('input',filter);
-const all=(l,s)=>mark(l.map(m=>[m.id,s]),`${l.length} model${l.length>1?'s':''} marked ${NAME[s].toLowerCase()}`);
+const all=(l,s)=>mark(l.map(m=>[m.id,s]),`${l.length} model${l.length>1?'s':''} marked ${ALL[s].toLowerCase()}`);
 $('apply').onclick=()=>all(shown,$('to').value);
 $('start').onclick=e=>{const s=e.target.dataset.all;if(s)all(models.filter(m=>!m.alt&&m.rel<=today()),s)};
 
