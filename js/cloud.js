@@ -1,5 +1,6 @@
 // One sign-in and one database for every tool on this site.
 //   import {configured, account} from '/js/cloud.js';
+//   load() gives the raw {U: auth functions, F: Firestore functions, auth, db}, for pages with their own sign-in (/family-meals/).
 //   account(element, (cloud, state) => ...)  puts a Sign in / Sign out button in the element.
 // cloud = {db, uid, ...Firestore functions}. state is 'in' (the owner), 'out', or 'other' (an account with no access).
 import config from './firebase-config.js';
@@ -8,7 +9,7 @@ const settings = local ? {projectId: 'demo-site', apiKey: 'demo', authDomain: 'l
 export const configured = !!settings;
 
 let loading;
-function load() {
+export function load() {
   return loading ||= (async () => {
     const [A, U, F] = await Promise.all(['app', 'auth', 'firestore'].map(m => import(`./firebase-13.5.1/firebase-${m}.js`)));
     const app = A.initializeApp(settings), auth = U.getAuth(app);
