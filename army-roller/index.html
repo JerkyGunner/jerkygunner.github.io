@@ -61,7 +61,7 @@ button:disabled{opacity:.45;cursor:default}
 @media(hover:hover) and (min-width:601px){.act{display:grid!important;opacity:0}.r .act,.r.sel>.act{display:flex!important}:is(.r,.u):hover>.act,.sel>.act,.act:focus-within{opacity:1}}
 .ck input{width:20px;height:20px;accent-color:var(--sun)}.sel .nm:focus{outline:0}#caps{align-items:end}#bar{display:flex;gap:16px;align-items:center;margin:0 0 14px}#tip{flex:1;margin:0;color:var(--soft)}#addBtn{flex:none}#addBox{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:14px 16px;margin:0 0 18px}#addBox p{margin:0 0 10px}#addBox label{max-width:420px}#addBox div{display:flex;flex-wrap:wrap;gap:8px}#addGo{margin-top:10px;padding:0 24px}#addBox #addRandom,#addGo:not(:disabled){background:var(--sun);color:#18200d;border-color:var(--sun)}.fold{border-top:1px solid var(--line);margin-top:24px}.fold+.fold{margin-top:0}.fold:last-of-type{border-bottom:1px solid var(--line)}summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:10px;font:400 21px "Protest Strike",Impact,sans-serif}summary::before{content:"";border:6px solid transparent;border-left-color:currentColor}[open]>summary::before{transform:rotate(90deg) translateX(3px)}
 #bans{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}#bans:empty{display:none}
-#blds{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:12px}#blds:empty,#blds:empty+p{display:none}#blds select{width:100%}#blds small{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:4px}#bldNote{margin:12px 0 0}#blds details{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}#blds summary small{display:inline;margin-left:8px}#blds details>div{display:grid;grid-template-columns:inherit;gap:14px;margin-top:12px}td.need{white-space:normal!important}
+#blds{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:12px}#blds:empty,#blds:empty+p{display:none}#blds select{width:100%}#blds small{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:4px}#bldNote{margin:12px 0 0}#blds details{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}#blds summary small{display:inline;margin-left:8px}#blds details>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:12px}td.need{white-space:normal!important}
 #caps{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}th[colspan]{font:400 20px "Protest Strike",Impact,sans-serif;padding-top:20px}
 td:nth-child(n+3){white-space:nowrap}.pc{display:flex;gap:8px;align-items:center}.pc i{height:10px;background:color-mix(in srgb,var(--head) 65%,var(--ink));border-radius:2px}
@@ -182,16 +182,23 @@ const chains=s=>(F.buildings||[]).filter(b=>isFor(b[2],s));
 // early, per lord: buildings that one lord can build a tier or more sooner, as key: tier of its first level, or a list with every level's tier.
 // modTier, per mod and building: each level's tier under that mod, 0 where it stays the same.
 const lvTier=(b,i,s)=>{const e=[F.early?.[s.start]?.[b[0]]??[]].flat();return e[i]||s.mods.map(m=>F.modTier?.[m]?.[b[0]]?.[i]).find(Boolean)||b[3][i][1]};
+// modAdd, per mod and building: the units each level also recruits under that mod.
+const gives=(b,i,s)=>b[3][i][2].concat(...s.mods.map(m=>F.modAdd?.[m]?.[b[0]]?.[i]||[]));
+// All units of the first n levels, kept because rolling asks for them thousands of times.
+const givenBy=new Map();
+const givesAny=(b,s,n=b[3].length)=>{const k=s.mods.join()+n;let m=givenBy.get(b);if(!m)givenBy.set(b,m={});return m[k]??=[...new Set(b[3].slice(0,n).flatMap((_,i)=>gives(b,i,s)))]};
 const level=(b,s,tier=s.tier,bld=s.bld)=>{let n=Math.min(bld[b[0]]||0,b[3].length);while(n&&lvTier(b,n-1,s)>tier)n--;return n};
 // Whether a unit can be recruited, by settlement tier or by the buildings. Units no building lists come with any settlement.
 // always: [lords, units] their plain settlements recruit, though another lord needs a building for them.
 // both: units must also meet their own tier, for warbands that upgrade as they gain ranks.
 const can=(u,s,tier=s.tier,bld=s.bld)=>{
   if(bld?.on&&F.always?.some(([l,us])=>isFor(l,s)&&us.includes(u.n)))return tierOf(u,s)<=tier;
-  const from=bld?.on?chains(s).filter(b=>b[3].some(l=>l[2].includes(u.n))):[],listed=bld?.on&&(from.length||F.buildings?.some(b=>b[3].some(l=>l[2].includes(u.n))));
-  return listed?from.some(b=>b[3].slice(0,level(b,s,tier,bld)).some(l=>l[2].includes(u.n)))&&(!F.both||tierOf(u,s)<=tier):tierOf(u,s)<=tier};
+  // modAlways: units the settlement itself recruits under a mod, and from which tier.
+  if(bld?.on&&s.mods.some(m=>F.modAlways?.[m]?.[u.n]<=tier))return true;
+  const from=bld?.on?chains(s).filter(b=>givesAny(b,s).includes(u.n)):[],listed=bld?.on&&(from.length||F.buildings?.some(b=>b[3].some(l=>l[2].includes(u.n))));
+  return listed?from.some(b=>givesAny(b,s,level(b,s,tier,bld)).includes(u.n))&&(!F.both||tierOf(u,s)<=tier):tierOf(u,s)<=tier};
 // The buildings that unlock a unit, for the odds table.
-const needs=(u,s)=>chains(s).flatMap(b=>b[3].filter(l=>l[2].includes(u.n)).map(l=>l[0]));
+const needs=(u,s)=>chains(s).flatMap(b=>b[3].filter((_,i)=>gives(b,i,s).includes(u.n)).map(l=>l[0]));
 let F,COLS,LORDS,GENERIC,LCAPS,STYLE,UNITS,EXTRA,MAXUP,START,byName;
 const setFaction=k=>{F=FACTIONS[k];({cols:COLS,lords:LORDS,generic:GENERIC,caps:LCAPS,style:STYLE,units:UNITS,extra:EXTRA,maxup:MAXUP,start:START}=F);byName=Object.fromEntries(UNITS.map(u=>[u.n,u]))};
 // Sections and points follow the Tabletop Caps mod (github.com/chadvandy/groovy_ttc), so 1:2 is Special for 2 points.
@@ -436,7 +443,9 @@ buildings:[
 ['monsters','Monsters','',[['Troll Cave',2,['Trolls','Giant River Troll Hag']],["Stompin' Groundz",3,['Giant','Stone Trolls','River Trolls',"Savage Giant"]],['Rock Mounds',5,['Rogue Idol']]]],
 ['workshop','Workshop','',[['Goblin Toolbox',2,['Goblin Bolt Throwa','Goblin Rock Lobbers','Snotling Pump Wagons (Flappas)']],['Goblin Tinkerer Bench',3,['Snotling Pump Wagons (Spiky Rollers)']],['Goblin Workshop',4,['Doom Diver Catapults']]]],
 ['shaman','Shamans','',[["Shaman's Hut",2,['Night Goblin Shaman','Orc Shaman']]]],
-["savage","Savage Orc camp","",[["Savage Orc Gathering",1,["Savage Orcs","Savage Orcs (Spears)"]],["Savage Orc Camp",2,["Savage Orc Arrer Boyz","Savage Orc Boar Boyz","Savage Orc Big Boss"]],["Savage Orc Host",3,["Savage Orc Big 'Uns","Savage Orc Boar Boy Big 'Uns","Savage Orc Big 'Uns (Great Weapons)","Boneklubber Tribe Savage Orcs","Savage Rogue Idol","Savage Giant"]]]]],
+["savage","Savage Orc camp","",[["Savage Orc Gathering",1,["Savage Orcs","Savage Orcs (Spears)"]],["Savage Orc Camp",2,["Savage Orc Arrer Boyz","Savage Orc Boar Boyz","Savage Orc Big Boss"]],["Savage Orc Host",3,["Savage Orc Big 'Uns","Savage Orc Boar Boy Big 'Uns","Savage Orc Big 'Uns (Great Weapons)","Boneklubber Tribe Savage Orcs","Savage Rogue Idol","Savage Giant"]]]],
+["eightpeaks","Karak Eight Peaks","",[["Deep Passageways",1,[]],["Looted Treasure Halls",3,[]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"eightpeaks":[["Goblin Archers","Goblins (Spears)"],["Nasty Skulkers","Night Goblins","Night Goblins (Fanatics)","Night Goblin Archers","Night Goblin Archers (Fanatics)"]]}},
 modTier:{sfo:{"squigs":[0,3],"spiders":[1,2]}},
 early:{"Skarsnik": {"military": [1, 2, 4], "boars": [3, 4, 4]}},
 own:{Skarsnik:{'Goblin Wolf Riders':{k:3},'Goblin Wolf Rider Archers':{k:3},'Black Orcs':{k:4},'Black Orcs (Great Weapons)':{k:4},'Orc Boar Boyz':{k:4},"Orc Boar Boy Big 'Uns":{k:4},'Orc Boar Chariots':{k:4},'Goblin Wolf Chariots':{k:4}}},
@@ -534,7 +543,7 @@ Carroburg Greatswords|1:1|M|T|2|4|=1|mod:sfo as:Greatswords
 Army of Sigmar|0|M|F|3|4|=1|mod:sfo as:Flagellants
 Sigmarite Disciples|1:1|M|F|2|4|=1|mod:sfo as:Flagellants
 Swords of Ulric|1:1|M|U|2|4|=1|mod:sfo as:Warriors of Ulric`,n=>n.startsWith('Steam Tank')?'st':n),
-over:{sfo:{"Flagellants":{s:0},"Warriors of Ulric":{s:0},"Wolf-kin":{k:4,s:0},"Teutogen Guard":{k:5,s:1},"Reiksguard":{p:1},"Knights of the Blazing Sun":{p:1},"Knights of the Black Rose":{p:1},"Knights Panther":{p:1},"Knights of the White Wolf":{k:4,p:1},"Demigryph Knights":{p:2},"Demigryph Knights (Halberds)":{p:2},"Pistoliers":{s:0},"Outriders (Grenade Launchers)":{p:1},"Hunting Hounds":{s:0,k:1},"Helstorm Rocket Battery":{p:1,k:3},"Luminark of Hysh":{p:2},"Celestial Hurricanum":{p:2},"Steam Tank (Volley Gun)":{p:2},"Great Cannon":{p:1},"Mortar":{p:1},"War Wagon (Mortar)":{p:1},"Helblaster Volley Gun":{p:1},"Steam Tank":{p:2}}},
+over:{sfo:{"Flagellants":{s:0},"Warriors of Ulric":{s:0},"Wolf-kin":{k:2,s:0},"Teutogen Guard":{k:4,s:1},"Reiksguard":{p:1},"Knights of the Blazing Sun":{p:1},"Knights of the Black Rose":{p:1},"Knights Panther":{p:1},"Knights of the White Wolf":{k:3,p:1},"Demigryph Knights":{p:2},"Demigryph Knights (Halberds)":{p:2},"Pistoliers":{s:0},"Outriders (Grenade Launchers)":{p:1},"Hunting Hounds":{s:0,k:1},"Helstorm Rocket Battery":{p:1,k:3},"Luminark of Hysh":{p:2},"Celestial Hurricanum":{p:2},"Steam Tank (Volley Gun)":{p:2},"Great Cannon":{p:1},"Mortar":{p:1},"War Wagon (Mortar)":{p:1},"Helblaster Volley Gun":{p:1},"Steam Tank":{p:2}}},
 modExtra:{sfo:{Karl:{"Halberdiers":.6,"Greatswords":1.2,"Carroburg Greatswords":.4,"Empire Captain":1.5},
 Gelt:{"Handgunners":.9,"Nuln Ironsides":.5,"Great Cannon":.4,"Mortar":.3,"Helblaster Volley Gun":.4,"Helstorm Rocket Battery":1,"Wizard":3.5},
 Volkmar:{"Sigmarite Disciples":.8,"Army of Sigmar":.8,"Warrior Priest":3,"Witch Hunter":2},
@@ -569,7 +578,9 @@ buildings:[
 ["talabheim","Talabheim","",[["Temple of Taal",4,["Prophets of Doom"]]],"Landmarks and special buildings"],
 ["palace","Altdorf","",[["Imperial Palace",5,["Altdorf Company of Honour"]]],"Landmarks and special buildings"],
 ["inn","Tavern","",[["Coaching Inn",4,["Carroburg Greatswords"]]],"Landmarks and special buildings"],
-["elector","Carroburg","",[["Elector Count's Palace",4,["Carroburg Greatswords"]]],"Landmarks and special buildings"]],
+["elector","Carroburg","",[["Elector Count's Palace",3,["Carroburg Greatswords"]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"stables":[[],["Knights of the White Wolf"]],"ulric":[["Wolf-kin"],["Teutogen Guard"]],"forges":[[],["Helstorm Rocket Battery"]]}},
+modAlways:{sfo:{"Hunting Hounds":1}},
 modTier:{sfo:{"sigmar":[0,4],"ulric":[0,4,5]}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:l==='Wulfhart'&&u.n==='War Wagon'?1:undefined,
 allow:()=>true,plain:()=>true,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
@@ -699,8 +710,9 @@ buildings:[
 ['dens2','Bile Trolls','Throgg',[['Festering Mire',1,['Bile Trolls']]],'Troll dens'],
 ['dens3','River Trolls','Throgg',[['Untamed Riverbank',1,['River Trolls']]],'Troll dens'],
 ['dens4','Stone Trolls','Throgg',[['Mountain Grotto',1,['Stone Trolls']]],'Troll dens'],
-["nagronath","Albion","",[["Port of Nagronath",3,["Mortkin's Fang"]]],"Landmarks and special buildings"],
+["nagronath","Albion","",[["Forsaken Port of Nagronath",1,["Mortkin's Fang"]]],"Landmarks and special buildings"],
 ["vitki","Vitki","",[["Vitki Temple",4,["Blessed Marauder Champions"]]],"Landmarks and special buildings"]],
+modAlways:{sfo:{"Marauder Spearmen":1,"Marauder Hunters (Javelins)":1,"Marauders (Great Weapons)":2,"Marauder Horsemen":2,"Marauder Horsemen (Throwing Axes)":2,"Marauder Chariots":3,"Marauder Berserkers":3,"Kurgan Horsemen (Dual Weapons)":3,"Marauder Champions":4,"Marauder Champions (Great Weapons)":4,"Marauder Horsemasters":4,"Kurgan Horsemen (Great Weapons)":5,"Marauder Bearmen":5,"Marauder Bearmen (Great Weapons)":5}},
 own:{Throgg:{'Norscan Trolls':{k:1}}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:undefined,
 allow,plain:allow,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
@@ -917,7 +929,9 @@ buildings:[
 ["airBeer","Airship beer hall","Malakai",[["Mess Hall",0,["Bugman's Thrower"]]],"Landmarks and special buildings"],
 ["ancestors","Ancestors","",[["Hall of the Ancestors",4,["Bugman's Thrower","Grudgecrusher Dreadnaught"]]],"Landmarks and special buildings"],
 ["karaz","Karaz-a-Karak","Thorgrim",[["Karaz-a-Karak at tier 3",3,["Everguard with Greathammers","Everguard with Shields"]]],"Landmarks and special buildings"],
-["kadrin","Karak Kadrin","Ungrim",[["Great Slayer Shrine",5,["Ironfist Slayers"]]],"Landmarks and special buildings"]],
+["kadrin","Karak Kadrin","Ungrim",[["Great Slayer Shrine",5,["Ironfist Slayers"]]],"Landmarks and special buildings"],
+["eightpeaks","Karak Eight Peaks","",[["Reinforced Citadel",1,[]],["Recovered Underhalls",3,[]],["Ancestor Tombs",5,[]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"siege":[[],[],["Irondrakes","Irondrakes (Trollhammer Torpedoes)"]],"airSiege":[[],[],["Irondrakes","Irondrakes (Trollhammer Torpedoes)"]],"eightpeaks":[["Dwarf Warriors","Dwarf Warriors (Great Weapons)","Miners (Blasting Charges)","Quarrellers","Quarrellers (Great Weapons)"],["Bugman's Rangers","Irondrakes","Irondrakes (Trollhammer Torpedoes)","Longbeards","Longbeards (Great Weapons)","Rangers","Rangers (Great Weapons)","Thunderers"],["Hammerers","Ironbreakers"]]}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:undefined,
 allow:()=>true,plain:()=>true,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
 // Each Legendary Lord's army on turn one of Immortal Empires, Core first so that the first five slots stay Core.
@@ -1006,7 +1020,13 @@ buildings:[
 ["hermitAlberic","Hermit Knights","Alberic",[["Bordelen Wine Cellar",5,["Hermit Knights"]]],"Landmarks and special buildings"],
 ["hermitFay","Hermit Knights","Fay",[["Sacred Pool",5,["Hermit Knights"]]],"Landmarks and special buildings"],
 ["hermitLouen","Hermit Knights","Louen",[["Royarch’s Chambers",5,["Hermit Knights"]]],"Landmarks and special buildings"],
-["hermitRepanse","Hermit Knights","Repanse",[["Grand Erranty Chapel",5,["Hermit Knights"]]],"Landmarks and special buildings"]],
+["hermitRepanse","Hermit Knights","Repanse",[["Grand Erranty Chapel",5,["Hermit Knights"]]],"Landmarks and special buildings"],
+["barracksV","Barracks","",[["Barracks of Valour",2,[]],["Royal Barracks of Valour",3,[]]],"Alternative branches"],
+["stablesV","Stables","",[["Royal Stables of Valour",2,[]],["Pegasus Aerie of Valour",3,[]],["Royal Menagerie of Valour",4,[]]],"Alternative branches"],
+["navyS","Port stables","",[["Stables",1,[]],["Livery",2,[]],["Royal Stables",4,[]]],"Landmarks and special buildings"],
+["navyC","Port workshop","",[["Carpenter's Workshop",1,[]],["Siege Workshop",2,[]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"barracksV":[["Men-at-Arms (Polearms)","Men-at-Arms (Shields)","Spearmen-at-Arms","Spearmen-at-Arms (Shields)"],["Foot Squires"]],"stablesV":[["Knights Errant","Knights of the Realm","Questing Knights","Mounted Yeomen","Mounted Yeomen Archers"],["Pegasus Knights","Grail Knights"],["Royal Hippogryph Knights","Royal Pegasus Knights"]],"navyS":[["Knights Errant"],["Knights of the Realm"],["Questing Knights"]],"navyC":[["Field Trebuchets"],["Blessed Field Trebuchets"]]}},
+modAlways:{sfo:{"Men-at-Arms":1,"Peasant Bowmen":1}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:undefined,
 allow:()=>true,plain:()=>true,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
 // Each Legendary Lord's army on turn one of Immortal Empires, Core first so that the first five slots stay Core.
@@ -1150,7 +1170,9 @@ buildings:[
 ['shipSea','Sea creatures','Aislinn',[['Blessed Hull',0,['Oceanids']],['Shrine of Mathlann',0,['Sea Elemental']],['Hold of the Deeps',0,['Merwyrm']]],'Dragonship'],
 ['shipDragons','Dragons','Aislinn',[['Dragon Mast',0,['Sun Dragon','Moon Dragon']],['Dragon Tower',0,['Star Dragon']]],'Dragonship'],
 ["everqueen","Avelorn","",[["Court of the Everqueen",5,["Maiden Guard"]]],"Landmarks and special buildings"],
-["lothern","Lothern port","Tyrion",[["Straits of Lothern",1,["Exalted Spearmen","Exalted High Elven Rangers","Exalted High Elven Archers","Exalted High Elven Archers (Heavy Arrowheads)","Exalted Ellyrian Reavers","Exalted Ellyrian Reaver Archers"]],["Harbour of Lothern",3,["Exalted Lothern Sea Guard","Exalted Lothern Sea Guard (Shields)","Exalted Silverin Guard","Exalted Shadow Warriors","Exalted Tiranoc Chariots","Exalted Eagle Claw Bolt Throwers"]],["Gates of Lothern",5,["Exalted Silver Helms (Swords)","Exalted Silver Helms (Lances)","Exalted White Lions of Chrace","Exalted Gate Guard","Exalted Ithilmar Chariots"]]],"Landmarks and special buildings"]],
+["lothern","Lothern port","Tyrion",[["Straits of Lothern",1,["Exalted Spearmen","Exalted High Elven Rangers","Exalted High Elven Archers","Exalted High Elven Archers (Heavy Arrowheads)","Exalted Ellyrian Reavers","Exalted Ellyrian Reaver Archers"]],["Harbour of Lothern",3,["Exalted Lothern Sea Guard","Exalted Lothern Sea Guard (Shields)","Exalted Silverin Guard","Exalted Shadow Warriors","Exalted Tiranoc Chariots","Exalted Eagle Claw Bolt Throwers"]],["Gates of Lothern",5,["Exalted Silver Helms (Swords)","Exalted Silver Helms (Lances)","Exalted White Lions of Chrace","Exalted Gate Guard","Exalted Ithilmar Chariots"]]],"Landmarks and special buildings"],
+["yvresse","Tor Yvresse","",[["Tor Yvresse at tier 5",5,[]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"barracks":[[],["Lothern Sea Guard (Shields)"]],"yvresse":[["Knights of Tor Gaval"]]}},
 always:[["!Aislinn", ["Archers", "Spearmen"]], ["Aislinn", ["Ship's Company"]]],
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:undefined,
 // Aislinn's Dragonships recruit some units earlier than a city can.
@@ -1241,7 +1263,7 @@ Silverin Guard|1:1|M|V|1|3|=.25|mod:sfo only:Malekith as:Black Guard of Naggaron
 White Lions of Chrace|1:1|M|V|1|3|=.25|mod:sfo only:Malekith as:Black Guard of Naggarond
 Flamespyre Phoenix|2:1|Mo|J|1|3|=.3|mod:sfo only:Malekith as:Feral Manticore
 Black Ark Reaver|3|H|U||2|=1|mod:sfo as:Master`),
-over:{sfo:{"Harpies":{s:0},"Devotees of Slaanesh (Crossbows)":{p:1},"Exalted Daemonettes of Slaanesh":{p:1},"Shades (Dual Weapons)":{p:1},"Shades (Greatswords)":{p:1},"Sisters of Slaughter":{s:0},"Bloodwrack Shrine":{p:1},"Black Dragon":{p:2}}},
+over:{sfo:{"Harpies":{s:0},"Devotees of Slaanesh (Crossbows)":{p:1},"Exalted Daemonettes of Slaanesh":{p:1},"Shades (Dual Weapons)":{p:1},"Shades (Greatswords)":{p:1},"Sisters of Slaughter":{k:2,s:0},"Bloodwrack Shrine":{p:1},"Black Dragon":{p:2}}},
 modExtra:{sfo:{Malekith:{"Manticore Lords":.4,"Shadowfire Guard":.5},
 Morathi:{"Pleasure Cultists":.7,"Black Ark Reaver":.7},
 Hellebron:{"Hellebronai Executioners":.5},
@@ -1274,8 +1296,9 @@ buildings:[
 ['arkAristocracy','Nobles','',[['Dread Manse',0,['Cold One Knights','Black Guard of Naggarond','Cold One Chariots']],['Palace of Dread Knights',0,['Har Ganeth Executioners','Cold One Dread Knights']]],'Black Ark'],
 ["blacktower","Naggarond","",[["The Black Tower of Malekith",5,["Lords of Oblivion","Manticore Lords"]]],"Landmarks and special buildings"],
 ["blackguard","Naggarond","",[["Towers of the Black Guard",4,["Tower Masters"]]],"Landmarks and special buildings"],
-["asuryan","Shrine of Asuryan","Malekith",[["Corrupted Flame of Asuryan",4,["Shadowfire Guard"]]],"Landmarks and special buildings"],
-["obsidian","Obsidian buildings","Malekith",[["Dark Obelisk",3,["Silver Helms","Silver Helms (Shields)","Silverin Guard","White Lions of Chrace"]],["Obsidian Flamespyre",3,["Flamespyre Phoenix"]]],"Landmarks and special buildings"]],
+["asuryan","Shrine of Asuryan","Malekith",[["Corrupted Flame of Asuryan",1,["Shadowfire Guard"]]],"Landmarks and special buildings"],
+["obsidian","Obsidian buildings","Malekith",[["Dark Obelisk",1,["Silver Helms","Silver Helms (Shields)"]],["Inlaid Obsidian",2,["Silverin Guard","White Lions of Chrace"]],["Obsidian Flamespyre",3,["Flamespyre Phoenix"]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"khaine":[["Sisters of Slaughter"]],"pleasure":[[],["Sisters of Slaughter"]],"arkWorship":[["Sisters of Slaughter"]]}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:undefined,
 // A Black Ark recruits Corsairs from the start, and Lokhir begins with one.
 own:{Lokhir:{'Black Ark Corsairs':{k:1},'Black Ark Corsairs (Handbows)':{k:1}}},
@@ -1389,7 +1412,15 @@ buildings:[
 ['nSkinkPriest','Skink Priests','Nakai',[['Altar of Enlightenment',1,['Skink Priest','Skink Oracle']]]],
 ['nSlann','Slann','Nakai',[['Sacred Contemplation Chamber',1,['Skink Priest']],['Star Chamber',3,['Skink Oracle']]]],
 ["slann","Slann","!Nakai",[["Star Chamber",4,["Honour Guard of Hexoatl"]]],"Landmarks and special buildings"],
-["nSlannElite","Slann","Nakai",[["Exalted Star Chamber",4,["Honour Guard of Hexoatl"]]],"Landmarks and special buildings"]],
+["nSlannElite","Slann","Nakai",[["Exalted Star Chamber",4,["Honour Guard of Hexoatl"]]],"Landmarks and special buildings"],
+["nItzl","Temple","Nakai",[["Temple of Itzl",1,[]]],"Landmarks and special buildings"],
+["nQuetzl","Temple","Nakai",[["Temple of Quetzl",1,[]]],"Landmarks and special buildings"],
+["nBeastP","Pyramid","Nakai",[["Pyramid of Sotek",4,[]]],"Landmarks and special buildings"],
+["nSaurusP","Pyramid","Nakai",[["Pyramid of the Old Ones",4,[]]],"Landmarks and special buildings"],
+["nSkinkP","Skink Forges","Nakai",[["Skink Forges",4,[]]],"Landmarks and special buildings"],
+["nXholankha","Temple","Nakai",[["Temple of Xholankha",1,[]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"coldones":[["Cold One Riders"]],"beasts":[["Feral Stegadon"]],"nBeasts":[["Feral Stegadon"]],"nZiggurat":[["Feral Cold Ones"]],"nItzl":[["Kroxigor","Skink Cohort","Skink Cohort (Javelins)","Skink Skirmishers"]],"nQuetzl":[["Cold One Riders","Feral Cold Ones","Saurus Spears","Saurus Warriors"]],"nBeastP":[["Ancient Salamander","Ancient Stegadon","Ancient Stegadon (Engine of the Gods)","Bastiladon (Ark of Sotek)","Bastiladon (Revivification Crystal)","Bastiladon (Solar Engine)","Dread Saurian","Feral Bastiladon","Feral Carnosaur","Feral Dread Saurian","Feral Stegadon","Feral Troglodon","Razordon Hunting Pack","Salamander Hunting Pack","Stegadon"]],"nSaurusP":[["Cold One Riders","Horned Ones","Saurus Spears","Saurus Spears (Shields)","Saurus Warriors","Saurus Warriors (Shields)","Temple Guard"]],"nSkinkP":[["Chameleon Skinks","Chameleon Stalkers","Coatl","Red Crested Skinks","Ripperdactyl Riders","Sacred Kroxigor","Skink Cohort","Skink Cohort (Javelins)","Skink Skirmishers","Terradon Riders","Terradon Riders (Fireleech Bolas)"]],"nXholankha":[["Feral Bastiladon","Bastiladon (Ark of Sotek)","Bastiladon (Revivification Crystal)","Bastiladon (Solar Engine)"]]}},
+modAlways:{sfo:{"Feral Cold Ones":3}},
 modTier:{sfo:{"skinks":[0,0,4],"coldones":[3],"beasts":[1],"sotek":[0,0,5],"nColdones":[2],"nGreatBeasts":[2],"nSaurusVeteran":[2],"nSkinkChief":[2],"nSkinkPriest":[2],"nSlann":[2]}},
 early:{"TIK": {"terradons": [2, 3]}},
 always:[["!Nakai", ["Skink Cohort", "Skink Cohort (Javelins)"]]],
@@ -1471,7 +1502,7 @@ Chosen Khorngors|1:1|M|Y|1|3|=.6|mod:sfo as:Khorngors
 Chosen Pestigors|1:1|M|Y|1|3|=.6|mod:sfo as:Pestigors
 Chosen Slaangors|1:1|M|Y|1|3|=.6|mod:sfo as:Slaangors
 Chosen Tzaangors|1:1|M|Y|1|3|=.6|mod:sfo as:Tzaangors`),
-over:{sfo:{"Khorngors":{s:0},"Pestigors":{s:0},"Slaangors":{s:0},"Tzaangors":{s:0},"Harpies":{s:0},"Centigors of Tzeentch":{s:1},"Chaos Spawn":{s:1},"Giant":{p:1},"Cockatrice":{s:1},"Preyton":{s:1},"Giant Spined Chaos Beast":{s:1,p:2},"Cygor":{p:2},"Jabberslythe":{p:2},"Ghorgon":{p:2},"Chimera":{p:1},"Incarnate Elemental of Beasts":{p:2}}},
+over:{sfo:{"Minotaurs (Shields)":{k:2},"Khorngors":{s:0},"Pestigors":{s:0},"Slaangors":{s:0},"Tzaangors":{s:0},"Harpies":{s:0},"Centigors of Tzeentch":{s:1},"Chaos Spawn":{s:1},"Giant":{p:1},"Cockatrice":{s:1},"Preyton":{s:1},"Giant Spined Chaos Beast":{s:1,p:2},"Cygor":{p:2},"Jabberslythe":{p:2},"Ghorgon":{p:2},"Chimera":{p:1},"Incarnate Elemental of Beasts":{p:2}}},
 modExtra:{sfo:{Khazrak:{"Mutated Warhound":.5,"Khorngors":.3,"Pestigors":.3,"Slaangors":.3,"Tzaangors":.3}}},
 // Extra weight for each lord, from their bonuses, skills and starting army in the game files.
 extra:{Khazrak:{'Bestigor Herd':1.6,'Gor Herd':.8,'Gor Herd (Shields)':.8,'Ungor Herd':.3,'Chaos Warhounds':.6,'Chaos Warhounds (Poison)':.7,'Razorgor Chariots':.6,'Tuskgor Chariots':.4,'Razorgor Herd':.3,'Wargor':1},
@@ -1495,6 +1526,7 @@ buildings:[
 ["storm","Herdstone, attrition","",[["Storm of Suffering",3,["Chosen Pestigors"]]],"Landmarks and special buildings"],
 ["pandemonium","Herdstone, resistances","",[["Beastly Pandemonium",3,["Chosen Slaangors"]]],"Landmarks and special buildings"],
 ["rituals","Herdstone, spells","",[["Dreadful Shamanic Rituals",3,["Chosen Tzaangors"]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"minotaurs":[["Minotaurs (Shields)"]]}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:l==='Morghur'&&u.n==='Chaos Spawn'?1:undefined,
 allow:()=>true,plain:()=>true,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
 // Each Legendary Lord's army on turn one of Immortal Empires, Core first so that the first five slots stay Core.
@@ -1579,7 +1611,17 @@ buildings:[
 ['woods','Woods','',[['Eerie Woods',2,['Akshina Ambushers']],['Silent Grove',3,['The Things in the Woods','Hag Witch']],['Haunted Forest',5,['Incarnate Elemental of Beasts']]]],
 ['orthodoxy','Orthodoxy','',[['Orthodoxy Chapel',2,['Patriarch']]]],
 ['ataman','Ataman','',[["Ataman's Estate",3,['Winged Lancers','Tzar Guard']]]],
-["yepiskop","Orthodoxy","Kostaltyn",[["Orthodoxy Shrine or Oubliette",1,["Yepiskop Battalion"]]],"Landmarks and special buildings"]],
+["yepiskop","Orthodoxy","Kostaltyn",[["Orthodoxy Shrine or Oubliette",1,["Yepiskop Battalion"]]],"Landmarks and special buildings"],
+["lynsk","Erengrad","",[["The Lynsk Bridge",3,[]]],"Landmarks and special buildings"],
+["bokha","Kislev","",[["Bokha Square",3,[]]],"Landmarks and special buildings"],
+["ursun","Kislev","",[["Bear Totems",3,[]],["Ursunite Groves",4,[]],["Temple of Ursun",5,[]]],"Landmarks and special buildings"],
+["pauper","Praag","",[["The Pauper's Graveyard",3,[]]],"Landmarks and special buildings"],
+["bleakness","Praag","",[["The Bleakness",4,[]]],"Landmarks and special buildings"],
+["citadel","Praag","",[["Citadel of Praag",5,[]]],"Landmarks and special buildings"],
+["devB","Devotion","Boris",[["Shrine of the Bear God",3,[]],["Fort of the Bear God",4,[]]],"Landmarks and special buildings"],
+["devK","Devotion","Katarin",[["Manor of the Ice Queen",3,[]],["Keep of the Ice Queen",4,[]]],"Landmarks and special buildings"],
+["devO","Devotion","Kostaltyn",[["Orthodoxy Training Fields",3,[]],["Orthodoxy Krepost",4,[]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"woods":[["The Things in the Woods"]],"lynsk":[["Little Grom"]],"bokha":[["Snow Leopard"]],"ursun":[["Light War Sleds"],["Heavy War Sleds","Little Grom","War Bear Riders"],["Elemental Bear"]],"pauper":[["Snow Leopard"]],"bleakness":[["Elemental Bear"]],"citadel":[["Little Grom"]],"devB":[["Streltsi"],["War Bear Riders"]],"devK":[["Heavy War Sleds"],["Elemental Bear"]],"devO":[["Horse Archers"],["Gryphon Legion","Little Grom"]]}},
 own:{Ostankya:{'Frost Wyrm':{k:3}}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:SPECIAL[l]?.includes(u.n)?1:undefined,
 allow:()=>true,plain:u=>!u.only,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
@@ -1667,6 +1709,7 @@ buildings:[
 ['alchemyB','Alchemists','Bhashiva',[['Fuming Atelier',3,['Alchemist']],['Cloudwork Hall',4,['Sky Lantern']],['Smog-Bound Spire',5,['Sky-junk']]]],
 ['forgeB','Living Forge','Bhashiva',[['Star-Forged Eyrie',3,['Celestial Lion','Astromancer']],['Heavenwing Roost',4,['Great Moon Bird','Great Longma Riders']],['Celestial Crucible',5,['Terracotta Sentinel']]]],
 ["bastion","Great Bastion","",[["Bastion Fortress",5,["Flawless Terracotta Automatons"]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"celestial":[["Celestial Dragon Crossbows"]]}},
 always:[["!Bhashiva", ["Peasant Archers"]]],
 own:{Bhashiva:{'Jade Warriors (Halberds)':{k:2},'Jade Warrior Crossbows':{k:1},'Peasant Horsemen':{k:2},'Sky Lantern':{k:4},'Crane Gunners':{k:4}}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:SPECIAL[l]?.includes(u.n)?1:undefined,
@@ -1784,7 +1827,11 @@ buildings:[
 ['monsters','Moulder','',[['Breeding Stock',2,['Wolf Rats','Wolf Rats (Poison)']],['Pits of the Packmasters',3,['Rat Ogres','Packmaster']],['Force-Feeding Chambers',4,['Mutant Rat Ogre','Brood Horror']],['Laboratory',5,['Hell Pit Abomination']]]],
 ['stormfiends','Stormfiends','',[['Brain-Breeding Facilities',4,['Stormfiends (Doom-flayer Gauntlets)','Stormfiends (Grinderfists)','Stormfiends (Windlaunchers)']],['Equipment Warpforge',5,['Stormfiends (Ratling Cannons)','Stormfiends (Shock Gauntlets)','Stormfiends (Warpfire Projectors)']]]],
 ["mors","Clan Mors","Queek",[["Clan Mors Headquarters",1,["Red Guard"]]],"Landmarks and special buildings"],
-["rictus","Clan Rictus","Tretch",[["Rictus Armoury",4,["Rictus Stormvermin (Halberds)","Rictus Stormvermin (Swords & Shields)"]]],"Landmarks and special buildings"]],
+["rictus","Clan Rictus","Tretch",[["Rictus Armoury",4,["Rictus Stormvermin (Halberds)","Rictus Stormvermin (Swords & Shields)"]]],"Landmarks and special buildings"],
+["eightpeaks","Karak Eight Peaks","",[["Ransacked Dwarfen Vaults",1,[]],["Pillaged Dwarfen Tombs",3,[]]],"Landmarks and special buildings"],
+["crookback","Crookback Mountain","",[["Rictus Great Clan-Hall",1,[]]],"Landmarks and special buildings"],
+["dump","Weapon teams","Ikit",[["Weapons Dump",2,[]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"weapons":[["Death Globe Bombardiers"]],"plagues":[["Pusbags"]],"rictus":[["Clanrat Spears","Clanrat Spears (Shields)","Clanrats","Clanrats (Shields)","Stormvermin (Halberds)","Stormvermin (Swords & Shields)"]],"eightpeaks":[["Clanrat Spears","Clanrat Spears (Shields)","Clanrats","Clanrats (Shields)"],["Stormvermin (Halberds)","Stormvermin (Swords & Shields)","Plague Monks","Plague Monk Censer Bearers"]],"crookback":[["Stormvermin (Halberds)","Stormvermin (Swords & Shields)"]],"dump":[["Warp-Grinders"]]}},
 modTier:{sfo:{"plagues":[2,3,4]}},
 early:{"Snikch": {"assassins": [1, 2, 3]}},
 own:{Snikch:{'Night Runners':{k:1},'Night Runners (Slings)':{k:1},'Eshin Triads':{k:3},'Death Runners':{k:3},'Gutter Runners':{k:2},'Gutter Runners (Poison)':{k:2},'Gutter Runner Slingers':{k:2},'Gutter Runner Slingers (Poison)':{k:2},'Eshin Sorcerer':{k:3}}},
@@ -1908,7 +1955,10 @@ buildings:[
 ["nagashizzar","Nagashizzar","Settra,Khalida,Arkhan",[["Great Halls of Nagashizzar",5,["The Green Skulls","Nagashizzar Guard","Mortis Engine"]]],"Landmarks and special buildings"],
 ["portT","Port","",[["Undead Fleetport or a port landmark",3,["Tomb Barque"]]],"Landmarks and special buildings"],
 ["mourkain","Mourkain","Arkhan",[["Ruins of Mourkain",3,["Glowing Ghouls"]]],"Landmarks and special buildings"],
-["arkhanTower","Black Tower","Arkhan",[["Black Tower of Arkhan",4,["Wights of Stonewrath Tarn"]]],"Landmarks and special buildings"]],
+["arkhanTower","Black Tower","Arkhan",[["Black Tower of Arkhan",4,["Wights of Stonewrath Tarn"]]],"Landmarks and special buildings"],
+["ghost","Nagashizzar rites","Arkhan",[["Desecrated Sepulchres",3,[]],["Defiled Temple of Usirian",4,[]],["Corrupted Necropolis",5,["Mortis Engine"]]],"Landmarks and special buildings"],
+["pit","Public order","Arkhan",[["Pit of Souls",3,[]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"ghost":[["Cairn Wraiths","Spirit Host"],["Hexwraiths"],[]],"pit":[["Screaming Skull Catapults"]]}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:SPECIAL[l]?.includes(u.n)?1:undefined,
 allow:()=>true,plain:u=>!u.only,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
 // Each Legendary Lord's army on turn one of Immortal Empires, Core first so that the first five slots stay Core.
@@ -1997,6 +2047,7 @@ buildings:[
 ["cairn","Norsca","",[["Svengar's Cairn",3,["Ice Mammoth"]]],"Landmarks and special buildings"],
 ["kul","Norsca","",[["Shrine of Asavar Kul",1,["Ice Mammoth"]]],"Landmarks and special buildings"],
 ["firemouth","Fire Mouth","",[["The Fire Mouth",3,["Ember Drake"]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"maneaters":[[],["Maneaters (Ogre Pistols)"]]}},
 free:'These are camp buildings. Those in settlements recruit the same units, so pick whichever is further along.',
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:undefined,
 allow:()=>true,plain:()=>true,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
@@ -2090,7 +2141,9 @@ buildings:[
 ["shipNoctilus","Own ship","Noctilus",[["Sylvanian Battlements",3,["Deck Cleaners"]]],"Landmarks and special buildings"],
 ["shipAranessa","Own ship","Aranessa",[["The Saw-Shark's Blade",3,["Deck Cleaners"]]],"Landmarks and special buildings"],
 ["shipCylostra","Own ship","Cylostra",[["Cylostra's Balcony",3,["Deck Cleaners"]]],"Landmarks and special buildings"],
-["lothernC","Lothern port","",[["Gates of Lothern",5,["Indraugnir the Ire of Blighted Isle"]]],"Landmarks and special buildings"]],
+["lothernC","Lothern port","",[["Gates of Lothern",5,["Indraugnir the Ire of Blighted Isle"]]],"Landmarks and special buildings"],
+["hull","Ship hull","",[["Shrouded Hull",0,[]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"hull":[["Necrofex Colossus"]]}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:SPECIAL[l]?.includes(u.n)?1:undefined,
 allow:()=>true,plain:()=>true,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
 // Each Legendary Lord's army on turn one of Immortal Empires, Core first so that the first five slots stay Core.
@@ -2257,7 +2310,10 @@ buildings:[
 ['anath','Anath Raema','',[['Sacred Grounds of Anath Raema',2,['Hawk Riders',"Wind Hunters"]]]],
 ['ereth','Ereth Khial','',[['Temple of Ereth Khial',3,['Wildwood Rangers','Malevolent Tree Kin',"Wildwood Wardens"]]]],
 ["delliandra","Delliandra","Durthu",[["Delliandra",4,["Durthu's Wargrove"]]],"Landmarks and special buildings"],
-["raema","Anath Raema","Sisters",[["Temple of Anath Raema",4,["Heralds of Talyn"]]],"Landmarks and special buildings"]],
+["raema","Anath Raema","Sisters",[["Temple of Anath Raema",4,["Heralds of Talyn"]]],"Landmarks and special buildings"],
+["outElves","Outpost, elves","",[["Forbidden Pool",1,[]],["Unicorn Lake",2,[]],["Forward Weapons Cache",3,[]]],"Landmarks and special buildings"],
+["outTrees","Outpost, spirits","",[["Deepwood Hideout",1,[]],["Shadow Dancer Camp",2,[]],["Hidden Copse",3,[]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"melee":[[],["Wildwood Rangers"]],"cavalry":[[],["Sisters of the Thorn"]],"outElves":[["Eternal Guard","Eternal Guard (Shields)"],["Deepwood Scouts","Deepwood Scouts (Swiftshiver Shards)","Glade Guard (Hagbane Tips)","Glade Guard (Starfire Shafts)"],["Sisters of the Thorn","Wildwood Rangers"]],"outTrees":[["Dryads","Malevolent Dryads"],["Great Eagle"],["Hawk Riders","Tree Kin","Malevolent Tree Kin"]]}},
 modTier:{sfo:{"melee":[0,3,4],"spiritsD":[0,3]}},
 own:{Drycha:{'Tree Kin':{k:2},'Treeman':{k:4},'Branchwraith':{k:2}}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:SPECIAL[l]?.includes(u.n)?1:undefined,
@@ -2421,6 +2477,7 @@ buildings:[
 ['wMortalBarracks','Marauders','Dechala',[["Marauders' Hold",1,['Devoted Marauders of Slaanesh (Spears)']],['Scourge Racks',2,['Devoted Marauders of Slaanesh (Hellscourges)']],["Chaos Warriors' Quarters",3,['Chaos Warriors of Slaanesh','Chaos Warriors of Slaanesh (Hellscourges)']]],'War pits'],
 ['wStables','Hellstriders','Dechala',[['Hellstrider Pens',1,['Hellstriders of Slaanesh']],['Hellscourge Cages',2,['Hellstriders of Slaanesh (Hellscourges)','Marauder Horsemen of Slaanesh']],['Sibilant Stables',3,['Seekers of Slaanesh']]],'War pits'],
 ['wTwistedBarracks','Daemonettes','Dechala',[['Shrine of Decadence',1,['Chaos Furies (Slaanesh)']],['Abbey of Decadence',2,['Forsaken of Slaanesh','Slaangors']],['Temple of Decadence',3,['Exalted Daemonettes of Slaanesh','Spawn of Slaanesh']]],'War pits']],
+modAdd:{sfo:{"seekers":[["Devotees of Slaanesh (Crossbows)"]],"pDaemonicMounts":[["Seekers of Slaanesh"]],"pExemplars":[["Devotees of Slaanesh (Crossbows)"]]}},
 own:{Dechala:{'Devoted Marauders of Slaanesh (Hellscourges)':{k:1},'Forsaken of Slaanesh':{k:1},'Marauder Horsemen of Slaanesh':{k:1},'Slaangors':{k:1},'Devotees of Slaanesh (Crossbows)':{k:4},'Chaos Sorcerer of Slaanesh':{k:2}}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:SPECIAL[l]?.includes(u.n)?1:undefined,
 allow:()=>true,plain:()=>true,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
@@ -2487,7 +2544,9 @@ buildings:[
 ['warriors','Mortals','',[['Many-Eyed Tribute',2,['Forsaken of Tzeentch','Marauder Horsemen of Tzeentch','Tzaangors']],["Puzzle-Maker's Hovel",3,['Chaos Warriors of Tzeentch','Chaos Warriors of Tzeentch (Halberds)','Centigors of Tzeentch','Chaos Sorcerer of Tzeentch','Exalted Hero of Tzeentch']],['Chapterhouse of Knowledge',4,['Chosen of Tzeentch','Chosen of Tzeentch (Halberds)']],["Doom's Hold",5,['Doom Knights of Tzeentch']]]],
 ['flamers','Flamers','',[['The Spark',2,['Screamers of Tzeentch']],['Blue Bonfire',3,['Flamers of Tzeentch']],['Pink Blaze',4,['Exalted Flamer of Tzeentch','Changebringers']],['Iridescent Conflagration',5,['Burning Chariot of Tzeentch','Mutalith Vortex Beast']]]],
 ['mounted','Knights and chariots','',[['Transmogrification Locus',3,['Chaos Chariots of Tzeentch','Spawn of Tzeentch','Cockatrice']],['Inchoate Armoury',4,['Chaos Knights of Tzeentch','Chaos Knights of Tzeentch (Lances)','Chaos Warshrine of Tzeentch']],['Inchoate Forge',5,['Soul Grinder of Tzeentch']]]],
-['caster','Cultists','',[['Cult of Deceits',2,['Cultist of Tzeentch']],['Cult of Change',5,['Lord of Change']]]]],
+['caster','Cultists','',[['Cult of Deceits',2,['Cultist of Tzeentch']],['Cult of Change',5,['Lord of Change']]]],
+["caster2","Cultists","",[["Cult of Lies",3,[]]],"Landmarks and special buildings"]],
+modAdd:{sfo:{"horrors":[[],[],["Spawn of Tzeentch"]],"caster":[["Tzaangors"],["Centigors of Tzeentch","Cockatrice"]],"caster2":[["Centigors of Tzeentch","Cockatrice","Tzaangors"]]}},
 modTier:{sfo:{"warriors":[1]}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:SPECIAL[l]?.includes(u.n)?1:undefined,
 allow:()=>true,plain:()=>true,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
@@ -2578,7 +2637,11 @@ buildings:[
 ['keepsla','Keep','',[['Keep of Slaanesh',3,['Seeker Chariots']],['Bastion of Slaanesh',4,['Hellflayers']],['Fortress of Slaanesh',5,['Exalted Seeker Chariot','Keeper of Secrets']]],'Slaanesh'],
 ['basictze','Altar','',[['Tzeenchian Altar',2,['Pink Horrors of Tzeentch']],['Tzeenchian Shrine',3,['Exalted Pink Horrors of Tzeentch']]],'Tzeentch'],
 ['advtze','Obelisk','',[['Obelisk of Tzeentch',1,['Screamers of Tzeentch']],['Monument of Tzeentch',3,['Flamers of Tzeentch']],['Temple of Tzeentch',4,['Exalted Flamer of Tzeentch','Changebringers']],['Cathedral of Change',5,['Burning Chariot of Tzeentch','Soul Grinder of Tzeentch']]],'Tzeentch'],
-['keeptze','Keep','',[['Soaring Fortress of Tzeentch',5,['Lord of Change']]],'Tzeentch']],
+['keeptze','Keep','',[['Soaring Fortress of Tzeentch',5,['Lord of Change']]],'Tzeentch'],
+["shrinekho","Altar","",[["Khornate Shrine",3,[]]],"Khorne"],
+["bastionkho","Keep","",[["Bastion of Khorne",4,[]]],"Khorne"],
+["towertze","Keep","",[["Flying Tower of Tzeentch",3,[]],["Flying Bastion of Tzeentch",4,[]]],"Tzeentch"]],
+modAdd:{sfo:{"keepkho":[["Blood Shrine of Khorne","Skullcannon"],["Bloodcrushers of Khorne","Flesh Hounds of Khorne","Soul Grinder of Khorne"]],"keepnur":[["Beast of Nurgle","Plague Toads of Nurgle"],["Pox Riders of Nurgle"],["Soul Grinder of Nurgle"]],"keepsla":[["Seekers of Slaanesh"],["Fiends of Slaanesh","Heartseekers of Slaanesh"],["Soul Grinder of Slaanesh"]],"basictze":[[],["Screamers of Tzeentch"]],"keeptze":[["Burning Chariot of Tzeentch","Changebringers","Flamers of Tzeentch","Soul Grinder of Tzeentch"]],"shrinekho":[["Exalted Bloodletters of Khorne"]],"bastionkho":[["Blood Shrine of Khorne","Skullcannon","Bloodcrushers of Khorne","Flesh Hounds of Khorne"]],"towertze":[["Flamers of Tzeentch"],["Changebringers"]]}},
 sec:(u,l)=>CORE[l]?.includes(u.n)?0:SPECIAL[l]?.includes(u.n)?1:undefined,
 allow:()=>true,plain:()=>true,opened:()=>false,mark:()=>{},rule:()=>null,ruleName:'',switches:{},
 // Each Legendary Lord's army on turn one of Immortal Empires, Core first so that the first five slots stay Core.
@@ -3067,8 +3130,8 @@ function show(){
   for(const i of['home','lead'])$(i).hidden=!home;for(const i of['page','head','goHome'])$(i).hidden=home;
   if(home){try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}return}
   $('buildBtn').hidden=!F.buildings;if(panel==='build'&&!F.buildings)panel='';for(const i of['build','rules','more']){$(i).hidden=panel!==i;$(i+'Btn').setAttribute('aria-expanded',panel===i)}
-  const byBld=!!s.bld?.on&&!!F.buildings;const mine=l=>l.filter(n=>byName[n]&&inPlay(byName[n],s)&&allowed(byName[n],s)),built=b=>level(b,s),box=b=>{const n=built(b),got=mine(b[3].slice(0,n).flatMap(l=>l[2]));return`<label>${esc(b[1])}<select data-bld="${b[0]}"><option value="0">Not built</option>${b[3].map((l,i)=>{const k=lvTier(b,i,s);return`<option value="${i+1}" ${i+1===n?'selected':''} ${k>s.tier?'disabled':''}>${esc(l[0])}${k>s.tier?`, needs tier ${k}`:''}</option>`}).join('')}</select><small>${got.length?esc(got.join(', ')):`${n?'Nothing for this lord yet. The next level that helps':'Would'} unlock${n?'s':''} ${esc(b[3].map(l=>mine(l[2])).find((l,i)=>i>=n&&l.length)?.join(', ')||'nothing')}`}</small></label>`};
-  const blds=F.buildings?chains(s).filter(b=>mine(b[3].flatMap(l=>l[2])).length):[],wide=[...$('blds').querySelectorAll('details[open]')].map(d=>d.dataset.group),free=mine(UNITS.filter(u=>can(u,s,5,{on:true})).map(u=>u.n));
+  const byBld=!!s.bld?.on&&!!F.buildings;const mine=l=>l.filter(n=>byName[n]&&inPlay(byName[n],s)&&allowed(byName[n],s)),built=b=>level(b,s),box=b=>{const n=built(b),got=mine(givesAny(b,s,n));return`<label>${esc(b[1])}<select data-bld="${b[0]}"><option value="0">Not built</option>${b[3].map((l,i)=>{const k=lvTier(b,i,s);return`<option value="${i+1}" ${i+1===n?'selected':''} ${k>s.tier?'disabled':''}>${esc(l[0])}${k>s.tier?`, needs tier ${k}`:''}</option>`}).join('')}</select><small>${got.length?esc(got.join(', ')):`${n?'Nothing for this lord yet. The next level that helps':'Would'} unlock${n?'s':''} ${esc(b[3].map((_,i)=>mine(gives(b,i,s))).find((l,i)=>i>=n&&l.length)?.join(', ')||'nothing')}`}</small></label>`};
+  const blds=F.buildings?chains(s).filter(b=>mine(givesAny(b,s)).length):[],wide=[...$('blds').querySelectorAll('details[open]')].map(d=>d.dataset.group),free=mine(UNITS.filter(u=>can(u,s,5,{on:true})).map(u=>u.n));
   $('bldNote').textContent=`Shared by every army in this campaign. A building above your highest settlement tier can't be picked. ${F.free||''} ${byBld&&free.length?`Recruited from the settlement itself, or in another way that has no building here: ${free.join(', ')}.`:''}`;$('useBld').checked=byBld;
   $('blds').innerHTML=!byBld?'':blds.filter(b=>!b[4]).map(box).join('')+[...new Set(blds.map(b=>b[4]).filter(Boolean))].map(g=>{const l=blds.filter(b=>b[4]===g),n=l.filter(built).length;return`<details data-group="${esc(g)}" ${wide.includes(g)?'open':''}><summary>${esc(g)}<small>${n?`${n} built`:'none built'}</small></summary><div>${l.map(box).join('')}</div></details>`}).join('');
   $('capBox').hidden=!s.useCaps;$('mods').innerHTML=modsFor(s.faction).map(k=>[k,MODS[k]]).map(([k,m])=>`<label><input type="checkbox" data-mod="${k}" ${modOn(s,k)?'checked':''}><span>${m.name}<small>${m.about}</small></span></label>`).join('');for(const[i,row]of[['hasCamp','campRow'],['peaks','peaksRow']]){$(i).checked=s[i];$(row).hidden=!F.switches[i]?.(s)}$('raceRow').hidden=!F.ruleName;$('raceName').textContent=F.ruleName||'';$('tip').hidden=used;$('face').innerHTML=pic(nameOf(s.leader),'H');
