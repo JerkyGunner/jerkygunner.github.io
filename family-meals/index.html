@@ -468,7 +468,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='meal-sort'){drawMeals();hydrate()}
   if(t.id==='m-photo'&&t.files[0]){photoData='';try{const d=await shrink(t.files[0]);photoData=d;const i=new Image();i.src=d;i.alt='Your photo';$('pv')?.firstElementChild.replaceChildren(i)}catch{t.value='';toast('That picture could not be opened. Try a JPEG or PNG.')}}});
 document.addEventListener('input',e=>{if(e.target.id==='meal-q'){drawMeals();hydrate()};if(e.target.id==='p-title'){drawPick();hydrate($('dlg'))}});
-async function quick(inp,fn){const t=inp.value,l=split(t);if(!l.length)return;inp.value='';inp.focus();for(const i of l)if(!await fn(i)){if(!inp.value)inp.value=t;return}}
+async function quick(inp,fn){const t=inp.value,l=split(t);if(!l.length)return;inp.value='';inp.focus();for(const i of l){await fn(i);await new Promise(z=>setTimeout(z,60))}}
 $('fshop').addEventListener('submit',e=>{e.preventDefault();quick($('shop-in'),i=>{const o=S.shopping.find(s=>!s.done&&norm(s.name)===norm(i.name));if(!o)return addShop(i.name,amount(i.n,i.unit));const q=amount(i.n,i.unit);if(q&&q!==o.qty)patch('shopping',o.id,{qty:[o.qty,q].filter(Boolean).join(' + ').slice(0,40)});toast(o.name+' is already on the list');return true})});
 $('ffood').addEventListener('submit',e=>{e.preventDefault();const w=$('food-place').value;quick($('food-in'),i=>put('pantry',uid(),{name:cap(i.name),qty:amount(i.n,i.unit),place:w||place(i.name),useBy:''}))});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
