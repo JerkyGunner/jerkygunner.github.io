@@ -104,7 +104,7 @@ dialog::backdrop{background:#0b1230a6}
 <main class="in">
 <section id="gate"><div class="none"><span class="plate" style="width:120px;font-size:40px" aria-hidden="true">+</span><h2 id="gate-t">Opening the planner…</h2><p id="gate-p"></p><button class="main" id="gate-b" hidden>Sign in with Google</button></div></section>
 <div id="app" hidden><section id="v-plan"><div class="bar"><div class="grow"><h2 id="range"></h2><p class="sub" id="sum"></p></div><div class="wk"><button data-a="week" data-d="-7" aria-label="Previous week">Back</button><button data-a="week" data-d="0">Today</button><button data-a="week" data-d="7" aria-label="Next week">Next</button></div></div>
-<div class="cols"><div><div class="bar" id="planbtns"><button class="main" data-a="build">Make shopping list</button><button data-a="suggest" id="sug" hidden>Suggest meals</button><button data-a="allweek" id="allweek">Dinner every day</button></div><div id="days"></div></div><aside id="side"></aside></div></section>
+<div class="cols"><div><div class="bar" id="planbtns"><button class="main" data-a="build">Make shopping list</button><button data-a="suggest" id="sug" hidden>Suggest meals</button><button data-a="allweek" id="allweek">Dinner every day</button><button class="danger" data-a="clearweek" id="clearweek">Remove all meals</button></div><div id="days"></div></div><aside id="side"></aside></div></section>
 <section id="v-shopping" hidden><div class="bar"><h2 class="grow">Shopping list</h2><button data-a="copy">Copy list</button><button data-a="build">Add from the plan</button></div>
 <form class="bar" id="fshop"><input class="grow" id="shop-in" aria-label="Add to shopping list" placeholder="Milk, 2 loaves bread, 500 g mince" autocomplete="off" enterkeyhint="done" style="flex:1 1 200px;width:auto"><button class="main">Add</button></form><div id="shop"></div></section>
 <section id="v-kitchen" hidden><div class="bar"><h2 class="grow">Food we have</h2></div>
@@ -230,6 +230,7 @@ function paint(){
   $('range').textContent=off===0?'The next seven days':nice(from,{day:'numeric',month:'long'})+' to '+nice(dates[6],{day:'numeric',month:'long'});
   const wk=S.plan.filter(p=>dates.includes(p.date)),todo=wk.filter(p=>!title(p)&&!p.cooked);
   $('sum').textContent=wk.length?`${wk.length-todo.length} meal${wk.length-todo.length===1?'':'s'} planned${todo.length?`, ${todo.length} still to choose`:''}`:'Add the meals you need, then choose what to cook.';
+  $('clearweek').hidden=!wk.some(p=>!p.cooked);
   $('allweek').hidden=dates.every(d=>d<T||slot(d,'dinner'));
   $('sug').hidden=!(S.meals.length||IDEAS.length)||!todo.length;
   $('days').innerHTML=loading('plan')?wait:dates.map(d=>{
@@ -258,7 +259,9 @@ const field=(id,l,v,x='')=>`<label class="f" for="${id}">${l}<input id="${id}" v
 const opts=(l,v)=>l.map(o=>`<option ${o===v?'selected':''}>${h(o)}</option>`).join('');
 const photoField=(name,photo)=>`<div class="photo"><span id="pv">${plate(name,photo)}</span><label class="f" for="m-photo">Photo<input type="file" id="m-photo" accept="image/*"></label></div>`;
 const pickRow=m=>`<li><button type="button" class="open" data-a="choose" data-id="${h(m.id)}" style="display:flex;gap:14px;align-items:center">${plate(m.name,m.photo)}<span><b>${h(m.name)}</b><br><small>${haveText(m.ingredients)}</small></span></button></li>`;
+const weekMeals=()=>{const a=iso(day(off)),b=iso(day(off+6));return S.plan.filter(p=>p.date>=a&&p.date<=b&&!p.cooked)};
 const SHEETS={
+clearweek(){const n=weekMeals().length,made=S.plan.some(p=>p.cooked&&p.date>=iso(day(off))&&p.date<=iso(day(off+6)));return sheet('Remove all meals?',`<p>This takes ${n===1?'the 1 meal':`all ${n} meals`} off the plan from ${nice(iso(day(off)))} to ${nice(iso(day(off+6)))}, for everyone.${made?' Meals you have already made stay.':''} Your saved meals and shopping list are not changed.</p><div class="bar" style="margin:0"><button class="main" data-s="clearweek">Remove ${n===1?'it':'them'}</button><button type="button" data-a="close">Keep ${n===1?'it':'them'}</button></div>`)},
 settings(){const c=conf();return sheet('Settings',`${field('s-people','People we usually cook for',c.people,'type="number" min="1" max="30" inputmode="numeric"')}<label class="f" for="s-notes">Allergies, dislikes and anything else to plan around<textarea id="s-notes" rows="3" placeholder="No nuts. Quick meals on Tuesdays.">${h(c.notes)}</textarea></label><p class="sub">These notes show beside the plan.</p>${owner&&listed?`<label class="f" for="s-who">Who can use this planner<textarea id="s-who" rows="4" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="one Google email address on each line">${h(family.join('\n'))}</textarea></label><p class="sub">They open this page and sign in with that Google account. Take a line out to remove someone.</p>`:''}<div class="bar" style="margin:0"><button class="main" data-s="settings">Save</button><button type="button" class="quiet" data-a="signout">Sign out</button></div><p class="sm">Signed in as ${h(auth.currentUser?.email)}</p>`)},
 pick(id){const p=find('plan',id);if(!p)return'';
   return sheet(`${cap(p.slot)}, ${nice(p.date)}`,`<div class="bar" style="margin:0"><input id="p-title" value="${h(p.mealId?'':p.title)}" aria-label="Search our meals or write something in" placeholder="Search our meals, or write anything" autocomplete="off" style="flex:1 1 200px;width:auto"><button class="main" data-s="title">Use this</button></div><ul class="list" id="p-list"></ul><div class="bar" style="margin:0">${title(p)?`<button type="button" data-a="made" data-id="${h(id)}">${p.cooked?'Add a photo':'We made it'}</button>`:''}${p.mealId&&meal(p.mealId)?`<button type="button" data-a="meal" data-id="${h(p.mealId)}">See recipe</button>`:''}<button type="button" class="danger" data-a="unneed" data-id="${h(id)}">No meal needed</button></div>`)},
@@ -351,7 +354,7 @@ const A={
   async allweek(){for(let i=0;i<7;i++){const d=iso(day(off+i));if(d>=today()&&!slot(d,'dinner'))await A.need({dataset:{d,s:'dinner'}})}},
   ppl:b=>{const p=find('plan',b.dataset.id),n=Math.min(30,Math.max(1,+p.people+ +b.dataset.n));if(n!==p.people)patch('plan',p.id,{people:n})},
   pick:b=>open('pick',b.dataset.id),meal:b=>{photoData='';open('meal',b.dataset.id)},made:b=>{photoData='';open('made',b.dataset.id)},
-  browse:()=>open('browse'),
+  browse:()=>open('browse'),clearweek:()=>open('clearweek'),
   choose:b=>{const i=IDEAS.find(x=>x.id===b.dataset.id);if(i&&!meal(i.id)){adopt(i.id);patch('plan',cur.arg,{mealId:i.id,title:i.name,ingredients:''});return close()}patch('plan',cur.arg,{mealId:b.dataset.id,title:meal(b.dataset.id).name,ingredients:''});close()},
   unneed:b=>{const p=find('plan',b.dataset.id);close();if(p)remove('plan',p,cap(p.slot))},
   mealdel:b=>{const m=meal(b.dataset.id);close();if(!m)return;const pic=m.photo&&pics[m.photo];del('meals',m.id);if(m.photo)del('photos',m.photo);toast(m.name+' removed',()=>{if(pic)put('photos',m.photo,{data:pic});put('meals',m.id,body(m))},'Undo')},
@@ -382,6 +385,7 @@ const A={
 const use=x=>(adopt(x.mealId),1)&&patch('plan',x.id,{mealId:x.mealId,title:x.name,ingredients:''});
 const v=i=>$(i)?.value.trim()||'';
 const SAVE={
+  clearweek(){const l=weekMeals();for(const p of l)del('plan',p.id);toast(l.length===1?'1 meal removed':l.length+' meals removed',()=>{for(const p of l)put('plan',p.id,body(p))},'Undo');return true},
   browse(){const l=[...$('dlg').querySelectorAll('[data-idea]:checked')].map(x=>x.dataset.idea);if(!l.length){toast('Tick at least one meal first.');return false}l.forEach(adopt);return true},
   async settings(){if($('s-who')){const l=[...new Set(v('s-who').toLowerCase().split(/[\s,;]+/).filter(Boolean))],bad=l.find(x=>!/^[^@]+@[^@]+\.[^@]+$/.test(x));if(bad){toast('“'+bad+'” is not an email address.');return false}F.setDoc(F.doc(db,HOME),{emails:l}).catch(()=>toast('The family list was not saved. Check the database rules step.'));family=l}return put('settings','household',{people:Math.min(30,Math.max(1,+v('s-people')||4)),notes:v('s-notes').slice(0,1000)})},
   async title(id){const t=v('p-title').slice(0,100);if(!t){toast('Write a meal, or choose one below.');return false}
