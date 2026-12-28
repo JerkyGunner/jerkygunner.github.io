@@ -113,7 +113,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`),read=(k,d)=
 const clean=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([,m])=>m&&typeof m.s==='string'&&Number.isFinite(m.t)));
 let marks=clean(read(KEY,{})),models=[],by=new Map(),shown=[],lists=0,span='',avg=1,cloud=null,undo=null,timer=0,spin=0,blocked=false;
 const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const state=m=>ALL[marks[m.id]?.s]?marks[m.id].s:m.alt||m.rel>today()?'x':'n';
+const state=m=>ALL[marks[m.id]?.s]?marks[m.id].s:m.like?state(by.get(m.like)):m.alt||m.rel>today()?'x':'n';
 const key=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g,'');
 const head=m=>m.ic?`<svg viewBox="0 0 100 100" aria-hidden="true">${m.ic[1]}</svg>`:esc(m.n.replace(/^The /,'').slice(0,2));
 const when=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
