@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#1f3fa8">
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="app-180.png">
 <meta name="apple-mobile-web-app-title" content="Family meals">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;700&display=swap">
 <style>
@@ -63,6 +63,8 @@ main{padding-block:24px}
 .adds button{font-size:15px;padding-inline:12px}
 .plate{width:72px;aspect-ratio:1;flex:none;border-radius:50%;background:#fff;border:3px solid #1f3fa8;display:grid;place-items:center;font:700 26px/1 Gabarito,sans-serif;color:#1f3fa8;box-shadow:inset 0 0 0 7px #fff,inset 0 0 0 8.5px #d3dbee,0 2px 5px #0b16402e;overflow:hidden;padding:0;min-height:0}
 .plate img{width:100%;height:100%;object-fit:cover;display:block}
+.plate.away{background:var(--wash);box-shadow:none;color:var(--link)}
+.plate.away svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .plate.empty{background:none;border-style:dashed;box-shadow:none;border-color:var(--line);color:var(--link)}
 .step{display:inline-flex;align-items:center;background:var(--wash);border-radius:12px}
 .step button{width:44px;padding:0;font-size:20px;background:none}
@@ -232,6 +234,9 @@ const isNew=m=>!!m.added&&gap(m.added)>-10;
 const fresh=()=>IDEAS.filter(i=>!(conf().no||[]).includes(i.id)&&!S.meals.some(m=>m.id===i.id||norm(m.name)===norm(i.name)));
 // Choosing a ready-made meal copies it into the family's own list, where it can be edited.
 const adopt=id=>{const i=IDEAS.find(x=>x.id===id);if(!i||meal(id))return;const{idea,added,id:_,...d}=i;put('meals',id,d)};
+// Meals nobody cooks (p.out): no people count, no shopping and no suggestions. Each can have a note (p.note).
+const OUT={'Eating out':['Where are you going?','M4 20V9l8-5 8 5v3M9 20v-6h4M14 17h7M18 14l3 3-3 3'],'Eating elsewhere':['Where are you eating?','M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 8a2 2 0 100 4 2 2 0 000-4z'],Leftovers:['What’s being used up?','M4 10h16l-1.5 10h-13zM3 7h18v3H3zM9 4h6']};
+const outPlate=o=>`<span class="plate away" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${(OUT[o]||OUT.Leftovers)[1]}"/></svg></span>`;
 const slot=(d,s)=>S.plan.find(p=>p.id===d+'_'+s);
 const pics={};
 const plate=(name,photo,cls='')=>`<span class="plate ${cls}" aria-hidden="true">${photo?`<img data-ph="${h(photo)}" ${pics[photo]?`src="${h(pics[photo])}"`:''} alt="">`:h((name||'').trim()[0]?.toUpperCase()||'+')}</span>`;
@@ -259,7 +264,8 @@ function paint(){
   const T=today(),from=iso(day(off)),dates=[...Array(7)].map((_,i)=>iso(day(off+i)));
   $('range').textContent=off===0?'The next seven days':nice(from,{day:'numeric',month:'long'})+' to '+nice(dates[6],{day:'numeric',month:'long'});
   const wk=S.plan.filter(p=>dates.includes(p.date)),todo=wk.filter(p=>!title(p)&&!p.cooked);
-  $('sum').textContent=wk.length?`${wk.length-todo.length} meal${wk.length-todo.length===1?'':'s'} planned${todo.length?`, ${todo.length} still to choose`:''}`:'Add the meals you need, then choose what to cook.';
+  const away=wk.filter(p=>p.out&&p.out!=='Leftovers').length,set=wk.length-todo.length-away;
+  $('sum').textContent=wk.length?`${set} meal${set===1?'':'s'} planned${away?`, ${away} not at home`:''}${todo.length?`, ${todo.length} still to choose`:''}`:'Add the meals you need, then choose what to cook.';
   $('clearweek').hidden=!wk.some(p=>!p.cooked);
   $('planweek').hidden=!wanted().length;
   $('sug').hidden=!(S.meals.length||IDEAS.length)||!todo.length;
@@ -267,7 +273,7 @@ function paint(){
     const have=SLOTS.map(s=>slot(d,s)).filter(Boolean),left=SLOTS.filter(s=>!slot(d,s)).reverse();
     return`<div class="day ${d===T?'now':d<T?'past':''}"><div>${nice(d,{weekday:'short'})}<b>${day(0,d).getDate()}</b>${nice(d,{month:'short'})}</div><div>${have.map(p=>{
       const n=title(p),m=meal(p.mealId);
-      return`<div class="slot">${n?plate(n,m?.photo):`<button class="plate empty" data-a="pick" data-id="${h(p.id)}" aria-label="Choose ${h(p.slot)}">+</button>`}<div class="txt"><button class="name" data-a="pick" data-id="${h(p.id)}">${h(n||'Choose a meal')}</button><span class="sm">${h(cap(p.slot))}${p.cooked?', made':n&&ingr(p)?'. '+haveText(ingr(p)):''}</span></div>${p.cooked?'':`<span class="step"><button data-a="ppl" data-n="-1" data-id="${h(p.id)}" aria-label="One fewer person">−</button><span>${h(p.people)} ${p.people==1?'person':'people'}</span><button data-a="ppl" data-n="1" data-id="${h(p.id)}" aria-label="One more person">+</button></span>`}${n&&!p.cooked&&d<=T?`<button class="main" data-a="made" data-id="${h(p.id)}">We made it</button>`:''}</div>`}).join('')}${left.length&&d>=T?`<div class="adds">${left.map(s=>`<button class="${s==='dinner'?'':'quiet'}" data-a="need" data-d="${d}" data-s="${s}">Add ${s}</button>`).join('')}</div>`:have.length?'':'<p class="sub">Nothing planned</p>'}</div></div>`}).join('');
+      return`<div class="slot">${p.out?outPlate(p.out):n?plate(n,m?.photo):`<button class="plate empty" data-a="pick" data-id="${h(p.id)}" aria-label="Choose ${h(p.slot)}">+</button>`}<div class="txt"><button class="name" data-a="pick" data-id="${h(p.id)}">${h(n||'Choose a meal')}</button><span class="sm">${h(cap(p.slot))}${p.out?(p.note?'. '+h(p.note):''):p.cooked?', made':n&&ingr(p)?'. '+haveText(ingr(p)):''}</span></div>${p.cooked||p.out?'':`<span class="step"><button data-a="ppl" data-n="-1" data-id="${h(p.id)}" aria-label="One fewer person">−</button><span>${h(p.people)} ${p.people==1?'person':'people'}</span><button data-a="ppl" data-n="1" data-id="${h(p.id)}" aria-label="One more person">+</button></span>`}${n&&!p.cooked&&!p.out&&d<=T?`<button class="main" data-a="made" data-id="${h(p.id)}">We made it</button>`:''}</div>`}).join('')}${left.length&&d>=T?`<div class="adds">${left.map(s=>`<button class="${s==='dinner'?'':'quiet'}" data-a="need" data-d="${d}" data-s="${s}">Add ${s}</button>`).join('')}</div>`:have.length?'':'<p class="sub">Nothing planned</p>'}</div></div>`}).join('');
   const soon=S.pantry.filter(p=>p.useBy&&gap(p.useBy)<=4).sort((a,b)=>a.useBy<b.useBy?-1:1),buy=S.shopping.filter(s=>!s.done);
   $('side').innerHTML=`${conf().notes?`<div><h3>Remember</h3><p style="white-space:pre-line;overflow-wrap:anywhere">${h(conf().notes)}</p></div>`:''}<div><h3>Use soon</h3>${soon.length?`<ul>${soon.slice(0,8).map(p=>`<li><span>${h(p.name)}</span><span class="${gap(p.useBy)<=1?'soon':'sm'}">${h(due(p))}</span></li>`).join('')}</ul>`:'<p class="sub">Foods with a use-by date in the next four days show here.</p>'}</div><div><h3>To buy</h3>${buy.length?`<ul>${buy.slice(0,8).map(s=>`<li><span>${h(s.name)}</span><span class="sm">${h(s.qty)}</span></li>`).join('')}</ul>${buy.length>8?`<p class="sub">and ${buy.length-8} more</p>`:''}`:'<p class="sub">Nothing on the list.</p>'}<button data-a="tab" data-t="shopping" style="margin-top:10px">Open shopping list</button></div>`;
 
@@ -298,7 +304,7 @@ const SHEETS={
 clearweek(){const n=weekMeals().length,made=S.plan.some(p=>p.cooked&&p.date>=iso(day(off))&&p.date<=iso(day(off+6)));return sheet('Remove all meals?',`<p>This takes ${n===1?'the 1 meal':`all ${n} meals`} off the plan from ${nice(iso(day(off)))} to ${nice(iso(day(off+6)))}, for everyone.${made?' Meals you have already made stay.':''} Your saved meals and shopping list are not changed.</p><div class="bar" style="margin:0"><button class="main" data-s="clearweek">Remove ${n===1?'it':'them'}</button><button type="button" data-a="close">Keep ${n===1?'it':'them'}</button></div>`)},
 settings(){const c=conf();return sheet('Settings',`${field('s-people','People we usually cook for',c.people,'type="number" min="1" max="30" inputmode="numeric"')}<label class="f" for="s-notes">Allergies, dislikes and anything else to plan around<textarea id="s-notes" rows="3" placeholder="No nuts. Quick meals on Tuesdays.">${h(c.notes)}</textarea></label><p class="sub">These notes show beside the plan.</p>${field('s-new','New meals to try each week',c.tryNew??2,'type="number" min="0" max="7" inputmode="numeric"')}<fieldset style="border:0;margin:0;padding:0"><legend style="font-weight:600;padding:0 0 6px">Our usual week</legend><p class="sub" style="margin-bottom:8px">How many people eat at each meal. Use 0 for none. “Plan my week” follows this.</p><div class="uw"><span></span><b>Lunch</b><b>Dinner</b>${WD.map((d,i)=>`<span>${d}</span>`+['l','d'].map(k=>`<input type="number" min="0" max="30" inputmode="numeric" id="uw-${k}-${i}" aria-label="${d} ${k==='l'?'lunch':'dinner'}" value="${h(usual()[k][i])}">`).join('')).join('')}</div></fieldset>${owner&&listed?`<label class="f" for="s-who">Who can use this planner<textarea id="s-who" rows="4" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="one Google email address on each line">${h(family.join('\n'))}</textarea></label><p class="sub">They open this page and sign in with that Google account. Take a line out to remove someone.</p>`:''}<div class="bar" style="margin:0"><button class="main" data-s="settings">Save</button><button type="button" class="quiet" data-a="signout">Sign out</button></div><p class="sm">Signed in as ${h(auth.currentUser?.email)}</p>`)},
 pick(id){const p=find('plan',id);if(!p)return'';
-  return sheet(`${cap(p.slot)}, ${nice(p.date)}`,`<div class="bar" style="margin:0"><input id="p-title" value="${h(p.mealId?'':p.title)}" aria-label="Search our meals or write something in" placeholder="Search our meals, or write anything" autocomplete="off" style="flex:1 1 200px;width:auto"><button class="main" data-s="title">Use this</button></div><ul class="list" id="p-list"></ul><div class="bar" style="margin:0">${title(p)?`<button type="button" data-a="made" data-id="${h(id)}">${p.cooked?'Add a photo':'We made it'}</button>`:''}${p.mealId&&meal(p.mealId)?`<button type="button" data-a="meal" data-id="${h(p.mealId)}">See recipe</button>`:''}<button type="button" class="danger" data-a="unneed" data-id="${h(id)}">No meal needed</button></div>`)},
+  return sheet(`${cap(p.slot)}, ${nice(p.date)}`,`<div class="bar" style="margin:0"><input id="p-title" value="${h(p.mealId||p.out?'':p.title)}" aria-label="Search our meals or write something in" placeholder="Search our meals, or write anything" autocomplete="off" style="flex:1 1 200px;width:auto"><button class="main" data-s="title">Use this</button></div><div class="bar" style="margin:0" role="group" aria-label="Not cooking">${Object.keys(OUT).map(o=>`<button type="button" data-a="away" data-o="${o}" aria-pressed="${p.out===o}" ${p.out===o?'class="main"':''}>${o}</button>`).join('')}</div>${OUT[p.out]?`<div class="bar" style="margin:0;align-items:end"><label class="f" for="p-note" style="flex:1 1 200px">${OUT[p.out][0]}<input id="p-note" value="${h(p.note)}" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="Add a note, or leave it blank"></label><button class="main" data-s="note">Save note</button></div>`:''}<ul class="list" id="p-list"></ul><div class="bar" style="margin:0">${title(p)&&!p.out?`<button type="button" data-a="made" data-id="${h(id)}">${p.cooked?'Add a photo':'We made it'}</button>`:''}${p.mealId&&meal(p.mealId)?`<button type="button" data-a="meal" data-id="${h(p.mealId)}">See recipe</button>`:''}<button type="button" class="danger" data-a="unneed" data-id="${h(id)}">No meal needed</button></div>`)},
 meal(id){const m=meal(id)||{name:'',serves:conf().people,ingredients:'',notes:'',photo:'',fav:false};
   return sheet(id?'Edit meal':'Add a meal',`${photoField(m.name,m.photo)}${field('m-name','Name',m.name,'required maxlength="100" autocomplete="off"')}<label class="f" for="m-ing">Ingredients, one on each line<textarea id="m-ing" rows="7" placeholder="500 g beef mince&#10;1 onion&#10;2 tins chopped tomatoes">${h(m.ingredients)}</textarea></label>${field('m-serves','These amounts feed',m.serves,'type="number" min="1" max="30" inputmode="numeric" required')}<label class="f" for="m-notes">Method, notes or a recipe link<textarea id="m-notes" rows="4">${h(m.notes)}</textarea></label>${/^https:\/\/\S+$/m.test(m.notes||'')?`<p><a href="${h(m.notes.match(/^https:\/\/\S+$/m)[0])}" target="_blank" rel="noopener" style="color:var(--link)">Open the recipe link</a></p>`:''}<label class="chk"><input type="checkbox" id="m-fav" ${m.fav?'checked':''}>A family favourite</label><div class="bar" style="margin:0"><button class="main" data-s="meal">Save meal</button>${id?`<button type="button" class="danger" data-a="mealdel" data-id="${h(id)}">Delete</button>`:''}</div>`)},
 made(id){const p=find('plan',id);if(!p)return'';const m=meal(p.mealId),seen=new Set(),used=lines(ingr(p)).map(i=>inKitchen(i.name)?.p).filter(x=>x&&!seen.has(x.id)&&seen.add(x.id));
@@ -391,8 +397,11 @@ const A={
   ppl:b=>{const p=find('plan',b.dataset.id),n=Math.min(30,Math.max(1,+p.people+ +b.dataset.n));if(n!==p.people)patch('plan',p.id,{people:n})},
   pick:b=>open('pick',b.dataset.id),meal:b=>{photoData='';open('meal',b.dataset.id)},made:b=>{photoData='';open('made',b.dataset.id)},
   nope(b){const id=b.dataset.id,no=[...(conf().no||[]),id],c=conf();put('settings','household',{...body({people:4,notes:'',...c}),no});b.closest('li').remove();toast('It won’t be suggested again',()=>{put('settings','household',{...body({people:4,notes:'',...conf()}),no:(conf().no||[]).filter(x=>x!==id)});setTimeout(()=>{if(cur?.kind==='browse')open('browse')},150)},'Undo')},
+  away(b){ // saved at once; the sheet stays open for the note
+    const id=cur.arg,o=b.dataset.o,p=find('plan',id);if(!p)return;const d={out:o,title:o,note:p.out===o?p.note||'':'',mealId:'',ingredients:'',cooked:false};
+    patch('plan',id,d);S.plan=S.plan.map(x=>x.id===id?{...x,...d}:x);open('pick',id);$('p-note').focus()},
   browse:()=>open('browse'),clearweek:()=>open('clearweek'),
-  choose:b=>{const i=IDEAS.find(x=>x.id===b.dataset.id);if(i&&!meal(i.id)){adopt(i.id);patch('plan',cur.arg,{mealId:i.id,title:i.name,ingredients:''});return close()}patch('plan',cur.arg,{mealId:b.dataset.id,title:meal(b.dataset.id).name,ingredients:''});close()},
+  choose:b=>{const i=IDEAS.find(x=>x.id===b.dataset.id);if(i&&!meal(i.id)){adopt(i.id);patch('plan',cur.arg,{mealId:i.id,title:i.name,ingredients:'',out:'',note:''});return close()}patch('plan',cur.arg,{mealId:b.dataset.id,title:meal(b.dataset.id).name,ingredients:'',out:'',note:''});close()},
   unneed:b=>{const p=find('plan',b.dataset.id);close();if(p)remove('plan',p,cap(p.slot))},
   mealdel:b=>{const m=meal(b.dataset.id);close();if(!m)return;const pic=m.photo&&pics[m.photo];del('meals',m.id);if(m.photo)del('photos',m.photo);toast(m.name+' removed',()=>{if(pic)put('photos',m.photo,{data:pic});put('meals',m.id,body(m))},'Undo')},
   foodedit:b=>open('foodedit',b.dataset.id),shopedit:b=>open('shopedit',b.dataset.id),
@@ -433,16 +442,17 @@ function suggest(slots,week){
   if(!out.length)return toast('All your meals are already planned. Add some more under Meals.');
   out.rest=ranked;out.week=week;open('ideas',out);
 }
-const use=x=>{adopt(x.mealId);const d={mealId:x.mealId,title:x.name,ingredients:''};return find('plan',x.id)?patch('plan',x.id,d):put('plan',x.id,{date:x.date,slot:x.slot,people:x.people,cooked:false,...d})};
+const use=x=>{adopt(x.mealId);const d={mealId:x.mealId,title:x.name,ingredients:'',out:'',note:''};return find('plan',x.id)?patch('plan',x.id,d):put('plan',x.id,{date:x.date,slot:x.slot,people:x.people,cooked:false,...d})};
 const v=i=>$(i)?.value.trim()||'';
 const SAVE={
+  note:id=>patch('plan',id,{note:v('p-note')}),
   clearweek(){const l=weekMeals();for(const p of l)del('plan',p.id);toast(l.length===1?'1 meal removed':l.length+' meals removed',()=>{for(const p of l)put('plan',p.id,body(p))},'Undo');return true},
   browse(){const l=[...$('dlg').querySelectorAll('[data-idea]:checked')].map(x=>x.dataset.idea);if(!l.length){toast('Tick at least one meal first.');return false}l.forEach(adopt);return true},
   async settings(){if($('s-who')){const l=[...new Set(v('s-who').toLowerCase().split(/[\s,;]+/).filter(Boolean))],bad=l.find(x=>!/^[^@]+@[^@]+\.[^@]+$/.test(x));if(bad){toast('“'+bad+'” is not an email address.');return false}F.setDoc(F.doc(db,HOME),{emails:l}).catch(()=>toast('The family list was not saved. Check the database rules step.'));family=l}const was=usual(),now={l:[],d:[]};for(const k of['l','d'])for(let i=0;i<7;i++)now[k].push(Math.min(30,Math.max(0,Math.round(+v(`uw-${k}-${i}`)||0))));
     const week=conf().week||JSON.stringify(now)!==JSON.stringify(was)?{week:now}:{};
     return put('settings','household',{...(conf().no?{no:conf().no}:{}),...(conf().week&&{week:now}||week),tryNew:Math.min(7,Math.max(0,Math.round(+v('s-new')||0))),people:Math.min(30,Math.max(1,+v('s-people')||4)),notes:v('s-notes').slice(0,1000)})},
   async title(id){const t=v('p-title').slice(0,100);if(!t){toast('Write a meal, or choose one below.');return false}
-    const m=S.meals.find(m=>norm(m.name)===norm(t));return patch('plan',id,{mealId:m?.id||'',title:m?.name||t,ingredients:''})},
+    const m=S.meals.find(m=>norm(m.name)===norm(t));return patch('plan',id,{mealId:m?.id||'',title:m?.name||t,ingredients:'',out:m?'':Object.keys(OUT).find(o=>o.toLowerCase()===t.toLowerCase())||'',note:''})},
   async meal(id){const o=meal(id),d={...(o?body(o):{made:0,last:''}),name:v('m-name'),serves:+v('m-serves')||4,ingredients:v('m-ing').slice(0,6000),notes:v('m-notes').slice(0,20000),fav:$('m-fav').checked,photo:savePhoto(o?.photo)};
     return put('meals',id||uid(),d)},
   async made(id){const p=find('plan',id),m=meal(p?.mealId);if(!p)return true;
@@ -460,6 +470,8 @@ const SAVE={
 let built=[];const ob=SHEETS.build;SHEETS.build=()=>{built=needed();return ob()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
   A[b.dataset.a](b)});
+// Enter in the note box saves the note. Left alone, it would press the first button in the sheet.
+$('dlg').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='p-note'&&!e.isComposing){e.preventDefault();$('dlg').querySelector('[data-s=note]').click()}});
 $('dlg').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter||e.target.querySelector('[data-s]');const k=b?.dataset.s;if(!k)return;
   const c=cur;b.disabled=true;const t=b.textContent;b.textContent='Saving…';let ok=false;
   try{ok=await SAVE[k](c.arg)}catch{}
