@@ -114,8 +114,12 @@ dialog::backdrop{background:#0b1230a6}
 </main>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden><span></span><button></button></div>
+<script>
+// If the planner has not started after 15 seconds, say so instead of waiting for ever.
+setTimeout(()=>{const t=document.getElementById('gate-t'),g=document.getElementById('gate');if(g.hidden||!t.textContent.startsWith('Opening'))return;
+  t.textContent='This is taking too long';document.getElementById('gate-p').textContent='Hold Ctrl and Shift and press R to load the page afresh. On a phone, close the page and open it again.'},15000);
+</script>
 <script type="module">
-import {load} from '/js/cloud.js';
 const $=i=>document.getElementById(i),h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const SLOTS=['breakfast','lunch','dinner'],cap=s=>s[0].toUpperCase()+s.slice(1);
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -436,7 +440,7 @@ $('gate-b').addEventListener('click',async()=>{
 });
 show(location.hash.slice(1));
 try{
-  ({U,F,auth,db}=await load());
+  ({U,F,auth,db}=await (await import('/js/cloud.js?v=2')).load()); // the number stops a browser pairing this page with an older saved copy
   let turn=0;
   U.onAuthStateChanged(auth,async user=>{
     const me=++turn;stop();
