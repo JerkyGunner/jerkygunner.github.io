@@ -472,7 +472,7 @@ const soon=()=>S.pantry.filter(p=>p.useBy&&gap(p.useBy)>=0&&gap(p.useBy)<=7);
 const foods=m=>[...new Set(lines(m.ingredients).map(i=>inKitchen(i.name)?.p).filter(Boolean))];
 const rescues=(r,date,done)=>r.hit.filter(f=>f.useBy&&gap(f.useBy)<=7&&f.useBy>=date&&date>=today()&&!done.has(f.id));
 const spoken=()=>new Set(S.plan.filter(p=>p.date>=today()&&!p.cooked&&title(p)).flatMap(p=>foods({ingredients:ingr(p)}).filter(f=>f.useBy>=p.date).map(f=>f.id)));
-const reason=(r,up)=>{const m=r.m;return up.length?'Uses the '+up.map(f=>f.name.toLowerCase()+' ('+due(f).toLowerCase()+')').join(' and ')+'.':r.hit.length?haveText(m.ingredients)+'.':m.idea?(isNew(m)?'New this week.':'A new idea to try.'):m.fav?'A family favourite.':m.last?'You last had it on '+nice(m.last,{day:'numeric',month:'long'})+'.':'One of your saved meals.'};
+const reason=(r,up)=>{const m=r.m;return up.length?'Uses the '+up.map(f=>f.name.toLowerCase()+' ('+due(f).replace(/^./,c=>c.toLowerCase())+')').join(' and ')+'.':r.hit.length?haveText(m.ingredients)+'.':m.idea?(isNew(m)?'New this week.':'A new idea to try.'):m.fav?'A family favourite.':m.last?'You last had it on '+nice(m.last,{day:'numeric',month:'long'})+'.':'One of your saved meals.'};
 const pickRowFor=(r,p,done)=>{const up=rescues(r,p.date,done);up.forEach(f=>done.add(f.id));return{...p,r,name:r.m.name,mealId:r.m.id,why:reason(r,up),up:up.map(f=>f.id),on:true}};
 function suggest(slots,week){
   if(!slots.length)return toast('Every meal here already has something chosen.');
