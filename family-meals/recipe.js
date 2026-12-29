@@ -85,7 +85,7 @@ export default function read(text, titles = []) { // titles: headings from the c
   let name = '', top = 0;
   const weigh = (s, extra) => { if (!good(s)) return; const w = extra + Math.min(3, (low(s).match(/\p{L}{4,}/gu) || []).filter(x => food.has(stem(x))).length) * 1.5 + Math.min(1, seen[low(s)] - 1 || 0) + (words(s) > 1 ? .5 : 0); if (w > top) { top = w; name = s; } };
   titles.map(tidy).forEach((s, i) => weigh(s, i ? 2 : 5));
-  before.forEach((s, i) => weigh(s, (before.slice(i + 1, i + 4).some(x => /^by \p{L}|\bvotes?\b|\bratings?\b|^(?:serves|servings|yield)\b/iu.test(x)) ? 2 : 0) + (i === 0 ? 1.5 : 0)));
+  before.forEach((s, i) => weigh(s, (before.slice(i + 1, i + 4).some(x => /^by \p{L}|\bvotes?\b|\bratings?\b|^(?:serves|servings|yield)\b/iu.test(x)) ? 2 : 0) + (i === 0 ? 1.5 : 0) + (before.length - i < 45 ? 1.5 : 0)));
   name = name.replace(/\s*[|–—]\s*[^|–—]*$/, '').replace(/\s*\{[^}]*\}/g, '').replace(/\s+recipe$/i, '').trim();
   if (name && name === name.toUpperCase()) name = name[0] + low(name.slice(1));
   return {name, serves, ingredients: list.slice(0, 60).join('\n'), count: list.length, steps: steps.length, notes: [link, steps.map((s, i) => `${i + 1}. ${s}`).join('\n')].filter(Boolean).join('\n\n')};
