@@ -1,7 +1,7 @@
 // Keeps a copy of the meal planner on the device, so it opens in a shop with no signal. Your meals and lists are kept separately, by Firestore.
 // With signal: the newest version. Without, or after 3 seconds: the copy. New files need adding to FILES.
 const CACHE = 'family-meals';
-const FILES = ['/family-meals/', '/family-meals/app.webmanifest', '/family-meals/icon.svg', '/family-meals/ideas.js', '/js/cloud.js', '/js/firebase-config.js',
+const FILES = ['/family-meals/', '/family-meals/app.webmanifest', '/family-meals/icon.svg', '/family-meals/ideas.js', '/family-meals/recipe.js', '/js/cloud.js', '/js/firebase-config.js',
   ...['app', 'auth', 'firestore'].map(m => `/js/firebase-13.5.1/firebase-${m}.js`)];
 const FONT = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'no-cache'}))))); });
