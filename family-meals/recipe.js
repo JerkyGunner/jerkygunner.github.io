@@ -88,5 +88,8 @@ export default function read(text, titles = []) { // titles: headings from the c
   before.forEach((s, i) => weigh(s, (before.slice(i + 1, i + 4).some(x => /^by \p{L}|\bvotes?\b|\bratings?\b|^(?:serves|servings|yield)\b/iu.test(x)) ? 2 : 0) + (i === 0 ? 1.5 : 0) + (before.length - i < 45 ? 1.5 : 0)));
   name = name.replace(/\s*[|–—]\s*[^|–—]*$/, '').replace(/\s*\{[^}]*\}/g, '').replace(/\s+recipe$/i, '').trim();
   if (name && name === name.toUpperCase()) name = name[0] + low(name.slice(1));
-  return {name, serves, ingredients: list.slice(0, 60).join('\n'), count: list.length, steps: steps.length, notes: [link, steps.map((s, i) => `${i + 1}. ${s}`).join('\n')].filter(Boolean).join('\n\n')};
+  // How long it takes, kept as a line in the notes so that quick meals can go on busy days
+  const time = text.match(/\btotal(?: time)?\b:?\s*(?:(\d+)\s*(?:hours?|hrs?|h)\b\s*(?:hrs?\b)?\s*)?(?:(\d+)\s*(?:minutes?|mins?|m)\b)?/i);
+  const takes = time && (time[1] || time[2]) ? 'Total time: ' + [time[1] && time[1] + (time[1] === '1' ? ' hour' : ' hours'), time[2] && time[2] + ' minutes'].filter(Boolean).join(' ') : '';
+  return {name, serves, ingredients: list.slice(0, 60).join('\n'), count: list.length, steps: steps.length, notes: [link, takes, steps.map((s, i) => `${i + 1}. ${s}`).join('\n')].filter(Boolean).join('\n\n')};
 }

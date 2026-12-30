@@ -44,7 +44,8 @@ main{padding-block:24px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}
 .bar .grow{flex:1 1 180px}
 .useby{display:flex;align-items:center;gap:8px;white-space:nowrap}.useby input{width:160px}
-.uw{display:grid;grid-template-columns:1fr 84px 84px;gap:6px 10px;align-items:center}
+.uw{display:grid;grid-template-columns:1fr 72px 72px 44px;gap:6px 10px;align-items:center}
+.uw input[type=checkbox]{justify-self:center}
 .wk{display:flex;gap:8px}
 .sub{color:var(--soft)}
 .cols{display:grid;gap:32px}
@@ -335,8 +336,10 @@ function usage(p){
   return[...by.values()].map(o=>{const t=total(o.f.qty);return{f:o.f,left:o.sure&&t&&t.unit===o.unit?(t.n-o.n>.01?amount(t.n-o.n,t.unit):''):null}});
 }
 const SHEETS={
+learned(){const b=brain(),nm=id=>(meal(id)||IDEAS.find(i=>i.id===id))?.name,p=swaps(),sk=Object.keys(p).map(id=>[id,L.passes(p[id],today())]).filter(x=>x[1]>=.5&&nm(x[0])).sort((x,y)=>y[1]-x[1]).slice(0,15),no=(conf().no||[]).filter(nm),row=(id,t)=>`<li style="padding-block:10px"><span style="flex:1">${h(nm(id))}<br><small>${t}</small></span><button type="button" data-a="again" data-id="${h(id)}" aria-label="Suggest ${h(nm(id))} again">Suggest again</button></li>`,say=(t,l)=>l.length?`<p><b>${t}</b> ${h(cap(l.join(', ')))}.</p>`:'';
+  return sheet('What it has learned',`<p class="sub">It learns when you press “We made it”, mark a favourite, or swap a suggestion. Swaps fade over a few months.</p>${say('You seem to like:',b.likes)}${say('Less popular:',b.dislikes)}${say('Your habits:',b.habits)}${b.likes.length||b.habits.length||b.dislikes.length?'':'<p>Not much yet. It needs a couple of weeks of meals.</p>'}${sk.length||no.length?`<h3 style="margin:8px 0 0">Suggested less often</h3><ul class="list">${no.map(id=>row(id,'Not for us. Never suggested.')).join('')}${sk.filter(x=>!no.includes(x[0])).map(([id,n])=>row(id,n>=2?'Often passed over.':'Passed over lately.')).join('')}</ul>`:''}`)},
 clearweek(){const n=weekMeals().length,made=S.plan.some(p=>p.cooked&&p.date>=iso(day(off))&&p.date<=iso(day(off+6)));return sheet('Remove all meals?',`<p>This takes ${n===1?'the 1 meal':`all ${n} meals`} off the plan from ${nice(iso(day(off)))} to ${nice(iso(day(off+6)))}, for everyone.${made?' Meals you have already made stay.':''} Your saved meals and shopping list are not changed.</p><div class="bar" style="margin:0"><button class="main" data-s="clearweek">Remove ${n===1?'it':'them'}</button><button type="button" data-a="close">Keep ${n===1?'it':'them'}</button></div>`)},
-settings(){const c=conf();return sheet('Settings',`${field('s-people','People we usually cook for',c.people,'type="number" min="1" max="30" inputmode="numeric"')}<label class="f" for="s-notes">Allergies, dislikes and anything else to plan around<textarea id="s-notes" rows="3" placeholder="No nuts. Quick meals on Tuesdays.">${h(c.notes)}</textarea></label><p class="sub">These notes show beside the plan.</p>${field('s-new','New meals to try each week',c.tryNew??2,'type="number" min="0" max="7" inputmode="numeric"')}<fieldset style="border:0;margin:0;padding:0"><legend style="font-weight:600;padding:0 0 6px">Our usual week</legend><p class="sub" style="margin-bottom:8px">How many people eat at each meal. Use 0 for none. “Plan my week” follows this.</p><div class="uw"><span></span><b>Lunch</b><b>Dinner</b>${WD.map((d,i)=>`<span>${d}</span>`+['l','d'].map(k=>`<input type="number" min="0" max="30" inputmode="numeric" id="uw-${k}-${i}" aria-label="${d} ${k==='l'?'lunch':'dinner'}" value="${h(usual()[k][i])}">`).join('')).join('')}</div></fieldset>${owner&&listed?`<label class="f" for="s-who">Who can use this planner<textarea id="s-who" rows="4" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="one Google email address on each line">${h(family.join('\n'))}</textarea></label><p class="sub">They open this page and sign in with that Google account. Take a line out to remove someone.</p>`:''}<div class="bar" style="margin:0"><button class="main" data-s="settings">Save</button><button type="button" class="quiet" data-a="signout">Sign out</button></div><p class="sm">Signed in as ${h(auth.currentUser?.email)}</p>`)},
+settings(){const c=conf();return sheet('Settings',`${field('s-people','People we usually cook for',c.people,'type="number" min="1" max="30" inputmode="numeric"')}<label class="f" for="s-notes">Allergies, dislikes and anything else to plan around<textarea id="s-notes" rows="3" placeholder="No nuts. Sam dislikes mushrooms.">${h(c.notes)}</textarea></label><p class="sub">These notes show beside the plan.</p>${field('s-avoid','Foods we don’t like',c.avoid||'','maxlength="500" placeholder="mushrooms, olives" autocomplete="off"')}<p class="sub">Put commas between foods. Meals with these are never suggested. For allergies, still check every recipe.</p>${field('s-new','New meals to try each week',c.tryNew??2,'type="number" min="0" max="7" inputmode="numeric"')}<fieldset style="border:0;margin:0;padding:0"><legend style="font-weight:600;padding:0 0 6px">Our usual week</legend><p class="sub" style="margin-bottom:8px">How many people eat at each meal. Use 0 for none. “Plan my week” follows this.</p><div class="uw"><span></span><b>Lunch</b><b>Dinner</b><b>Busy</b>${WD.map((d,i)=>`<span>${d}</span>`+['l','d'].map(k=>`<input type="number" min="0" max="30" inputmode="numeric" id="uw-${k}-${i}" aria-label="${d} ${k==='l'?'lunch':'dinner'}" value="${h(usual()[k][i])}">`).join('')+`<input type="checkbox" id="uw-b-${i}" aria-label="${d} is busy" ${conf().busy?.[i]?'checked':''}>`).join('')}</div><p class="sub" style="margin-top:8px">Busy days get quick meals.</p></fieldset><button type="button" data-a="learned">What it has learned</button>${owner&&listed?`<label class="f" for="s-who">Who can use this planner<textarea id="s-who" rows="4" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="one Google email address on each line">${h(family.join('\n'))}</textarea></label><p class="sub">They open this page and sign in with that Google account. Take a line out to remove someone.</p>`:''}<div class="bar" style="margin:0"><button class="main" data-s="settings">Save</button><button type="button" class="quiet" data-a="signout">Sign out</button></div><p class="sm">Signed in as ${h(auth.currentUser?.email)}</p>`)},
 pick(id){const p=find('plan',id);if(!p)return'';
   return sheet(`${cap(p.slot)}, ${nice(p.date)}`,`<div class="bar" style="margin:0"><input id="p-title" value="${h(p.mealId||p.out?'':p.title)}" aria-label="Search our meals or write something in" placeholder="Search our meals, or write anything" autocomplete="off" style="flex:1 1 200px;width:auto"><button class="main" data-s="title">Use this</button></div><div class="bar" style="margin:0" role="group" aria-label="Not cooking">${Object.keys(OUT).map(o=>`<button type="button" data-a="away" data-o="${o}" aria-pressed="${p.out===o}" ${p.out===o?'class="main"':''}>${o}</button>`).join('')}<button type="button" class="danger" data-a="unneed" data-id="${h(id)}">No meal needed</button></div>${OUT[p.out]?`<div class="bar" style="margin:0;align-items:end"><label class="f" for="p-note" style="flex:1 1 200px">${OUT[p.out][0]}<input id="p-note" value="${h(p.note)}" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="Add a note, or leave it blank"></label><button class="main" data-s="note">Save note</button></div>`:''}${title(p)&&!p.out?`<div class="bar" style="margin:0">${title(p)&&!p.out?`<button type="button" data-a="made" data-id="${h(id)}">${p.cooked?'Add a photo':'We made it'}</button>`:''}${p.mealId&&meal(p.mealId)?`<button type="button" data-a="meal" data-id="${h(p.mealId)}">See recipe</button>`:''}</div>`:''}<ul class="list" id="p-list"></ul>`)},
 meal(id){const m=meal(id)||draft||{name:'',serves:conf().people,ingredients:'',notes:'',photo:'',fav:false};
@@ -351,7 +354,7 @@ shopedit(id){const s=find('shopping',id);if(!s)return'';return sheet('Change ite
 build(){const l=needed();
   return sheet('What to buy',l.length?`<p class="sub">Ingredients for the meals planned for the seven days from ${nice(iso(day(Math.max(off,0))))}, scaled to the number of people. Untick anything you don’t need.</p><ul class="list">${l.map((i,n)=>`<li><label><input type="checkbox" id="w-${n}" data-n="${n}" ${i.on?'checked':''}><span>${h(i.name)} <small>${h(i.qty)}${i.why?'<br>'+h(i.why):''}</small></span></label></li>`).join('')}</ul><button class="main" data-s="build">Add ticked items</button>`:'<p>The meals planned for these days have no ingredients listed yet. Choose meals on the plan, or open a meal and add its ingredients.</p>')},
 browse(){return sheet('Meal ideas',`<p class="sub">Tick the ones your family would eat. They come with ingredients and a short method for 4, and you can change them afterwards. Check ingredients for allergies.</p><label class="f" for="w-tag">Show<select id="w-tag"><option value="">Everything</option>${TAGS.map(t=>`<option>${t}</option>`).join('')}</select></label>${fresh().length?`<ul class="list">${fresh().sort((a,b)=>isNew(b)-isNew(a)).map(m=>`<li data-tags="${h(m.tags.join())}"><label><input type="checkbox" id="w-${m.id}" data-idea="${m.id}"><span>${h(m.name)}<br><small>${isNew(m)?'<b>New.</b> ':''}${h(m.tags.join(', '))}. ${haveText(m.ingredients)}</small></span></label><button type="button" class="quiet" data-a="nope" data-id="${m.id}" aria-label="${h(m.name)} is not for us">Not for us</button></li>`).join('')}</ul><button class="main" data-s="browse" style="position:sticky;bottom:12px">Add ticked meals</button>`:'<p>You have added them all.</p>'}`)},
-ideas(a){const used=spoken();a.forEach(x=>x.on&&x.up.forEach(f=>used.add(f)));const waste=soon().filter(f=>gap(f.useBy)<=4&&!used.has(f.id));return sheet(a.week?'Your week':'Meal ideas',`<p class="sub">Picked to use up food, suit what you have, and vary from day to day. Your own meals come first, then new ideas. Untick any you don’t want. Check ingredients for allergies.</p>${waste.length?`<p class="soon">Not used by these meals: ${waste.map(f=>h(f.name.toLowerCase())+' ('+h(due(f).toLowerCase())+')').join(', ')}.</p>`:''}<ul class="list">${a.map((x,i)=>`<li style="padding-block:10px"><label><input type="checkbox" id="i-${i}" data-i="${i}" ${x.on?'checked':''}><span><small>${h(nice(x.date))}, ${h(x.slot)} for ${h(x.people)}</small><br><b>${h(x.name)}</b><br><small>${h(x.why)}</small></span></label><button type="button" data-a="swap" data-i="${i}" aria-label="Swap ${h(x.name)}">Swap</button></li>`).join('')}</ul><button type="button" class="main" data-a="useall" style="position:sticky;bottom:12px">Add to the plan</button>`)}
+ideas(a){const used=spoken();a.forEach(x=>x.on&&x.up.forEach(f=>used.add(f)));const waste=soon().filter(f=>gap(f.useBy)<=4&&!used.has(f.id));return sheet(a.week?'Your week':'Meal ideas',`<p class="sub">Picked from what you cook and skip, the food you have and the time of year. Swap or untick any you don’t want, and it learns from that. Check ingredients for allergies.</p>${waste.length?`<p class="soon">Not used by these meals: ${waste.map(f=>h(f.name.toLowerCase())+' ('+h(due(f).toLowerCase())+')').join(', ')}.</p>`:''}<ul class="list">${a.map((x,i)=>`<li style="padding-block:10px"><label><input type="checkbox" id="i-${i}" data-i="${i}" ${x.on?'checked':''}><span><small>${h(nice(x.date))}, ${h(x.slot)} for ${h(x.people)}</small><br><b>${h(x.name)}</b><br><small>${h(x.why)}</small></span></label><button type="button" data-a="swap" data-i="${i}" aria-label="Swap ${h(x.name)}">Swap</button></li>`).join('')}</ul><button type="button" class="main" data-a="useall" style="position:sticky;bottom:12px">Add to the plan</button>`)}
 };
 function open(kind,arg){
   const html=SHEETS[kind](arg);if(!html)return toast('That has just been removed by someone else.');
@@ -436,8 +439,11 @@ const A={
   away(b){ // saved at once; the sheet stays open for the note
     const id=cur.arg,o=b.dataset.o,p=find('plan',id);if(!p)return;const d={out:o,title:o,note:p.out===o?p.note||'':'',mealId:'',ingredients:'',cooked:false};
     patch('plan',id,d);S.plan=S.plan.map(x=>x.id===id?{...x,...d}:x);open('pick',id);$('p-note').focus()},
+  async learned(){try{L||=await import('./learn.js?v=1')}catch{return toast('That needs a connection. Try again in a moment.')}open('learned')},
+  again(b){const id=b.dataset.id,c=conf();if((c.no||[]).includes(id))put('settings','household',{...body({people:4,notes:'',...c}),no:c.no.filter(x=>x!==id)});else F.setDoc(F.doc(db,HOME,'settings','learned'),{m:{[id]:{n:0,t:today()}}},{merge:true}).catch(()=>{});
+    b.closest('li').remove();toast('It can be suggested again')},
   browse:()=>open('browse'),clearweek:()=>open('clearweek'),
-  choose:b=>{const i=IDEAS.find(x=>x.id===b.dataset.id);if(i&&!meal(i.id)){adopt(i.id);patch('plan',cur.arg,{mealId:i.id,title:i.name,ingredients:'',out:'',note:''});return close()}patch('plan',cur.arg,{mealId:b.dataset.id,title:meal(b.dataset.id).name,ingredients:'',out:'',note:''});close()},
+  choose:b=>{replaced(cur.arg,b.dataset.id);const i=IDEAS.find(x=>x.id===b.dataset.id);if(i&&!meal(i.id)){adopt(i.id);patch('plan',cur.arg,{mealId:i.id,title:i.name,ingredients:'',out:'',note:''});return close()}patch('plan',cur.arg,{mealId:b.dataset.id,title:meal(b.dataset.id).name,ingredients:'',out:'',note:''});close()},
   unneed:b=>{const p=find('plan',b.dataset.id);close();if(p)remove('plan',p,cap(p.slot))},
   mealdel:b=>{const m=meal(b.dataset.id);close();if(!m)return;const pic=m.photo&&pics[m.photo];del('meals',m.id);if(m.photo)del('photos',m.photo);toast(m.name+' removed',()=>{if(pic)put('photos',m.photo,{data:pic});put('meals',m.id,body(m))},'Undo')},
   foodedit:b=>open('foodedit',b.dataset.id),shopedit:b=>open('shopedit',b.dataset.id),
@@ -458,35 +464,74 @@ const A={
   planweek(){suggest([...empties(),...wanted()].sort((a,b)=>a.date.localeCompare(b.date)||b.slot.localeCompare(a.slot)),true)},
   swap(b){
     const a=cur.arg,i=+b.dataset.i,x=a[i],done=spoken();a.forEach((o,k)=>k!==i&&o.on&&o.up.forEach(f=>done.add(f)));
-    const n=a.rest.findIndex(r=>fits(r,x.slot));if(n<0)return toast('There are no other meals left to try.');
-    // offer another meal that uses the same food in time, if there is one that has not been offered for this day
-    const tried=x.tried||=new Set(),m=a.rest.findIndex(r=>fits(r,x.slot)&&!tried.has(r.m.id)&&rescues(r,x.date,done).length);
-    tried.add(x.mealId);const[r]=a.rest.splice(m<0?n:m,1);a.rest.push(x.r);const{id,date,slot,people,add}=x;a[i]={...pickRowFor(r,{id,date,slot,people,add},done),tried};
+    // The best meal not yet offered for this day, and rather a different sort from the ones just turned down
+    const tried=x.tried||=new Map(),others=[...a.near,...rows(a,i)];tried.set(x.mealId,L.kind(x.r.m));
+    if(!a.rest.some(r=>fits(r,x.slot)))return toast('There are no other meals left to try.');
+    if(!a.rest.some(r=>fits(r,x.slot)&&!tried.has(r.m.id))){tried.clear();tried.set(x.mealId,L.kind(x.r.m))}
+    let n=-1,top=-1e9;a.rest.forEach((r,k)=>{if(!fits(r,x.slot)||tried.has(r.m.id))return;const t=judge(a,r,x,others,done).n-[...tried.values()].filter(y=>y===L.kind(r.m)).length*.4;if(t>top){top=t;n=k}});
+    const[r]=a.rest.splice(n,1);a.rest.push(x.r);const{id,date,slot,people,add}=x;(a.swapped||=new Set()).add(x.mealId);a[i]={...pickRowFor(a,r,{id,date,slot,people,add},others,done),tried};
     const y=$('dlg').scrollTop;open('ideas',a);$('dlg').scrollTop=y;$('dlg').querySelector(`[data-a=swap][data-i="${i}"]`).focus({preventScroll:true})},
-  useall(){const l=cur.arg.filter(x=>x.on);if(!l.length)return toast('Tick at least one meal first.');l.forEach(use);close();toast(l.length===1?'1 meal planned':l.length+' meals planned',()=>open('build'),'Make shopping list')}
+  useall(){const l=cur.arg.filter(x=>x.on);if(!l.length)return toast('Tick at least one meal first.');const took=new Set(l.map(x=>x.mealId)),all=new Map([...[...cur.arg.swapped||[]].map(id=>[id,1]),...cur.arg.filter(x=>!x.on).map(x=>[x.mealId,.5])]);passed([...all].filter(([id])=>!took.has(id)));l.forEach(use);close();toast(l.length===1?'1 meal planned':l.length+' meals planned',()=>open('build'),'Make shopping list')}
 };
-const kind=m=>{const t=(m.name+' '+m.ingredients).toLowerCase();return/chicken|turkey/.test(t.replace(/chicken stock/g,''))?'chicken':/salmon|tuna|cod\b|prawn|fish|haddock/.test(t)?'fish':/beef mince|beef\b(?! stock)|pork|sausage|bacon|ham\b|lamb|mince/.test(t)?'meat':'veggie'};
 const fits=(r,s)=>s==='lunch'||!r.m.tags?.includes('Lunch');
 // Foods with a use-by date in the next week that this meal would use, if it is eaten in time.
 const soon=()=>S.pantry.filter(p=>p.useBy&&gap(p.useBy)>=0&&gap(p.useBy)<=7);
 const foods=m=>[...new Set(lines(m.ingredients).map(i=>inKitchen(i.name)?.p).filter(Boolean))];
 const rescues=(r,date,done)=>r.hit.filter(f=>f.useBy&&gap(f.useBy)<=7&&f.useBy>=date&&date>=today()&&!done.has(f.id));
 const spoken=()=>new Set(S.plan.filter(p=>p.date>=today()&&!p.cooked&&title(p)).flatMap(p=>foods({ingredients:ingr(p)}).filter(f=>f.useBy>=p.date).map(f=>f.id)));
-const reason=(r,up)=>{const m=r.m;return up.length?'Uses the '+up.map(f=>f.name.toLowerCase()+' ('+due(f).replace(/^./,c=>c.toLowerCase())+')').join(' and ')+'.':r.hit.length?haveText(m.ingredients)+'.':m.idea?(isNew(m)?'New this week.':'A new idea to try.'):m.fav?'A family favourite.':m.last?'You last had it on '+nice(m.last,{day:'numeric',month:'long'})+'.':'One of your saved meals.'};
-const pickRowFor=(r,p,done)=>{const up=rescues(r,p.date,done);up.forEach(f=>done.add(f.id));return{...p,r,name:r.m.name,mealId:r.m.id,why:reason(r,up),up:up.map(f=>f.id),on:true}};
-function suggest(slots,week){
+// Main ingredients, for telling which meals are alike. COMMON ones are in nearly everything.
+const COMMON=/onion|garlic|butter\b|milk|^eggs?$|carrot|potato|lemon|lime|ginger/;
+const names=m=>lines(m.ingredients).map(i=>i.name).filter(Boolean);
+const keys=m=>[...new Set(names(m).filter(n=>(/^(Meat|Fruit|Dairy)/.test(aisle(n))||/bean|lentil|chickpea/i.test(n))&&!COMMON.test(n.toLowerCase())).map(norm))];
+// Fresh food that is often left over, so it is worth buying once for two meals
+const spare=m=>new Map(names(m).filter(n=>/^(Fruit|Dairy)/.test(aisle(n))&&!COMMON.test(n.toLowerCase())&&!inKitchen(n)).map(n=>[norm(n),n.toLowerCase().split(/[,(]/)[0].replace(/^(fresh|chopped|a|bunch of) /,'').trim()]));
+// Foods the family does not like. Every word must be there: "baked beans" does not rule out kidney beans.
+const disliked=()=>{const l=(conf().avoid||'').split(/[,\n]/).map(toks).filter(t=>t.length);return m=>l.length>0&&[m.name,...names(m)].some(n=>{const t=toks(n);return l.some(a=>a.every(w=>t.includes(w)))})};
+const swaps=()=>S.settings.find(s=>s.id==='learned')?.m||{};
+let L; // learn.js: how well a meal suits a day
+const brain=()=>L.learn({plan:S.plan,meals:S.meals,ideas:IDEAS,no:conf().no||[],passed:swaps(),today:today(),keys});
+// Remembers that meals were passed over. Merged in, so two people planning at once do not undo each other.
+function passed(list){
+  const m={};for(const[id,n]of list)if(id&&(meal(id)||IDEAS.some(i=>i.id===id)))m[id]={n:Math.round((L?L.passes(swaps()[id],today()):swaps()[id]?.n||0)*100+n*100)/100,t:today()};
+  if(Object.keys(m).length)F.setDoc(F.doc(db,HOME,'settings','learned'),{m},{merge:true}).catch(()=>{});
+}
+const replaced=(id,by)=>{const p=find('plan',id);if(p?.mealId&&p.mealId!==by&&!p.cooked)passed([[p.mealId,.5]])};
+const busy=d=>!!conf().busy?.[(new Date(d+'T12:00').getDay()+6)%7];
+// The score for a meal on one day, given what else is planned near it. others: [{m,date}]
+function judge(a,r,p,others,done){
+  const m=r.m,up=rescues(r,p.date,done),{n,why}=a.brain.fit(m,p.date,p.slot,busy(p.date)),w=[...why];let t=n+r.luck+(r.of?Math.min(1,r.hit.length/r.of):0);
+  for(const f of up)t+=4-gap(f.useBy)*.35;
+  const k=L.kind(m),st=L.styles(m);let same=0,share;
+  for(const o of others){const g=Math.abs(L.days(o.date,p.date));if(g>6)continue;const ok=L.kind(o.m)===k,os=L.styles(o.m).some(x=>st.includes(x));
+    if(g<2){if(ok)t-=.9;if(os)t-=.9}else{if(os)t-=.4;if(ok)same++}
+    if(g<5&&!share&&o.date>=today())for(const[x,label]of r.spare)if(o.spare.has(x)){share=[label,o];break}}
+  t-=Math.max(0,same-1)*.3;
+  if(share){t+=.45;w.push([.6,`Shares the ${share[0]} with ${share[1].m.name}`])}
+  if(r.hit.length&&!up.length)w.push([r.hit.length/r.of,haveText(m.ingredients)]);
+  return{n:t,up,w};
+}
+const near=()=>S.plan.filter(p=>!p.out&&title(p)).map(p=>({date:p.date,m:{name:title(p),ingredients:ingr(p),tags:meal(p.mealId)?.tags}})).filter(o=>Math.abs(gap(o.date)-off)<14).map(o=>({...o,spare:spare(o.m)}));
+const rows=(a,skip)=>a.filter((x,i)=>i!==skip&&x.on).map(x=>({date:x.date,m:x.r.m,spare:x.r.spare}));
+function pickRowFor(a,r,p,others,done){
+  const{up,w}=judge(a,r,p,others,done),m=r.m;up.forEach(f=>done.add(f.id));
+  let why=w.sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
+  if(up.length)why.unshift('Uses the '+up.map(f=>f.name.toLowerCase()+' ('+due(f).replace(/^./,c=>c.toLowerCase())+')').join(' and '));
+  if(m.idea&&isNew(m))why.splice(1,0,'New this week');
+  if(!why.length)why=[m.idea?'A new idea to try':m.last?'You last had it on '+nice(m.last,{day:'numeric',month:'long'}):'One of your saved meals'];
+  return{...p,r,name:m.name,mealId:m.id,why:why.slice(0,2).join('. ')+'.',up:up.map(f=>f.id),on:true};
+}
+async function suggest(slots,week){
   if(!slots.length)return toast('Every meal here already has something chosen.');
-  const taken=new Set(S.plan.filter(p=>Math.abs(gap(p.date)-off)<9).map(p=>p.mealId)),done=spoken();
-  const ranked=[...S.meals,...fresh()].filter(m=>!taken.has(m.id)).map(m=>{
-    const hit=foods(m),of=lines(m.ingredients).length,ago=m.last?-gap(m.last):90;
-    return{m,k:kind(m),hit,s:(of?Math.min(1,hit.length/of):0)+(m.fav?.4:0)+(m.idea?(isNew(m)?0:-.3):ago<21?-1.5+ago/21:Math.min(ago,60)/80)+Math.random()*.3}}).sort((a,b)=>b.s-a.s);
-  let before='',fresher=Math.min(+(conf().tryNew??2),slots.length);const out=[];
-  for(const p of slots){ // the best meal left, marked down if it is the same kind as the meal before
+  try{L||=await import('./learn.js?v=1')}catch{return toast('That needs a connection. Try again in a moment.')}
+  const out=[],done=spoken(),b=out.brain=brain(),around=near();out.near=around;
+  const bad=disliked(),ranked=[...S.meals,...fresh()].filter(m=>!bad(m)&&!S.plan.some(p=>p.mealId===m.id&&(gap(p.date)>=off&&gap(p.date)<off+7||slots.some(s=>Math.abs(L.days(p.date,s.date))<Math.min(9,b.rest(m)))))).map(m=>({m,hit:foods(m),of:lines(m.ingredients).length,spare:spare(m),luck:Math.random()*.3}));
+  let fresher=Math.min(+(conf().tryNew??2),slots.length);
+  for(const p of slots){
     // Food about to go off comes first, the soonest date most of all. Then enough of the week is kept for meals the family has not tried.
-    const must=slots.length-out.length<=fresher;
-    let best=-1,top=-1e9;ranked.forEach((r,i)=>{if(!fits(r,p.slot))return;const n=r.s-(r.k===before?1:0)+(must&&r.m.idea?3:0)+rescues(r,p.date,done).reduce((t,f)=>t+4-gap(f.useBy)*.35,0);if(n>top){top=n;best=i}});
+    const must=slots.length-out.length<=fresher,others=[...around,...rows(out)];
+    let best=-1,top=-1e9;ranked.forEach((r,i)=>{if(!fits(r,p.slot))return;const n=judge(out,r,p,others,done).n+(must&&r.m.idea?3:0);if(n>top){top=n;best=i}});
     if(best<0)break;
-    const[r]=ranked.splice(best,1);before=r.k;if(r.m.idea)fresher--;out.push(pickRowFor(r,p,done));
+    const[r]=ranked.splice(best,1);if(r.m.idea)fresher--;out.push(pickRowFor(out,r,p,others,done));
   }
   if(!out.length)return toast('All your meals are already planned. Add some more under Meals.');
   out.rest=ranked;out.week=week;open('ideas',out);
@@ -499,8 +544,8 @@ const u1=u=>u.f.name+(u.left?': '+u.left+' left':' used up'),SAVE={
   browse(){const l=[...$('dlg').querySelectorAll('[data-idea]:checked')].map(x=>x.dataset.idea);if(!l.length){toast('Tick at least one meal first.');return false}l.forEach(adopt);return true},
   async settings(){if($('s-who')){const l=[...new Set(v('s-who').toLowerCase().split(/[\s,;]+/).filter(Boolean))],bad=l.find(x=>!/^[^@]+@[^@]+\.[^@]+$/.test(x));if(bad){toast('“'+bad+'” is not an email address.');return false}F.setDoc(F.doc(db,HOME),{emails:l}).catch(()=>toast('The family list was not saved. Check the database rules step.'));family=l}const was=usual(),now={l:[],d:[]};for(const k of['l','d'])for(let i=0;i<7;i++)now[k].push(Math.min(30,Math.max(0,Math.round(+v(`uw-${k}-${i}`)||0))));
     const week=conf().week||JSON.stringify(now)!==JSON.stringify(was)?{week:now}:{};
-    return put('settings','household',{...(conf().no?{no:conf().no}:{}),...(conf().week&&{week:now}||week),tryNew:Math.min(7,Math.max(0,Math.round(+v('s-new')||0))),people:Math.min(30,Math.max(1,+v('s-people')||4)),notes:v('s-notes').slice(0,1000)})},
-  async title(id){const t=v('p-title').slice(0,100);if(!t){toast('Write a meal, or choose one below.');return false}
+    return put('settings','household',{avoid:v('s-avoid'),busy:WD.map((_,i)=>$('uw-b-'+i).checked),...(conf().no?{no:conf().no}:{}),...(conf().week&&{week:now}||week),tryNew:Math.min(7,Math.max(0,Math.round(+v('s-new')||0))),people:Math.min(30,Math.max(1,+v('s-people')||4)),notes:v('s-notes').slice(0,1000)})},
+  async title(id){const t=v('p-title').slice(0,100);if(!t){toast('Write a meal, or choose one below.');return false}replaced(id,'');
     const m=S.meals.find(m=>norm(m.name)===norm(t));return patch('plan',id,{mealId:m?.id||'',title:m?.name||t,ingredients:'',out:m?'':Object.keys(OUT).find(o=>o.toLowerCase()===t.toLowerCase())||'',note:''})},
   async meal(id){const o=meal(id),d={...(o?body(o):{made:0,last:''}),name:v('m-name'),serves:+v('m-serves')||4,ingredients:v('m-ing').slice(0,6000),notes:v('m-notes').slice(0,20000),fav:$('m-fav').checked,photo:savePhoto(o?.photo)};
     return put('meals',id||uid(),d)},
@@ -515,7 +560,7 @@ const u1=u=>u.f.name+(u.left?': '+u.left+' left':' used up'),SAVE={
     if(used.length)toast(used.length===1?u1(used[0]):used.length+' foods updated in your kitchen',()=>{for(const u of used)put('pantry',u.f.id,body(u.f))},'Undo');
     return true},
   async paste(){const t=v('r-text');if(!t){toast('Paste the recipe first.');return false}
-    let read;try{read=(await import('./recipe.js?v=1')).default}catch{toast('That needs a connection. Try again in a moment.');return false}
+    let read;try{read=(await import('./recipe.js?v=2')).default}catch{toast('That needs a connection. Try again in a moment.');return false}
     const d=read(t,pastedTitles);if(!d.count&&!d.steps){toast('That doesn’t look like a recipe. Copy the part with the ingredients and method.');return false}
     draft={...d,serves:d.serves||conf().people,fav:false,photo:''};if(!d.serves)draft.guess=true;photoData='';open('meal','');return false},
   putaway(){const dates={};for(const x of $('dlg').querySelectorAll('[data-date]'))dates[x.dataset.date]=x.value;moveIn(dates);return true},
