@@ -41,6 +41,7 @@ export const passes = (l, today) => l?.n ? l.n * .5 ** (Math.max(0, days(l.t, to
 
 /* data: {plan, meals, ideas, no: ids marked "not for us", passed: {id: {n, t}}, today, keys(meal): its main ingredients} */
 export function learn({plan, meals, ideas, no, passed, today, keys}) {
+  meals = meals.filter(m => !m.side); plan = plan.filter(p => !p.side); // side dishes say nothing about what makes a good meal
   const all = new Map([...ideas, ...meals].map(m => [m.id, m])), cooked = {}, missed = {}, by = [...Array(7)].map(() => ({}));
   const past = plan.filter(p => p.date < today && p.mealId && !p.out), done = plan.filter(p => p.cooked && p.mealId);
   for (const p of done) (cooked[p.mealId] ||= []).push(p.date);
