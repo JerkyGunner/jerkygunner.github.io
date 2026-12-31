@@ -15,7 +15,7 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-	<link rel="stylesheet" href="/css/site.css?v=3">
+	<link rel="stylesheet" href="/css/site.css?v=4">
 	<link rel="stylesheet" href="/css/bar.css">
 	<meta name="theme-color" content="#14121d">
 </head>
@@ -32,14 +32,15 @@
 				<p>Get a squad, tactics and deployment for your mission</p>
 				<span class="go">Plan a game &rarr;</span>
 			</a>
-			<h3 class="sub">No roster needed</h3>
+			<h3 class="sub">Also in Game Day</h3>
 			<div class="tools">
+				<a class="tool" href="/mcp-game-day/#roster-roulette"><b>Roster Roulette</b><span>Build a random roster</span></a>
 				<a class="tool" href="/mcp-game-day/#crisis-roller"><b>Crisis Roller</b><span>Roll a random mission</span></a>
 				<a class="tool" href="/mcp-game-day/#terrain"><b>Terrain</b><span>Get a random table layout</span></a>
 				<a class="tool" href="/mcp-game-day/#characters"><b>Characters</b><span>What each one is good and bad at</span></a>
+				<a class="tool" id="rosters" hidden href="/mcp-game-day/#rosters"><b>Rosters</b><span>Your detailed rosters</span></a>
 				<a class="tool" href="/mcp-game-day/#tiers"><b>Affiliation tiers</b><span>Results at recent events</span></a>
-				<a class="tool" href="/mcp-game-day/#roster-roulette"><b>Roster Roulette</b><span>Build a random roster</span></a>
-				<a class="tool" href="/collection-tracker/"><b>Collection Tracker</b><span>What's painted, and what to paint next</span></a>
+				<a class="tool" href="/mcp-game-day/#collection-tracker"><b>Collection Tracker</b><span>What's painted, and what to paint next</span></a>
 			</div>
 			<div class="pair">
 			<section>
@@ -60,6 +61,11 @@
 		</main>
 		<footer>What you enter stays in your browser. The sign-in is only for the owner of this site.<p id="offline" role="status" hidden></p></footer>
 	</div>
-	<script type="module">import {account} from '/js/cloud.js'; account(document.getElementById('account'));</script>
+	<script>
+	// Rosters shows when there are some to open, like the tab in Game Day: kept in this browser by Game Day, or in the owner's account.
+	const rosters = document.getElementById('rosters'), kept = () => { try { return Object.keys(JSON.parse(localStorage.getItem('mcp-rosters')) || {}).length > 0; } catch { return false; } };
+	rosters.hidden = !kept();
+	</script>
+	<script type="module">import {account} from '/js/cloud.js'; account(document.getElementById('account'), (cloud, state) => { rosters.hidden = state !== 'in'; });</script>
 </body>
 </html>

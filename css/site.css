@@ -15,6 +15,7 @@ h1{font-size:2rem}
 .card .go{grid-area:1/2/3/3;font-weight:600;color:var(--accent)}
 .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tool{padding:9px 12px;line-height:1.3}
+.tool[hidden]{display:none}
 .tool b,.tool span{display:block}
 .tool b{color:var(--accent)}
 .tool span{color:var(--muted);font-size:.875rem;margin-top:2px}
