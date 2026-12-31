@@ -1,3 +1,6 @@
+// Keeps every tool out of search engines. Pages carry this tag themselves; this covers any that are rebuilt without it, such as /mcp-game-day/.
+if (!document.querySelector('meta[name=robots]')) document.head.append(Object.assign(document.createElement('meta'), {name: 'robots', content: 'noindex'}));
+
 // Only runs when the site is opened from a Home Screen icon: keeps a copy of every tool on the phone (see /sw.js).
 // In a normal browser tab this does nothing.
 (() => {
