@@ -165,6 +165,8 @@ function amount(n,u){
 }
 // "200 g + 500 g" as one amount, or null if it can't be added up
 function total(q){const l=String(q||'').split('+').filter(x=>x.trim()).map(x=>parse(x+' x'));return l.length&&l.every(g=>g.n!=null&&g.unit===l[0].unit)?{n:l.reduce((t,g)=>t+g.n,0),unit:l[0].unit}:null}
+// An amount that is left over. Unlike amounts to buy, half an onion stays half an onion.
+const leftover=(n,u)=>/^(g|ml)$/.test(u)?amount(n,u):(n=>n>0?n+(u?' '+(n>1?amount(2,u).slice(2):u):''):'')(+n.toFixed(2));
 const addUp=(a,b)=>{const q=[a,b].filter(Boolean).join(' + '),t=total(q);return t?amount(t.n,t.unit):q.slice(0,40)};
 const lines=t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean).map(parse);
 const one=w=>/(ss|us|is)$/.test(w)?w:w.replace(/ies$/,'y').replace(/(o|sh|ch|x)es$/,'$1').replace(/s$/,'');
@@ -357,6 +359,8 @@ putaway(){const l=S.shopping.filter(s=>s.done&&s.aisle!=='Household'&&place(s.na
 staples(){return sheet('Our staples',`<label class="f" for="st-text">What you buy every week, one on each line<textarea id="st-text" rows="10" placeholder="2 pints milk&#10;1 loaf bread&#10;6 eggs&#10;Bananas">${h(staples())}</textarea></label><div class="bar" style="margin:0"><button class="main" data-s="staples">Save</button></div>`)},
 made(id){const p=find('plan',id);if(!p)return'';const m=meal(p.mealId),used=p.cooked?[]:usage(p);
   return sheet('We made it',`${photoField(title(p),m?.photo)}${field('d-name','What you made',title(p),'required maxlength="100"')}${m?'':'<label class="chk"><input type="checkbox" id="d-keep" checked>Add it to our meals for next time</label>'}<label class="chk"><input type="checkbox" id="d-fav" ${m?.fav?'checked':''}>A family favourite</label>${used.length?`<fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">Take out of our kitchen</legend><p class="sub">Untick anything you didn’t use. Where the amount isn’t known, tick it only if it’s finished.</p>${used.map(u=>`<label class="chk"><input type="checkbox" id="u-${h(u.f.id)}" data-used="${h(u.f.id)}" data-left="${h(u.left||'')}" ${u.left===null?'':'checked'}><span>${h(u.f.name)} <small>${u.left===null?(u.f.qty?h(u.f.qty)+'. ':'')+'All gone?':h(u.f.qty)+(u.left?', leaving '+h(u.left):', all used')}</small></span></label>`).join('')}</fieldset>`:''}<button class="main" data-s="made">Save</button>`)},
+used(id){const p=find('pantry',id);if(!p)return'';const t=total(p.qty),big=t&&t.n>=1000,u=t&&{g:['g','kg'],ml:['ml','litres']}[t.unit],b=(k,l,c='')=>`<button type="button" ${c} data-a="part" data-k="${k}" data-id="${h(id)}">${l}</button>`;
+  return sheet('How much was used?',`<p>You have ${h(p.qty)} of ${h(p.name.toLowerCase())}.</p><div class="bar" style="margin:0">${b(1,'All of it','class="main"')}${t?b(.5,'Half')+b(.25,'A quarter'):''}</div>${t?`<div class="two" style="align-items:end">${field('k-used','Or the amount used'+(u||!t.unit?'':', in '+(t.unit==='tbsp'||t.unit==='tsp'?t.unit:amount(2,t.unit).slice(2))),'','type="number" min="0" step="any" inputmode="decimal" autocomplete="off"')}${u?`<label class="f" for="k-unit">Measured in<select id="k-unit"><option value="1">${u[0]}</option><option value="1000" ${big?'selected':''}>${u[1]}</option></select></label>`:''}</div><p class="sub" id="k-left" role="status"></p>`:field('k-rest','Or write what is left',p.qty,'maxlength="40" autocomplete="off"')}<button class="main" data-s="used">Save</button>`)},
 foodedit(id){const p=find('pantry',id);if(!p)return'';return sheet('Change food',`${field('k-name','Food',p.name,'required maxlength="100"')}<div class="two">${field('k-qty','Amount',p.qty,'maxlength="40"')}<label class="f" for="k-place">Kept in<select id="k-place">${opts(PLACES,p.place)}</select></label></div>${field('k-use','Use by',p.useBy,'type="date"')}<div class="bar" style="margin:0"><button class="main" data-s="food">Save</button><button type="button" data-a="foodbuy" data-id="${h(id)}">Add to shopping</button></div>`)},
 shopedit(id){const s=find('shopping',id);if(!s)return'';return sheet('Change item',`${field('b-name','Item',s.name,'required maxlength="100"')}<div class="two">${field('b-qty','Amount',s.qty,'maxlength="40"')}<label class="f" for="b-aisle">Aisle<select id="b-aisle">${opts(ORDER,s.aisle)}</select></label></div><div class="bar" style="margin:0"><button class="main" data-s="shop">Save</button><button type="button" data-a="staple" data-id="${h(id)}">Buy every week</button><button type="button" class="danger" data-a="shopdel" data-id="${h(id)}">Remove</button></div>`)},
 build(){const l=needed();
@@ -456,7 +460,8 @@ const A={
   unneed:b=>{const p=find('plan',b.dataset.id);close();if(p)remove('plan',p,p.side||dishes(p.date,p.slot).length>1?title(p):cap(p.slot))},
   mealdel:b=>{const m=meal(b.dataset.id);close();if(!m)return;const pic=m.photo&&pics[m.photo];del('meals',m.id);if(m.photo)del('photos',m.photo);toast(m.name+' removed',()=>{if(pic)put('photos',m.photo,{data:pic});put('meals',m.id,body(m))},'Undo')},
   foodedit:b=>open('foodedit',b.dataset.id),shopedit:b=>open('shopedit',b.dataset.id),
-  used:b=>{const p=find('pantry',b.dataset.id);del('pantry',p.id).then(ok=>ok&&toast(p.name+' used up',()=>put('pantry',p.id,body(p)),'Undo'))},
+  used:b=>{const p=find('pantry',b.dataset.id);if(!p)return;String(p.qty||'').trim()?open('used',p.id):useUp(p,'')},
+  part:b=>{const p=find('pantry',b.dataset.id),t=total(p?.qty);close();if(p)useUp(p,+b.dataset.k<1&&t?leftover(t.n*(1-b.dataset.k),t.unit):'')},
   foodbuy:async b=>{const p=find('pantry',b.dataset.id);close();if(await addShop(p.name,''))toast(p.name+' is on the shopping list')},
   shopdel:b=>{const s=find('shopping',b.dataset.id);close();if(s)remove('shopping',s,s.name)},
   build:()=>open('build'),
@@ -482,6 +487,10 @@ const A={
     const y=$('dlg').scrollTop;open('ideas',a);$('dlg').scrollTop=y;$('dlg').querySelector(`[data-a=swap][data-i="${i}"]`).focus({preventScroll:true})},
   useall(){const l=cur.arg.filter(x=>x.on);if(!l.length)return toast('Tick at least one meal first.');const took=new Set(l.map(x=>x.mealId)),all=new Map([...[...cur.arg.swapped||[]].map(id=>[id,1]),...cur.arg.filter(x=>!x.on).map(x=>[x.mealId,.5])]);passed([...all].filter(([id])=>!took.has(id)));l.forEach(use);close();toast(l.length===1?'1 meal planned':l.length+' meals planned',()=>open('build'),'Make shopping list')}
 };
+// Takes food out of the kitchen: left is the new amount, or nothing when it is finished
+function useUp(p,left){left?patch('pantry',p.id,{qty:left}):del('pantry',p.id);toast(left?`${p.name}: ${left} left`:p.name+' used up',()=>put('pantry',p.id,body(p)),'Undo')}
+// What the "how much was used" sheet says is left: null while nothing is filled in, '' when it is all gone
+function leftNow(p){const t=total(p.qty),n=parseFloat(v('k-used').replace(',','.'));if(!t||!(n>0))return null;const l=t.n-n*($('k-unit')?+$('k-unit').value:1);return l>.01?leftover(l,t.unit):''}
 const fits=(r,s)=>s==='lunch'||!r.m.tags?.includes('Lunch');
 // Foods with a use-by date in the next week that this meal would use, if it is eaten in time.
 const soon=()=>S.pantry.filter(p=>p.useBy&&gap(p.useBy)>=0&&gap(p.useBy)<=7);
@@ -574,6 +583,8 @@ const u1=u=>u.f.name+(u.left?': '+u.left+' left':' used up'),SAVE={
     draft={...d,serves:d.serves||conf().people,fav:false,photo:''};if(!d.serves)draft.guess=true;photoData='';open('meal','');return false},
   putaway(){const dates={};for(const x of $('dlg').querySelectorAll('[data-date]'))dates[x.dataset.date]=x.value;moveIn(dates);return true},
   staples:()=>put('settings','staples',{text:v('st-text').slice(0,4000)}),
+  used(id){const p=find('pantry',id);if(!p)return true;const l=$('k-rest')?v('k-rest'):leftNow(p);if(l===null){toast('Write how much was used, or press “All of it”.');return false}
+    if(l===p.qty)return true;useUp(p,l);return true},
   food:id=>patch('pantry',id,{name:v('k-name'),qty:v('k-qty'),place:v('k-place'),useBy:v('k-use')}),
   shop:id=>patch('shopping',id,{name:v('b-name'),qty:v('b-qty'),aisle:v('b-aisle')}),
   async build(){const l=[...$('dlg').querySelectorAll('[data-n]:checked')].map(c=>built[+c.dataset.n]);for(const i of l)if(!await addShop(i.name,i.qty))return false;show('shopping',true);return true}
@@ -595,7 +606,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='m-photo'&&t.files[0]){photoData='';try{const d=await shrink(t.files[0]);photoData=d;const i=new Image();i.src=d;i.alt='Your photo';$('pv')?.firstElementChild.replaceChildren(i)}catch{t.value='';toast('That picture could not be opened. Try a JPEG or PNG.')}}});
 document.addEventListener('paste',e=>{if(e.target.id!=='r-text')return;const w=e.clipboardData?.getData('text/html');
   pastedTitles=w?[...new DOMParser().parseFromString(w,'text/html').querySelectorAll('h1,h2')].slice(0,12).map(x=>x.textContent.trim()).filter(Boolean):[]});
-document.addEventListener('input',e=>{if(e.target.id==='meal-q'){drawMeals();hydrate()};if(e.target.id==='p-title'){drawPick();hydrate($('dlg'))}});
+document.addEventListener('input',e=>{if(/^k-(used|unit)$/.test(e.target.id)){const p=find('pantry',cur?.arg),l=p?leftNow(p):null;$('k-left').textContent=l===null?'':l?'Leaves '+l+'.':'That is all of it.'}if(e.target.id==='meal-q'){drawMeals();hydrate()};if(e.target.id==='p-title'){drawPick();hydrate($('dlg'))}});
 async function quick(inp,fn){const t=inp.value,l=split(t);if(!l.length)return;inp.value='';inp.focus();for(const i of l)await fn(i);}
 $('fshop').addEventListener('submit',e=>{e.preventDefault();quick($('shop-in'),i=>{const o=onList().find(s=>!s.done&&norm(s.name)===norm(i.name));if(!o)return addShop(i.name,amount(i.n,i.unit));const q=amount(i.n,i.unit);if(q&&q!==o.qty)patch('shopping',o.id,{qty:addUp(o.qty,q)});toast(o.name+' is already on the list');return true})});
 $('ffood').addEventListener('submit',e=>{e.preventDefault();const w=$('food-place').value,use=$('food-use').value;$('food-use').value='';quick($('food-in'),i=>put('pantry',uid(),{name:cap(i.name),qty:amount(i.n,i.unit),place:w||place(i.name),useBy:use}))});
