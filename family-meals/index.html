@@ -116,7 +116,7 @@ dialog::backdrop{background:#0b1230a6}
 <section id="gate"><div class="none"><span class="plate" style="width:120px;font-size:40px" aria-hidden="true">+</span><h2 id="gate-t">Opening the planner…</h2><p id="gate-p"></p><button class="main" id="gate-b" hidden>Sign in with Google</button></div></section>
 <div id="app" hidden><section id="v-plan"><div class="bar"><div class="grow"><h2 id="range"></h2><p class="sub" id="sum"></p></div><div class="wk"><button data-a="week" data-d="-7" aria-label="Previous week">Back</button><button data-a="week" data-d="0">Today</button><button data-a="week" data-d="7" aria-label="Next week">Next</button></div></div>
 <div class="cols"><div><div class="bar" id="planbtns"><button class="main" data-a="planweek" id="planweek">Plan my week</button><button data-a="suggest" id="sug" hidden>Fill empty meals</button><button data-a="build">Make shopping list</button><button class="danger" data-a="clearweek" id="clearweek">Remove all meals</button></div><div id="days"></div></div><aside id="side"></aside></div></section>
-<section id="v-shopping" hidden><div class="bar"><h2 class="grow">Shopping list</h2><button data-a="unpack" id="unpackbtn">Tap to put away</button><button data-a="copy">Copy list</button><button data-a="build">Add from the plan</button><button data-a="addstaples">Add our staples</button><button class="quiet" data-a="staples" id="edstaples" hidden>Edit staples</button></div>
+<section id="v-shopping" hidden><div class="bar"><h2 class="grow">Shopping list</h2><button data-a="list">Paste a list</button><button data-a="unpack" id="unpackbtn">Tap to put away</button><button data-a="copy">Copy list</button><button data-a="build">Add from the plan</button><button data-a="addstaples">Add our staples</button><button class="quiet" data-a="staples" id="edstaples" hidden>Edit staples</button></div>
 <form class="bar" id="fshop"><input class="grow" id="shop-in" aria-label="Add to shopping list" placeholder="Milk, 2 loaves bread, 500 g mince" autocomplete="off" enterkeyhint="done" style="flex:1 1 200px;width:auto"><button class="main">Add</button></form><div id="unpack" hidden></div><div id="shop"></div></section>
 <section id="v-kitchen" hidden><div class="bar"><h2 class="grow">Food we have</h2></div>
 <form class="bar" id="ffood"><input id="food-in" aria-label="Food to add" placeholder="6 eggs, spinach, rice" autocomplete="off" enterkeyhint="done" style="flex:2 1 220px;width:auto"><select id="food-place" aria-label="Where it is kept" style="flex:1 1 120px;width:auto"><option value="">Choose for me<option>Fridge<option>Freezer<option>Cupboard</select><label for="food-use" class="useby">Use by <input type="date" id="food-use"></label><button class="main">Add</button></form><p class="sub" style="margin-bottom:18px">Tap a food to change its amount or use-by date.</p><div id="food"></div></section>
@@ -144,10 +144,10 @@ let F,db,U,auth,owner=false,stops=[],tab='plan',off=0,cur=null,toastT;
 
 /* ---------- words and amounts ---------- */
 const FR={'½':.5,'¼':.25,'¾':.75,'⅓':.333,'⅔':.667};
-const RX=/^(\d+\s*[-–]\s*\d+|\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(?:x\s+)?(?:(kg|g|ml|l|litres?|pints?|tbsps?|tbs|tablespoons?|tsps?|teaspoons?|grams?|kilograms?|millilit(?:re|er)s?|liters?|ounces?|pounds?|tins?|cans?|packs?|packets?|sachets?|cartons?|pinch(?:es)?|handfuls?|sticks?|sprigs?|jars?|bags?|cloves?|slices?|bunch(?:es)?|loaf|loaves|bottles?|cups?|oz|lbs?)\b)?\.?\s*(?:of\s+)?(\D.*)$/i;
+const RX=/^(\d+\s*[-–]\s*\d+|\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(?:x\s+)?(?:(kg|g|ml|l|litres?|pints?|tbsps?|tbs|tablespoons?|tsps?|teaspoons?|grams?|kilograms?|millilit(?:re|er)s?|liters?|ounces?|pounds?|tins?|cans?|packs?|packets?|sachets?|cartons?|pinch(?:es)?|handfuls?|sticks?|sprigs?|jars?|bags?|cloves?|slices?|bunch(?:es)?|loaf|loaves|bottles?|tubs?|box(?:es)?|cups?|oz|lbs?)\b)?\.?\s*(?:of\s+)?(\D.*)$/i;
 function parse(line){
   const s=line.trim().replace(/^[-•*]\s*/,'').replace(/(\d*)\s*([½¼¾⅓⅔])/g,(_,a,b)=>+(a||0)+FR[b]+' ').replace(/(\d),(\d{3})\b/g,'$1$2').replace(/(\d),(\d)/g,'$1.$2')
-    .replace(/^an?\s+(?=(?:tin|can|pack|packet|jar|bag|clove|slice|bunch|loaf|bottle|cup|pinch|handful|stick|sprig|sachet|carton)\b)/i,'1 ')
+    .replace(/^an?\s+(?=(?:tin|can|pack|packet|jar|bag|clove|slice|bunch|loaf|bottle|tub|box|cup|pinch|handful|stick|sprig|sachet|carton)\b)/i,'1 ')
     .replace(/^(?:(\d+)\s*x\s*)?\d+(?:\.\d+)?\s?(?:g|ml|oz|kg|l)\s+(tin|can|pack|packet|jar|carton|bag|bottle|sachet)s?\b/i,(_,a,b)=>(a||1)+' '+b); // "2 x 400g tins"
   const m=RX.exec(s);if(!m)return{n:null,unit:'',name:s};
   let n=m[1].replace(/\s+/g,' ');
@@ -156,7 +156,7 @@ function parse(line){
   if(/^lit(re|er)s?$/.test(u))u='l';
   u=({grams:'g',gram:'g',kilogram:'kg',kilograms:'kg',tbs:'tbsp',can:'tin',cans:'tin',packet:'pack',packets:'pack',pinches:'pinch'})[u]||u.replace(/^millilit.*/,'ml').replace(/^tablespoons?/,'tbsp').replace(/^teaspoons?/,'tsp').replace(/^ounces?/,'oz').replace(/^pounds?/,'lb');
   if(u==='oz'){u='g';n*=28.35}if(u==='lb'||u==='lbs'){u='g';n*=454}
-  if(u==='loaves')u='loaf';else if(u==='bunches')u='bunch';else if(u.length>2)u=u.replace(/s$/,'');
+  if(u==='loaves')u='loaf';else if(u==='bunches')u='bunch';else if(u==='boxes')u='box';else if(u.length>2)u=u.replace(/s$/,'');
   if(u==='kg'){u='g';n*=1000}if(u==='l'){u='ml';n*=1000}
   return{n:isFinite(n)?n:null,unit:u,name:m[3].trim()};
 }
@@ -165,7 +165,7 @@ function amount(n,u){
   if(u==='g'||u==='ml'){n=Math.round(n);return n>=1000?+(n/1000).toFixed(2)+(u==='g'?' kg':' l'):n+' '+u}
   if(/^(tbsp|tsp|cup|oz|lb|lbs|pint)$/.test(u))return Math.max(.5,Math.round(n*2)/2)+' '+u;
   n=Math.ceil(n-.01);
-  return n+(u?' '+(n>1?u==='loaf'?'loaves':/ch$/.test(u)?u+'es':u+'s':u):'');
+  return n+(u?' '+(n>1?u==='loaf'?'loaves':/(ch|x)$/.test(u)?u+'es':u+'s':u):'');
 }
 // "200 g + 500 g" as one amount, or null if it can't be added up
 function total(q){const l=String(q||'').split('+').filter(x=>x.trim()).map(x=>parse(x+' x'));return l.length&&l.every(g=>g.n!=null&&g.unit===l[0].unit)?{n:l.reduce((t,g)=>t+g.n,0),unit:l[0].unit}:null}
@@ -379,6 +379,7 @@ pick(id){const p=planned(id);if(!p)return'';const some=dishes(p.date,p.slot).len
 meal(id){const m=meal(id)||draft||{name:'',serves:conf().people,ingredients:'',notes:'',photo:'',fav:false};
   return sheet(id?'Edit meal':'Add a meal',`${id?'':draft?`<p>${draft.count?`Found ${draft.count} ingredient${draft.count===1?'':'s'} and ${draft.steps} step${draft.steps===1?'':'s'}. Check them, then save.`:'No ingredients could be picked out, so add them below, one on each line.'}${draft.guess?' It didn’t say how many it feeds, so check that too.':''}</p>`:'<div><button type="button" data-a="paste">Paste a recipe instead</button></div>'}${photoField(m.name,m.photo)}${field('m-name','Name',m.name,'required maxlength="100" autocomplete="off"')}<label class="f" for="m-ing">Ingredients, one on each line<textarea id="m-ing" rows="7" placeholder="500 g beef mince&#10;1 onion&#10;2 tins chopped tomatoes">${h(m.ingredients)}</textarea></label>${field('m-serves','These amounts feed',m.serves,'type="number" min="1" max="30" inputmode="numeric" required')}<label class="f" for="m-notes">Method, notes or a recipe link<textarea id="m-notes" rows="4">${h(m.notes)}</textarea></label>${/^https:\/\/\S+$/m.test(m.notes||'')?`<p><a href="${h(m.notes.match(/^https:\/\/\S+$/m)[0])}" target="_blank" rel="noopener" style="color:var(--link)">Open the recipe link</a></p>`:''}<label class="chk"><input type="checkbox" id="m-fav" ${m.fav?'checked':''}>A family favourite</label><label class="chk"><input type="checkbox" id="m-side" ${m.side?'checked':''}>A side dish, so never suggested on its own</label><div class="bar" style="margin:0"><button class="main" data-s="meal">Save meal</button>${id?`<button type="button" class="danger" data-a="mealdel" data-id="${h(id)}">Delete</button>`:''}</div>`)},
 paste(){return sheet('Paste a recipe',`<p class="sub">On the recipe’s page, select everything and copy it. Then paste it here. Extra bits such as adverts and comments are fine.</p><label class="f" for="r-text">Recipe text<textarea id="r-text" rows="12"></textarea></label><button class="main" data-s="paste">Fill in the meal</button>`)},
+list(t){return sheet('Paste a list',`<p class="sub">Copy your list from a note, message or email and paste it here. Headings and ticked-off lines are left out.</p><label class="f" for="l-text">Your list<textarea id="l-text" rows="9" placeholder="Milk 2 l&#10;6 eggs&#10;Bread">${h(t||'')}</textarea></label><p class="sub" id="l-found" role="status" style="overflow-wrap:anywhere"></p><button class="main" data-s="list">Add to shopping list</button>`)},
 dates(ids){const l=ids.map(id=>find('pantry',id)).filter(Boolean);return l.length?sheet('Any use-by dates?',`<p class="sub">Everything is in your kitchen. Add dates from the packs if you like, and Plan my week uses those foods in time.</p><ul class="list">${l.map(p=>`<li style="padding-block:6px"><label for="x-${h(p.id)}"><span>${h(p.name)} <small>${h(p.qty)}</small></span></label><input type="date" id="x-${h(p.id)}" data-date="${h(p.id)}" aria-label="${h(p.name)}, use by" style="width:165px;flex:none"></li>`).join('')}</ul><button class="main" data-s="dates">Save dates</button>`):''},
 putaway(){const l=S.shopping.filter(s=>s.done&&s.aisle!=='Household'&&place(s.name)==='Fridge');return sheet('Move to our kitchen',`<p class="sub">Add use-by dates from the packs if you like. Plan my week then uses those foods in time.</p><ul class="list">${l.map(s=>`<li style="padding-block:6px"><label for="x-${h(s.id)}"><span>${h(s.name)} <small>${h(s.qty)}</small></span></label><input type="date" id="x-${h(s.id)}" data-date="${h(s.id)}" aria-label="${h(s.name)}, use by" style="width:165px;flex:none"></li>`).join('')}</ul><button class="main" data-s="putaway">Move everything</button>`)},
 staples(){return sheet('Our staples',`<label class="f" for="st-text">What you buy every week, one on each line<textarea id="st-text" rows="10" placeholder="2 pints milk&#10;1 loaf bread&#10;6 eggs&#10;Bananas">${h(staples())}</textarea></label><div class="bar" style="margin:0"><button class="main" data-s="staples">Save</button></div>`)},
@@ -459,6 +460,11 @@ function hydrate(root=document){
 }
 
 /* ---------- actions ---------- */
+let readList; // list.js: reads a pasted shopping list
+async function openList(t){try{readList||=(await import('./list.js?v=1')).default}catch{return toast('That needs a connection. Try again in a moment.')}open('list',t);showList();$('l-text').focus()}
+// The pasted things, with any written twice added up
+function pastedList(){const r=readList(v('l-text')),m=new Map();for(const i of r.items.map(parse)){if(!i.name)continue;const k=norm(i.name)||i.name.toLowerCase(),o=m.get(k),q=amount(i.n,i.unit);if(o)o.qty=addUp(o.qty,q);else m.set(k,{name:cap(i.name),qty:q})}return{l:[...m.values()],ticked:r.ticked}}
+function showList(){const{l,ticked}=pastedList();$('l-found').textContent=(l.length?`${l.length} thing${l.length===1?'':'s'}: ${l.map(i=>i.name+(i.qty?' ('+i.qty+')':'')).join(', ')}.`:'')+(ticked?` ${ticked} ticked off, so left out.`:'')}
 const split=t=>t.split(/,(?!\d)|\n/).map(s=>s.trim()).filter(Boolean).map(parse).filter(i=>i.name);
 // Firestore takes a moment to report new items back, so keep the last few here too, or typing the same food twice would add it twice.
 let recent=[];
@@ -490,6 +496,7 @@ const A={
   foodbuy:async b=>{const p=find('pantry',b.dataset.id);close();if(await addShop(p.name,''))toast(p.name+' is on the shopping list')},
   shopdel:b=>{const s=find('shopping',b.dataset.id);close();if(s)remove('shopping',s,s.name)},
   build:()=>open('build'),
+  list:()=>openList(''),
   unpack(){unpack=new Map();draw();scrollTo({top:0})},
   unpackticked(){for(const s of S.shopping.filter(s=>s.done&&!unpack.has(s.id)))unpack.set(s.id,moveOne(s));draw()},
   unpacked(){const l=[...unpack.values()],n=l.filter(m=>m.food).length,cold=[...new Set(l.filter(m=>m.food&&place(m.s.name)==='Fridge').map(m=>m.food))];unpack=null;draw();
@@ -610,6 +617,10 @@ const u1=u=>u.f.name+(u.left?': '+u.left+' left':' used up'),SAVE={
     let read;try{read=(await import('./recipe.js?v=2')).default}catch{toast('That needs a connection. Try again in a moment.');return false}
     const d=read(t,pastedTitles);if(!d.count&&!d.steps){toast('That doesn’t look like a recipe. Copy the part with the ingredients and method.');return false}
     draft={...d,serves:d.serves||conf().people,fav:false,photo:''};if(!d.serves)draft.guess=true;photoData='';open('meal','');return false},
+  list(){const{l}=pastedList();if(!l.length){toast('Paste or type your list first.');return false}
+    const undo=[];for(const i of l){const o=onList().find(s=>!s.done&&norm(s.name)===norm(i.name));if(!o){const id=addShop(i.name,i.qty);undo.push(()=>del('shopping',id))}
+      else if(i.qty){const was=o.qty;undo.push(()=>patch('shopping',o.id,{qty:was}));patch('shopping',o.id,{qty:addUp(was,i.qty)})}}
+    const n=l.length,same=n-undo.length;toast(`${n-same} thing${n-same===1?'':'s'} added`+(same?`, ${same} already on the list`:''),()=>undo.forEach(f=>f()),undo.length?'Undo':'Close');return true},
   dates(){for(const x of $('dlg').querySelectorAll('[data-date]')){const p=find('pantry',x.dataset.date);if(p&&x.value)patch('pantry',p.id,{useBy:[p.useBy,x.value].filter(Boolean).sort()[0]})}return true},
   putaway(){const dates={};for(const x of $('dlg').querySelectorAll('[data-date]'))dates[x.dataset.date]=x.value;moveIn(dates);return true},
   staples:()=>put('settings','staples',{text:v('st-text').slice(0,4000)}),
@@ -635,9 +646,12 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='w-tag')for(const li of $('dlg').querySelectorAll('[data-tags]'))li.hidden=!!t.value&&!li.dataset.tags.split(',').includes(t.value);
   if(t.id==='meal-sort'){drawMeals();hydrate()}
   if(t.id==='m-photo'&&t.files[0]){photoData='';try{const d=await shrink(t.files[0]);photoData=d;const i=new Image();i.src=d;i.alt='Your photo';$('pv')?.firstElementChild.replaceChildren(i)}catch{t.value='';toast('That picture could not be opened. Try a JPEG or PNG.')}}});
-document.addEventListener('paste',e=>{if(e.target.id!=='r-text')return;const w=e.clipboardData?.getData('text/html');
+document.addEventListener('paste',e=>{
+  // A list of several lines pasted into the one-line box opens the sheet, because the box would run the lines together
+  if(e.target.id==='shop-in'){const t=e.clipboardData?.getData('text/plain')||'';if(/\S\s*\n\s*\S/.test(t)){e.preventDefault();openList([e.target.value.trim(),t].filter(Boolean).join('\n'));e.target.value=''}return}
+  if(e.target.id!=='r-text')return;const w=e.clipboardData?.getData('text/html');
   pastedTitles=w?[...new DOMParser().parseFromString(w,'text/html').querySelectorAll('h1,h2')].slice(0,12).map(x=>x.textContent.trim()).filter(Boolean):[]});
-document.addEventListener('input',e=>{if(/^k-(used|unit)$/.test(e.target.id)){const p=find('pantry',cur?.arg),l=p?leftNow(p):null;$('k-left').textContent=l===null?'':l?'Leaves '+l+'.':'That is all of it.'}if(e.target.id==='meal-q'){drawMeals();hydrate()};if(e.target.id==='p-title'){drawPick();hydrate($('dlg'))}});
+document.addEventListener('input',e=>{if(e.target.id==='l-text')showList();if(/^k-(used|unit)$/.test(e.target.id)){const p=find('pantry',cur?.arg),l=p?leftNow(p):null;$('k-left').textContent=l===null?'':l?'Leaves '+l+'.':'That is all of it.'}if(e.target.id==='meal-q'){drawMeals();hydrate()};if(e.target.id==='p-title'){drawPick();hydrate($('dlg'))}});
 async function quick(inp,fn){const t=inp.value,l=split(t);if(!l.length)return;inp.value='';inp.focus();for(const i of l)await fn(i);}
 $('fshop').addEventListener('submit',e=>{e.preventDefault();quick($('shop-in'),i=>{const o=onList().find(s=>!s.done&&norm(s.name)===norm(i.name));if(!o)return addShop(i.name,amount(i.n,i.unit));const q=amount(i.n,i.unit);if(q&&q!==o.qty)patch('shopping',o.id,{qty:addUp(o.qty,q)});toast(o.name+' is already on the list');return true})});
 $('ffood').addEventListener('submit',e=>{e.preventDefault();const w=$('food-place').value,use=$('food-use').value;$('food-use').value='';quick($('food-in'),i=>put('pantry',uid(),{name:cap(i.name),qty:amount(i.n,i.unit),place:w||place(i.name),useBy:use}))});
