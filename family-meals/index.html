@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
-<title>Family meal planner</title>
-<meta name="description" content="A shared meal planner and shopping list for one family.">
+<title>Ċensina</title>
+<meta name="description" content="Meals, shopping and jobs around the house for one family.">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f3fa8">
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app-180.png">
-<meta name="apple-mobile-web-app-title" content="Family meals">
+<meta name="apple-mobile-web-app-title" content="Ċensina">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#10152a);--ink:light-dark(#16204a,#eef1ff);--soft:light-dark(#55608a,#aab4dc);--blue:light-dark(#1f3fa8,#223f9e);--link:light-dark(#1f3fa8,#a9bcff);--wash:light-dark(#e9eefc,#1b2342);--line:light-dark(#cdd6f2,#323d68);--butter:#ffd95a;--red:light-dark(#c4301c,#ff9a86);--panel:light-dark(#fff,#161d38)}
@@ -77,6 +77,8 @@ aside{display:grid;gap:26px;align-content:start}
 aside ul,.list{list-style:none;margin:8px 0 0;padding:0}
 aside li{padding-block:7px;border-top:1.5px solid var(--line);display:flex;justify-content:space-between;gap:10px}
 aside .jb{all:unset;cursor:pointer;flex:1;overflow-wrap:anywhere}aside .jb:hover{text-decoration:underline}aside .jb:focus-visible{outline:3px solid var(--butter);box-shadow:0 0 0 2px var(--ink)}
+.room{font:600 16px/1.3 Figtree,system-ui,sans-serif;color:var(--link);margin:18px 0 0}.room+.list{margin-top:6px}
+.jobs{display:flex;flex:none}.jobs button{padding-inline:8px;font-size:15px}
 .soon{color:var(--red);font-weight:600}
 .groups{columns:2 320px;column-gap:40px}
 .groups section{break-inside:avoid;margin-bottom:22px}
@@ -110,7 +112,7 @@ dialog::backdrop{background:#0b1230a6}
 #toast button{background:none;color:var(--butter)}
 </style></head><body>
 <header><div class="in">
-<div class="top"><h1>Family meal planner</h1><button data-a="settings" id="setbtn" hidden>Settings</button></div>
+<div class="top"><h1>Ċensina</h1><button data-a="settings" id="setbtn" hidden>Settings</button></div>
 <nav aria-label="Sections" id="nav" hidden></nav></div><div class="cloth"></div></header>
 <div id="note" class="note" role="status" hidden><div class="in"></div></div>
 <main class="in">
@@ -665,7 +667,7 @@ let house,noJobs=''; // noJobs: why the section can't be used
 function drawHouse(){if(house&&!noJobs)house.paint();else{$('hbtns').hidden=true;$('house').innerHTML=noJobs?`<div class="none"><p>${noJobs}</p></div>`:wait}}
 // Several changes saved together: [list, id, data], or no data to delete
 const batch=l=>{for(let i=0;i<l.length;i+=400){const b=F.writeBatch(db);for(const[c,id,d]of l.slice(i,i+400)){const ref=F.doc(db,HOME,c,id);d?b.set(ref,d):b.delete(ref)}b.commit().catch(e=>toast(REFUSED[e.code]||'That was not saved. Try again.'))}};
-import('./house.js?v=1').then(m=>{house=m.default({S,h,$,sheet,field,opts,put,patch,del,toast,uid,today,nice,find,body,v,open,close,draw,loading,wait,batch,me:()=>(auth.currentUser?.displayName||'').split(' ')[0]});
+import('./house.js?v=2').then(m=>{house=m.default({S,h,$,sheet,field,opts,put,patch,del,toast,uid,today,nice,find,body,v,open,close,draw,loading,wait,batch,me:()=>(auth.currentUser?.displayName||'').split(' ')[0]});
   Object.assign(SHEETS,house.sheets);Object.assign(A,house.actions);Object.assign(SAVE,house.saves);if(F)draw()}).catch(()=>{noJobs='This part needs a connection the first time. Close the planner and open it again.';if(F)draw()});
 
 /* ---------- start ---------- */
@@ -703,7 +705,7 @@ try{
   let turn=0;
   U.onAuthStateChanged(auth,async user=>{
     const me=++turn;stop();
-    if(!user)return gate('Plan meals together','See what’s for dinner, what’s in the kitchen and what to buy, on everyone’s phone.','Sign in with Google');
+    if(!user)return gate('Run the house together','See what’s for dinner, what to buy and what needs doing, on everyone’s phone.','Sign in with Google');
     gate('Opening the planner…');
     // The site's owner is the only one who may read meta/owner. true = allowed, false = refused, null = no answer yet, so carry on with what this device has.
     const may=path=>F.getDoc(F.doc(db,path)).then(()=>true,e=>e.code==='permission-denied'?false:null),wait=p=>Promise.race([p,new Promise(z=>setTimeout(z,3000,null))]);

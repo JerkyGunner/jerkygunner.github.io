@@ -1,8 +1,8 @@
 {
   "id": "/family-meals/",
-  "name": "Family meal planner",
-  "short_name": "Family meals",
-  "description": "A shared meal planner and shopping list for one family.",
+  "name": "Ċensina",
+  "short_name": "Ċensina",
+  "description": "Meals, shopping and jobs around the house for one family.",
   "start_url": "/family-meals/",
   "scope": "/family-meals/",
   "display": "standalone",
