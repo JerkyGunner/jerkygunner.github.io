@@ -1,10 +1,10 @@
 {
-  "id": "/family-meals/",
+  "id": "/censina/",
   "name": "Ċensina",
   "short_name": "Ċensina",
   "description": "Meals, shopping and jobs around the house for one family.",
-  "start_url": "/family-meals/",
-  "scope": "/family-meals/",
+  "start_url": "/censina/",
+  "scope": "/censina/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#1f3fa8",

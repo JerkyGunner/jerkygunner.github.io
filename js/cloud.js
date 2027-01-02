@@ -1,6 +1,6 @@
 // One sign-in and one database for every tool on this site.
 //   import {configured, account} from '/js/cloud.js';
-//   load() gives the raw {U: auth functions, F: Firestore functions, auth, db}, for pages with their own sign-in (/family-meals/).
+//   load() gives the raw {U: auth functions, F: Firestore functions, auth, db}, for pages with their own sign-in (/censina/).
 //   account(element, (cloud, state) => ...)  puts a Sign in / Sign out button in the element.
 // cloud = {db, uid, ...Firestore functions}. state is 'in' (the owner), 'out', or 'other' (an account with no access).
 import config from './firebase-config.js';
