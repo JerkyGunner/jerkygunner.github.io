@@ -35,7 +35,7 @@ header{background:#1f3fa8;color:#fff}
 .top h1{flex:1}
 .top button{background:#ffffff22;color:#fff}
 .cloth{height:18px;background-color:#fff;background-image:linear-gradient(90deg,#1f3fa880 50%,#0000 50%),linear-gradient(#1f3fa880 50%,#0000 50%);background-size:18px 18px}
-nav{position:fixed;inset:auto 0 0;background:var(--panel);border-top:1.5px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:5;padding:6px 6px max(6px,env(safe-area-inset-bottom,0px))}
+nav{position:fixed;inset:auto 0 0;background:var(--panel);border-top:1.5px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);z-index:5;padding:6px 6px max(6px,env(safe-area-inset-bottom,0px))}
 nav button{background:none;color:var(--soft);padding:6px 2px;font-size:14px;display:grid;justify-items:center;gap:1px}
 nav button[aria-current=page]{color:var(--link);background:var(--wash)}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -76,6 +76,7 @@ main{padding-block:24px}
 aside{display:grid;gap:26px;align-content:start}
 aside ul,.list{list-style:none;margin:8px 0 0;padding:0}
 aside li{padding-block:7px;border-top:1.5px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+aside .jb{all:unset;cursor:pointer;flex:1;overflow-wrap:anywhere}aside .jb:hover{text-decoration:underline}aside .jb:focus-visible{outline:3px solid var(--butter);box-shadow:0 0 0 2px var(--ink)}
 .soon{color:var(--red);font-weight:600}
 .groups{columns:2 320px;column-gap:40px}
 .groups section{break-inside:avoid;margin-bottom:22px}
@@ -121,7 +122,8 @@ dialog::backdrop{background:#0b1230a6}
 <section id="v-kitchen" hidden><div class="bar"><h2 class="grow">Food we have</h2></div>
 <form class="bar" id="ffood"><input id="food-in" aria-label="Food to add" placeholder="6 eggs, spinach, rice" autocomplete="off" enterkeyhint="done" style="flex:2 1 220px;width:auto"><select id="food-place" aria-label="Where it is kept" style="flex:1 1 120px;width:auto"><option value="">Choose for me<option>Fridge<option>Freezer<option>Cupboard</select><label for="food-use" class="useby">Use by <input type="date" id="food-use"></label><button class="main">Add</button></form><p class="sub" style="margin-bottom:18px">Tap a food to change its amount or use-by date.</p><div id="food"></div></section>
 <section id="v-meals" hidden><div class="bar"><h2 class="grow">Our meals</h2><button data-a="browse">Browse meal ideas</button><button data-a="paste">Paste a recipe</button><button class="main" data-a="meal">Add a meal</button></div>
-<div class="bar"><input id="meal-q" type="search" aria-label="Search meals" placeholder="Search meals or ingredients" style="flex:2 1 200px;width:auto"><select id="meal-sort" aria-label="Order meals by" style="flex:1 1 170px;width:auto"><option value="name">A to Z<option value="have">Uses what we have<option value="fav">Favourites first<option value="old">Not had for a while</select></div><div id="meals"></div></section></div>
+<div class="bar"><input id="meal-q" type="search" aria-label="Search meals" placeholder="Search meals or ingredients" style="flex:2 1 200px;width:auto"><select id="meal-sort" aria-label="Order meals by" style="flex:1 1 170px;width:auto"><option value="name">A to Z<option value="have">Uses what we have<option value="fav">Favourites first<option value="old">Not had for a while</select></div><div id="meals"></div></section>
+<section id="v-house" hidden><div class="bar"><h2 class="grow">Around the house</h2><div class="wk" id="hbtns" hidden><button data-a="hsetup">Our home</button><button class="main" data-a="hadd">Add a job</button></div></div><div id="house"></div></section></div>
 </main>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="toast" role="status" hidden><span></span><button></button></div>
@@ -137,7 +139,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const day=(n,from)=>{const d=from?new Date(from+'T12:00'):new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d};
 const today=()=>iso(new Date()),nice=(s,o={weekday:'short',day:'numeric',month:'short'})=>day(0,s).toLocaleDateString('en-GB',o);
 const gap=s=>Math.round((day(0,s)-day(0))/864e5);
-const S={pantry:[],meals:[],plan:[],shopping:[],settings:[]},ready={};
+const S={pantry:[],meals:[],plan:[],shopping:[],settings:[],jobs:[]},ready={};
 const HOME='families/home';
 let IDEAS=[],TAGS=[]; // ready-made meals, from ideas.js
 let F,db,U,auth,owner=false,stops=[],tab='plan',off=0,cur=null,toastT;
@@ -296,7 +298,7 @@ const haveText=t=>{const s=score(t);return s.of?`You have ${s.have} of ${s.of} i
 const due=p=>{if(!p.useBy)return'';const g=gap(p.useBy);return g<0?'Past use-by':g===0?'Use today':g===1?'Use by tomorrow':'Use by '+nice(p.useBy)};
 
 /* ---------- views ---------- */
-const NAV=[['plan','Plan','M4 6h16v14H4zM4 11h16M8 3v4M16 3v4'],['shopping','Shopping','M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01'],['kitchen','Kitchen','M6 3h12v18H6zM6 10h12M9 6v1M9 13v3'],['meals','Meals','M12 4a8 8 0 100 16 8 8 0 000-16zM12 8a4 4 0 100 8 4 4 0 000-8z']];
+const NAV=[['plan','Plan','M4 6h16v14H4zM4 11h16M8 3v4M16 3v4'],['shopping','Shopping','M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01'],['kitchen','Kitchen','M6 3h12v18H6zM6 10h12M9 6v1M9 13v3'],['meals','Meals','M12 4a8 8 0 100 16 8 8 0 000-16zM12 8a4 4 0 100 8 4 4 0 000-8z'],['house','House','M4 11l8-7 8 7v9H4zM10 20v-6h4v6']];
 $('nav').innerHTML=NAV.map(([k,t,d])=>`<button data-a="tab" data-t="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></button>`).join('');
 function show(t,push){
   tab=NAV.some(n=>n[0]===t)?t:'plan';
@@ -326,7 +328,7 @@ function paint(){
       const n=title(p),m=meal(p.mealId),l=have.filter(x=>x.slot===p.slot),count=l.find(x=>!x.cooked&&!x.out)===p,more=l.at(-1)===p&&n&&!gone(l[0]);
       return`<div class="slot${l[0]===p?'':' also'}">${p.out?outPlate(p.out):n?plate(n,m?.photo):`<button class="plate empty" data-a="pick" data-id="${h(p.id)}" aria-label="Choose ${h(p.slot)}">+</button>`}<div class="txt"><button class="name" data-a="pick" data-id="${h(p.id)}">${h(n||'Choose a meal')}</button><span class="sm">${h(l[0]===p?cap(p.slot):'With '+p.slot)}${p.out?(p.note?'. '+h(p.note):''):p.cooked?', made':n&&ingr(p)?'. '+haveText(ingr(p)):''}</span></div>${!count?'':`<span class="step"><button data-a="ppl" data-n="-1" data-id="${h(p.id)}" aria-label="One fewer person">−</button><span>${h(p.people)} ${p.people==1?'person':'people'}</span><button data-a="ppl" data-n="1" data-id="${h(p.id)}" aria-label="One more person">+</button></span>`}${n&&!p.cooked&&!p.out&&d<=T?`<button class="main" data-a="made" data-id="${h(p.id)}">We made it</button>`:''}</div>${more?`<button class="quiet more" data-a="dish" data-d="${d}" data-s="${p.slot}" aria-label="Add another dish to ${h(p.slot)} on ${h(nice(d))}">Add another dish</button>`:''}`}).join('')}${left.length&&d>=T?`<div class="adds">${left.map(s=>`<button class="${s==='dinner'?'':'quiet'}" data-a="need" data-d="${d}" data-s="${s}">Add ${s}</button>`).join('')}</div>`:have.length?'':'<p class="sub">Nothing planned</p>'}</div></div>`}).join('');
   const soon=S.pantry.filter(p=>p.useBy&&gap(p.useBy)<=4).sort((a,b)=>a.useBy<b.useBy?-1:1),buy=S.shopping.filter(s=>!s.done);
-  $('side').innerHTML=`${conf().notes?`<div><h3>Remember</h3><p style="white-space:pre-line;overflow-wrap:anywhere">${h(conf().notes)}</p></div>`:''}<div><h3>Use soon</h3>${soon.length?`<ul>${soon.slice(0,8).map(p=>`<li><span>${h(p.name)}</span><span class="${gap(p.useBy)<=1?'soon':'sm'}">${h(due(p))}</span></li>`).join('')}</ul>`:'<p class="sub">Foods with a use-by date in the next four days show here.</p>'}</div><div><h3>To buy</h3>${buy.length?`<ul>${buy.slice(0,8).map(s=>`<li><span>${h(s.name)}</span><span class="sm">${h(s.qty)}</span></li>`).join('')}</ul>${buy.length>8?`<p class="sub">and ${buy.length-8} more</p>`:''}`:'<p class="sub">Nothing on the list.</p>'}<button data-a="tab" data-t="shopping" style="margin-top:10px">Open shopping list</button></div>`;
+  $('side').innerHTML=`${conf().notes?`<div><h3>Remember</h3><p style="white-space:pre-line;overflow-wrap:anywhere">${h(conf().notes)}</p></div>`:''}<div><h3>Use soon</h3>${soon.length?`<ul>${soon.slice(0,8).map(p=>`<li><span>${h(p.name)}</span><span class="${gap(p.useBy)<=1?'soon':'sm'}">${h(due(p))}</span></li>`).join('')}</ul>`:'<p class="sub">Foods with a use-by date in the next four days show here.</p>'}</div><div><h3>To buy</h3>${buy.length?`<ul>${buy.slice(0,8).map(s=>`<li><span>${h(s.name)}</span><span class="sm">${h(s.qty)}</span></li>`).join('')}</ul>${buy.length>8?`<p class="sub">and ${buy.length-8} more</p>`:''}`:'<p class="sub">Nothing on the list.</p>'}<button data-a="tab" data-t="shopping" style="margin-top:10px">Open shopping list</button></div>${house?.side()||''}`;
 
   const done=S.shopping.filter(s=>s.done),row=s=>`<li class="${s.done?'done':''}"><label><input type="checkbox" data-c="tick" data-id="${h(s.id)}" ${s.done?'checked':''}><span>${h(s.name)} <small>${h(s.qty)}</small></span></label><button class="quiet" data-a="shopedit" data-id="${h(s.id)}" aria-label="Change ${h(s.name)}">Edit</button></li>`;
   $('edstaples').hidden=!staples().trim();$('unpackbtn').hidden=!S.shopping.length;
@@ -340,7 +342,7 @@ function paint(){
   $('shop').innerHTML=loading('shopping')?wait:!S.shopping.length?'<div class="none"><h3>Nothing to buy yet</h3><p>Type things in above, or add the ingredients you are missing for the meals you have planned.</p><button data-a="build">Add from the plan</button></div>':`<div class="groups">${ORDER.map(a=>{const l=buy.filter(s=>(ORDER.includes(s.aisle)?s.aisle:'Other')===a).sort((x,y)=>x.name.localeCompare(y.name));return l.length?`<section><h3>${a}</h3><ul class="list">${l.map(row).join('')}</ul></section>`:''}).join('')}</div>${done.length?`<div class="bar" style="margin-top:20px"><h3 class="grow">In the trolley</h3><button class="main" data-a="putaway">Move to our kitchen</button><button class="quiet" data-a="cleardone">Just clear them</button></div><ul class="list">${done.map(row).join('')}</ul>`:''}`;
 
   $('food').innerHTML=loading('pantry')?wait:!S.pantry.length?'<div class="none"><h3>What is in the kitchen?</h3><p>Add what you have, with commas between foods. The shopping list will then leave out what you already own.</p></div>':`<div class="groups">${PLACES.map(a=>{const l=S.pantry.filter(p=>(p.place||'Cupboard')===a).sort((x,y)=>(x.useBy||'9').localeCompare(y.useBy||'9')||x.name.localeCompare(y.name));return l.length?`<section><h3>${a}</h3><ul class="list">${l.map(p=>`<li><button class="open" data-a="foodedit" data-id="${h(p.id)}">${h(p.name)} <small>${h(p.qty)}</small>${p.useBy?`<br><span class="${gap(p.useBy)<=1?'soon':''} sm" ${gap(p.useBy)<=1?'style="color:var(--red)"':''}>${h(due(p))}</span>`:''}</button><button class="quiet" data-a="used" data-id="${h(p.id)}" aria-label="${h(p.name)} is used up">Used up</button></li>`).join('')}</ul></section>`:''}).join('')}</div>`;
-  drawMeals();
+  drawMeals();drawHouse();
 }
 function drawMeals(){
   const q=$('meal-q').value.trim().toLowerCase(),by=$('meal-sort').value,rate=m=>{const s=score(m.ingredients);return s.of?s.have/s.of:0};
@@ -658,6 +660,14 @@ $('ffood').addEventListener('submit',e=>{e.preventDefault();const w=$('food-plac
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 let lastDay=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==lastDay){lastDay=today();draw()}});
 
+/* ---------- jobs around the house: house.js ---------- */
+let house,noJobs=''; // noJobs: why the section can't be used
+function drawHouse(){if(house&&!noJobs)house.paint();else{$('hbtns').hidden=true;$('house').innerHTML=noJobs?`<div class="none"><p>${noJobs}</p></div>`:wait}}
+// Several changes saved together: [list, id, data], or no data to delete
+const batch=l=>{for(let i=0;i<l.length;i+=400){const b=F.writeBatch(db);for(const[c,id,d]of l.slice(i,i+400)){const ref=F.doc(db,HOME,c,id);d?b.set(ref,d):b.delete(ref)}b.commit().catch(e=>toast(REFUSED[e.code]||'That was not saved. Try again.'))}};
+import('./house.js?v=1').then(m=>{house=m.default({S,h,$,sheet,field,opts,put,patch,del,toast,uid,today,nice,find,body,v,open,close,draw,loading,wait,batch,me:()=>(auth.currentUser?.displayName||'').split(' ')[0]});
+  Object.assign(SHEETS,house.sheets);Object.assign(A,house.actions);Object.assign(SAVE,house.saves);if(F)draw()}).catch(()=>{noJobs='This part needs a connection the first time. Close the planner and open it again.';if(F)draw()});
+
 /* ---------- start ---------- */
 const note=t=>{$('note').hidden=!t;$('note').firstChild.textContent=t||''};
 function gate(t,p,button){
@@ -674,7 +684,7 @@ function listen(){
       cached[c]=s.metadata.fromCache;if(!s.metadata.fromCache)ready[c]=true;
       if(s.docChanges().length||!s.size){S[c]=s.docs.map(d=>({name:'',...d.data(),id:d.id}));draw()}
       if(!Object.values(cached).some(Boolean)){clearTimeout(slow);note('')}
-    },e=>{clearTimeout(slow);if(e.code==='permission-denied'){stop();refused()}else note('The planner lost its connection. Close it and open it again.')}));
+    },e=>{if(c==='jobs'&&e.code==='permission-denied'){cached[c]=false;noJobs='The database rules don’t allow house jobs yet. Ask the person who runs this planner to check them.';return draw()}clearTimeout(slow);if(e.code==='permission-denied'){stop();refused()}else note('The planner lost its connection. Close it and open it again.')}));
   }
   const late=()=>{for(const c in S)ready[c]=true;draw();note('No signal at the moment. You can carry on: changes are kept on this device and shared when you are back online.')};
   let slow=setTimeout(late,6000);
